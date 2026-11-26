@@ -1,0 +1,20 @@
+# Backlog — deferred findings
+
+Findings a human triaged as **defer**: real, but fixed later by decision (`workflows/feature-development.md`,
+step 7). Nothing lands here without that decision; noise is rejected in the triage record, not parked here.
+
+- A criterion moved out at the ship gate (R-08, `→ moved to B-<n>`) lands here too, by the
+  human's ship decision; the entry names the spec and criterion.
+- One entry per finding, newest last. Delete the entry in the commit of the work that closes it.
+- An entry that grows into new behavior becomes a spec (`specs/active/`), not a fix.
+
+<!-- Format (labels stay English):
+- **B-<n>** — <finding, one line> — Source: spec <NNNN>, review round <n> (<file:line>) — Severity: <…>
+  — Recommendation: <the reviewer's action> — Deferred by: <name>, <YYYY-MM-DD>, <why>
+  A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
+-->
+
+- **B-1** — AI asistan için LLM sağlayıcısı seçilmedi; seçim ADR ile yapılır, o zamana kadar sahte istemci — Source: bootstrap 2026-11-26 — Severity: decision
+  — Recommendation: AI asistan spec'inden önce sağlayıcıyı ve gönderilebilecek veriyi (hassas alan 5) ADR ile karara bağla — Deferred by: nilay.cezik, 2026-11-26, öncelik sırasında AI en sonda
+- **B-2** — Kurumsal SSO ve gerçek veri erişimi (kimlik doğrulama, yetki, denetim izi, KVKK) kararlaştırılmadı — Source: bootstrap 2026-11-26 — Severity: decision
+  — Recommendation: Gerçek veri entegrasyonu spec'inden önce ADR ve güvenlik spec'i yaz (hassas alan 6) — Deferred by: nilay.cezik, 2026-11-26, şimdilik yalnızca sentetik veri

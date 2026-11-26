@@ -1,0 +1,44 @@
+# Domain
+
+> Bootstrap 2026-11-26 röportajıyla dolduruldu. Terim burada yoksa, yapay zeka kendi anlamını uydurur.
+
+## Ubiquitous language
+Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yerde aynıdır.
+
+| Term | Code name | Meaning | Notes / not to be confused with |
+|---|---|---|---|
+| Sandık | `Fund` | POLSAN'ın kendisi; simüle edilen kurum | Yatırım "fonu" ile karıştırılmamalı |
+| Üye | `Member` | Aidat ödeyen aktif kişi | Yeni kazanım ve ayrılma ayrı değişkenlerdir |
+| Aidat | `Dues` | Üye başına aylık katkı (TRY) | Artış yüzdesi ayrı bir parametredir |
+| Fon büyüklüğü | `FundSize` | Nakit rezervi + yatırım portföyü | Yükümlülükler dahil değildir (kapsam dışı) |
+| Nakit rezervi | `CashReserve` | Yatırıma çevrilmemiş likit varlık | |
+| Yatırım portföyü | `InvestmentPortfolio` | Varlık sınıfına (dağılım) bölünmüş yatırımlar | |
+| Senaryo | `Scenario` | İsimli, kaydedilebilir, değişmez bir varsayım kümesi | Örn. mevcut durum, iyimser, kötümser |
+| Projeksiyon | `Projection` | Senaryodan çıkan 1/3/5/10 yıllık hesap | **Tahmin değil**, varsayıma dayalı projeksiyon |
+| Sentetik veri | `Synthetic` | Örnek veri; gerçek POLSAN verisi değildir | Veri kaynağı alanı: `Synthetic` \| `Real` |
+
+## Business rules
+- **BR-1:** Para birimi TRY; parasal değerler `decimal`, `double`/`float` yasak.
+- **BR-2:** Hesap adımı aylıktır, raporlama yıllıktır; bileşik getiri aylık hesaplanır.
+- **BR-3:** Enflasyon, yatırım getirisi, aidat artışı, yeni üye kazanımı ve üye ayrılma oranı **ayrı değişkenlerdir**; hiçbiri diğerine gömülmez.
+- **BR-4:** Sonuçlar **nominal** ve **reel (enflasyondan arındırılmış)** olarak iki biçimde sunulur.
+- **BR-5:** Hesaplama motoru deterministiktir: aynı girdi → aynı çıktı; rastgelelik ve sistem saati yok.
+- **BR-6:** Bir senaryo kaydedildikten sonra girdileri değişmez; değişiklik yeni bir senaryodur.
+- **BR-7:** Her sunulan sayı, veri kaynağını (`Synthetic`/`Real`) taşır; sentetik veri her ekranda ve raporda "ÖRNEK VERİ" olarak etiketlenir.
+- **BR-8:** Finansal çıktılar "varsayıma dayalı projeksiyon"dur ve arayüz/raporda bu şekilde belirtilir.
+- **BR-9:** Karşılaştırma modülü en az üç senaryoyu aynı anda gösterir.
+
+## Key domain invariants
+- Frontend ve AI asistan finansal sayı **üretmez**; yalnızca `Twin.Simulation` çıktısı gösterilir/yorumlanır.
+- Sentetik veri hiçbir yerde gerçek veri gibi sunulmaz.
+- Geçersiz parametre (ör. negatif üye sayısı, oran sınır dışı) sessizce düzeltilmez; `Result<T>` hatasıyla reddedilir.
+
+## Sensitive areas
+Bir spec bunlara dokunuyorsa Constraints'te `Sensitive area: <ad>` yazar.
+
+1. **Finansal hesaplama motoru** — yanlış formül yöneticiyi yanlış karara götürür.
+2. **Sentetik/gerçek veri ayrımı** — örnek veri gerçek gibi sunulamaz.
+3. **AI asistan yanıtları** — veri olmadan kesin sonuç uydurmamalı; her yanıt motor çıktısına referans verir.
+4. **Üye kişisel verisi (KVKK)** — sentetik aşamada yalnızca toplu veri; bireysel kayıt yok.
+5. **Dış servislere veri gönderimi** — AI sağlayıcısına hangi verinin gidebileceği (karar ertelendi, ADR gerekir).
+6. **Gerçek veri entegrasyonu** — kimlik doğrulama, yetki ve denetim izi (karar ertelendi, ADR gerekir).
