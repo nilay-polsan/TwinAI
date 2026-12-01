@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "twin.application": {
+        "type": "Project",
+        "dependencies": {
+          "Twin.Domain": "[1.0.0, )",
+          "Twin.Simulation": "[1.0.0, )"
+        }
+      },
+      "twin.domain": {
+        "type": "Project"
+      },
+      "twin.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Twin.Application": "[1.0.0, )",
+          "Twin.Domain": "[1.0.0, )"
+        }
+      },
+      "twin.simulation": {
+        "type": "Project"
+      }
+    }
+  }
+}
