@@ -18,3 +18,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: AI asistan spec'inden önce sağlayıcıyı ve gönderilebilecek veriyi (hassas alan 5) ADR ile karara bağla — Deferred by: nilay.cezik, 2026-11-26, öncelik sırasında AI en sonda
 - **B-2** — Kurumsal SSO ve gerçek veri erişimi (kimlik doğrulama, yetki, denetim izi, KVKK) kararlaştırılmadı — Source: bootstrap 2026-11-26 — Severity: decision
   — Recommendation: Gerçek veri entegrasyonu spec'inden önce ADR ve güvenlik spec'i yaz (hassas alan 6) — Deferred by: nilay.cezik, 2026-11-26, şimdilik yalnızca sentetik veri
+- **B-3** — Hatalı giriş denemesi sınırlaması (brute-force koruması) yok — Source: spec 0001, self-critique 2026-11-30 — Severity: Medium
+  — Recommendation: gerçek veri öncesi zorunlu; kilitleme/gecikme politikasını güvenlik spec'inde tanımla — Deferred by: nilay.cezik, 2026-11-30, sentetik veri aşamasında kapsam dışı
+- **B-4** — `.github/workflows/check.yml` toolchain adımları (setup-dotnet, setup-node, Docker) eklenmedi — Source: plan 0001, plan approval 2026-12-01 — Severity: Low
+  — Recommendation: uzak depo ve CI bağlandığında ayrı bir spec ile ekle; CI full profili çalıştırmalı (docs/testing.md) — Deferred by: Nilay Cezik, 2026-12-01, walking skeleton kapsamı dışında
