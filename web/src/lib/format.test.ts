@@ -1,0 +1,81 @@
+import { formatMoney } from './format';
+import { normalizeNumber, percentToRatio, ratioToPercent, toFieldText } from './inputs';
+
+describe('formatMoney', () => {
+  it.each([
+    ['244000000', '244.000.000,00'],
+    ['3.6', '3,60'],
+    ['3.600000', '3,60'],
+    ['0', '0,00'],
+    ['1234567.89', '1.234.567,89'],
+    ['224.668766', '224,67'],
+  ])('formats %s as %s', (input, expected) => {
+    expect(formatMoney(input)).toBe(expected);
+  });
+
+  it.each([
+    ['0.125', '0,12'], // tie → even
+    ['0.135', '0,14'], // tie → even
+    ['0.1250001', '0,13'], // not a tie → up
+    ['0.124999', '0,12'],
+  ])('rounds %s half to even → %s', (input, expected) => {
+    expect(formatMoney(input)).toBe(expected);
+  });
+
+  it('keeps every digit of a value too large for a floating-point number', () => {
+    expect(formatMoney('12345678901234567890123.456')).toBe('12.345.678.901.234.567.890.123,46');
+  });
+
+  it('shows a negative sign with a real minus and never "-0,00"', () => {
+    expect(formatMoney('-1500.5')).toBe('−1.500,50');
+    expect(formatMoney('-0.001')).toBe('0,00');
+  });
+
+  it('leaves text that is not a decimal number untouched', () => {
+    expect(formatMoney('abc')).toBe('abc');
+  });
+});
+
+describe('form text conversion', () => {
+  it.each([
+    ['20', '0.20'],
+    ['12,5', '0.125'],
+    ['12.5', '0.125'],
+    ['5', '0.05'],
+    ['0', '0.00'],
+    ['200', '2.00'],
+    ['-50', '-0.50'],
+    ['0,01', '0.0001'],
+  ])('percent %s → ratio %s', (percent, ratio) => {
+    expect(percentToRatio(percent)).toBe(ratio);
+  });
+
+  it('passes text that is not a number through for the server to reject', () => {
+    expect(percentToRatio('abc')).toBe('abc');
+    expect(percentToRatio('')).toBe('');
+    expect(percentToRatio('1e5')).toBe('1e5');
+  });
+
+  it.each([
+    ['0.2', '20'],
+    ['0.20', '20'],
+    ['0.125', '12,5'],
+    ['-0.5', '-50'],
+    ['2', '200'],
+    ['0', '0'],
+    ['0.0001', '0,01'],
+  ])('ratio %s → percent %s', (ratio, percent) => {
+    expect(ratioToPercent(ratio)).toBe(percent);
+  });
+
+  it('is reversible', () => {
+    for (const percent of ['20', '12,5', '-50', '200', '0,01', '0']) {
+      expect(ratioToPercent(percentToRatio(percent))).toBe(percent);
+    }
+  });
+
+  it('turns a decimal comma into the invariant dot and back', () => {
+    expect(normalizeNumber(' 1234,5 ')).toBe('1234.5');
+    expect(toFieldText('1234.5')).toBe('1234,5');
+  });
+});

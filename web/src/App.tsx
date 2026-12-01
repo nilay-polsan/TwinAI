@@ -1,3 +1,19 @@
+import { Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { AuthProvider } from './lib/auth';
+import { LoginPage } from './pages/LoginPage';
+import { SimulationPage } from './pages/SimulationPage';
+
 export function App() {
-  return <h1 className="p-6 text-2xl font-semibold">POLSAN Dijital İkiz</h1>;
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<Layout />}>
+          <Route index element={<SimulationPage />} />
+        </Route>
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    </AuthProvider>
+  );
 }

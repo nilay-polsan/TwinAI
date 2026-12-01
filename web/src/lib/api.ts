@@ -1,0 +1,115 @@
+export interface SimulationInput {
+  initialFundTry: string;
+  memberCount: string;
+  monthlyDuesTry: string;
+  duesIncreaseRate: string;
+}
+
+export interface Point {
+  years: number;
+  baseFundSizeTry: string;
+  scenarioFundSizeTry: string;
+  differenceTry: string;
+}
+
+export interface Simulation {
+  source: string;
+  points: Point[];
+}
+
+export interface Scenario {
+  id: string;
+  name: string;
+  createdUtc: string;
+  source: string;
+  input: {
+    initialFundTry: string;
+    memberCount: number;
+    monthlyDuesTry: string;
+    duesIncreaseRate: string;
+  };
+  points: Point[];
+}
+
+export interface ScenarioSummary {
+  id: string;
+  name: string;
+  createdUtc: string;
+}
+
+/** Server field name → Turkish messages. */
+export type FieldErrors = Record<string, string[]>;
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly fieldErrors: FieldErrors;
+
+  constructor(status: number, message: string, fieldErrors: FieldErrors = {}) {
+    super(message);
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+/** The server could not be reached at all. */
+export class NetworkError extends Error {}
+
+let onUnauthorized: (() => void) | null = null;
+
+/** The session ended (expired or signed out elsewhere): the app returns to the login screen. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+interface Problem {
+  title?: string;
+  errors?: FieldErrors;
+}
+
+async function csrfToken(): Promise<string> {
+  const response = await fetch('/api/csrf', { credentials: 'same-origin' });
+  return ((await response.json()) as { token: string }).token;
+}
+
+async function request<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    const headers: Record<string, string> = {};
+    if (method === 'POST') {
+      headers['X-CSRF-TOKEN'] = await csrfToken();
+      headers['Content-Type'] = 'application/json';
+    }
+    response = await fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new NetworkError();
+  }
+
+  if (response.status === 401 && url !== '/api/auth/login') {
+    onUnauthorized?.();
+  }
+  if (!response.ok) {
+    const problem = (await response.json().catch(() => null)) as Problem | null;
+    throw new ApiError(response.status, problem?.title ?? '', problem?.errors ?? {});
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export const api = {
+  me: () => request<{ username: string }>('GET', '/api/auth/me'),
+  login: (username: string, password: string) =>
+    request<{ username: string }>('POST', '/api/auth/login', { username, password }),
+  logout: () => request<undefined>('POST', '/api/auth/logout', {}),
+  simulate: (input: SimulationInput) => request<Simulation>('POST', '/api/simulate', input),
+  saveScenario: (name: string, input: SimulationInput) =>
+    request<Scenario>('POST', '/api/scenarios', { name, input }),
+  listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
+  openScenario: (id: string) => request<Scenario>('GET', `/api/scenarios/${id}`),
+};

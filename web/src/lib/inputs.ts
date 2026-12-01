@@ -1,0 +1,41 @@
+const DECIMAL_TEXT = /^(-?)(\d+)(?:\.(\d+))?$/;
+
+/** The user types "12,5" or "12.5"; the API wants invariant text with a dot. Anything else is left for the server to judge. */
+export function normalizeNumber(text: string): string {
+  return text.trim().replace(',', '.');
+}
+
+/** "20" or "12,5" percent → "0.20" / "0.125" ratio, by moving the decimal point in the text (no arithmetic). */
+export function percentToRatio(text: string): string {
+  const match = DECIMAL_TEXT.exec(normalizeNumber(text));
+  if (!match) {
+    return normalizeNumber(text);
+  }
+  const sign = match[1] ?? '';
+  const intPart = match[2] ?? '0';
+  const digits = intPart + (match[3] ?? '');
+  const point = intPart.length - 2;
+  const shifted =
+    point <= 0
+      ? `0.${'0'.repeat(-point)}${digits}`
+      : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  return sign + shifted;
+}
+
+/** "0.2" ratio → "20" percent for a form field (comma as the decimal separator, no trailing zeros). */
+export function ratioToPercent(ratio: string): string {
+  const match = DECIMAL_TEXT.exec(ratio);
+  if (!match) {
+    return ratio;
+  }
+  const sign = match[1] ?? '';
+  const frac = (match[3] ?? '').padEnd(2, '0');
+  const whole = ((match[2] ?? '0') + frac.slice(0, 2)).replace(/^0+(?=\d)/, '');
+  const decimals = frac.slice(2).replace(/0+$/, '');
+  return sign + whole + (decimals ? `,${decimals}` : '');
+}
+
+/** An API number as form text: decimal comma. */
+export function toFieldText(value: string): string {
+  return value.replace('.', ',');
+}
