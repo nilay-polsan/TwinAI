@@ -32,7 +32,7 @@ Sürümler **walking skeleton'ın PLAN adımında**, o günün güncel kararlı 
 - Kullanıcıya gösterilen hata mesajları Türkçe; loglar İngilizce. Hata gövdesi iç ayrıntı, yığın izi veya sır sızdırmaz.
 
 ## Data rules
-- Para: C# `decimal`; veritabanında `numeric(19,4)`. Yuvarlama yalnızca gösterimde; gerektiğinde `MidpointRounding.ToEven`.
+- Para: C# `decimal`; veritabanında `numeric(38,6)` (motorun üretebildiği en fazla ondalık basamak 6'dır; kayıtta yuvarlama yapılmaz, plan 0001 A-1). Yuvarlama yalnızca gösterimde; gerektiğinde `MidpointRounding.ToEven`.
 - Oranlar `decimal` oran biçiminde (%20 → `0.20`); yüzde yalnızca arayüzde.
 - Zaman: hesaplamada **ay indeksi** (0, 1, 2…); `DateTime.Now`/rastgelelik motorda yok, başlangıç tarihi dışarıdan verilir. Veritabanında UTC.
 - Senaryo girdileri değişmez kayıttır (BR-6). Veri kaynağı alanı (`Synthetic`/`Real`) zorunludur.
@@ -41,7 +41,7 @@ Sürümler **walking skeleton'ın PLAN adımında**, o günün güncel kararlı 
 ## Known traps
 - `Math.Pow`/`Exp`/`Log` `double` döner; bileşik getiride sessizce hassasiyet kaybı olur — üstel hesabı `decimal` ile yap, `double`'a dönüşme.
 - JSON'da `decimal` → JS `number` hassasiyet bozar — parasal değeri string taşı.
-- EF Core `decimal` varsayılan sütun tipi yetersiz — her `decimal` özelliğine `numeric(19,4)` açıkça ver.
+- EF Core `decimal` varsayılan sütun tipi yetersiz — her `decimal` özelliğine `numeric(38,6)` açıkça ver.
 - Npgsql `timestamptz` yalnızca `Kind=Utc` kabul eder — kayıt zamanlarını UTC yaz.
 - React Three Fiber geometri/materyal/texture'ı elle dispose edilmezse bellek sızar — sayfa geçişinde canvas unmount et, dispose et.
 - Vite dev sunucusu ile ASP.NET Core ayrı çalışır (CORS/proxy), üretimde statik sunum — ortam farkını tek yerde yapılandır.
