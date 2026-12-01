@@ -28,7 +28,7 @@ public sealed class SaveScenarioUseCase(IScenarioRepository repository, TimeProv
         var scenario = new Scenario(
             Guid.NewGuid(),
             name.Value!,
-            clock.GetUtcNow().UtcDateTime,
+            TruncateToMicroseconds(clock.GetUtcNow().UtcDateTime),
             DataSource.Synthetic,
             input.InitialFundTry,
             input.MemberCount,
@@ -40,4 +40,10 @@ public sealed class SaveScenarioUseCase(IScenarioRepository repository, TimeProv
             ? Result<ScenarioDetails>.Success(ScenarioQueries.ToDetails(scenario))
             : Result<ScenarioDetails>.Failure([new ValidationError("name", InputErrorCodes.NameTaken)]);
     }
+
+    /// <summary>
+    /// The store keeps microseconds; truncating here makes the saved snapshot and what is read back identical (AC-10).
+    /// </summary>
+    private static DateTime TruncateToMicroseconds(DateTime utc) =>
+        new(utc.Ticks - (utc.Ticks % (TimeSpan.TicksPerMillisecond / 1000)), DateTimeKind.Utc);
 }

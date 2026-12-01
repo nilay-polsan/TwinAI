@@ -94,6 +94,18 @@ public class ApplicationUseCaseTests
     }
 
     [Fact]
+    public async Task SaveScenarioUseCase_Truncates_The_Creation_Time_To_Microseconds_So_It_Survives_Storage_Unchanged()
+    {
+        var repo = new InMemoryScenarioRepository();
+        var withTicks = new DateTimeOffset(Now.Ticks + 7, TimeSpan.Zero); // 700 ns past a whole microsecond
+        var save = new SaveScenarioUseCase(repo, new FixedTimeProvider(withTicks));
+
+        var saved = await save.ExecuteAsync(new SaveScenarioRequest("Zaman", Reference), CancellationToken.None);
+
+        Assert.Equal(Now.UtcDateTime, saved.Value!.CreatedUtc);
+    }
+
+    [Fact]
     public async Task SaveScenarioUseCase_Rejects_A_Taken_Name_And_Leaves_The_Existing_Record_Unchanged()
     {
         var (save, queries, repo) = Create();
