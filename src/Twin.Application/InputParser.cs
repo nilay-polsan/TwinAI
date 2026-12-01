@@ -1,0 +1,60 @@
+using System.Globalization;
+using Twin.Simulation;
+
+namespace Twin.Application;
+
+internal static class InputParser
+{
+    private const NumberStyles DecimalStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+
+    public static Result<SimulationInput> Parse(SimulationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var errors = new List<ValidationError>();
+        var initialFund = ParseDecimal(errors, "initialFund", request.InitialFundTry);
+        var members = ParseMemberCount(errors, request.MemberCount);
+        var dues = ParseDecimal(errors, "monthlyDues", request.MonthlyDuesTry);
+        var rate = ParseDecimal(errors, "duesIncreaseRate", request.DuesIncreaseRate);
+
+        return errors.Count > 0
+            ? Result<SimulationInput>.Failure(errors)
+            : Result<SimulationInput>.Success(new SimulationInput(initialFund, members, dues, rate));
+    }
+
+    private static decimal ParseDecimal(List<ValidationError> errors, string field, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            errors.Add(new ValidationError(field, InputErrorCodes.Required));
+            return 0m;
+        }
+
+        if (!decimal.TryParse(text.Trim(), DecimalStyle, CultureInfo.InvariantCulture, out var value))
+        {
+            errors.Add(new ValidationError(field, InputErrorCodes.NotANumber));
+            return 0m;
+        }
+
+        return value;
+    }
+
+    private static int ParseMemberCount(List<ValidationError> errors, string? text)
+    {
+        var before = errors.Count;
+        var value = ParseDecimal(errors, "memberCount", text);
+        if (errors.Count > before)
+        {
+            return 0;
+        }
+
+        if (decimal.Truncate(value) != value)
+        {
+            errors.Add(new ValidationError("memberCount", InputErrorCodes.NotAnInteger));
+            return 0;
+        }
+
+        // Values outside the int range are clamped; the engine then rejects them as out of range.
+        return value > int.MaxValue ? int.MaxValue : value < int.MinValue ? int.MinValue : (int)value;
+    }
+}
