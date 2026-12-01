@@ -13,10 +13,12 @@
   paths and protocol fields verbatim.
 
 ## Language & framework versions
-Sürümler **walking skeleton'ın PLAN adımında**, o günün güncel kararlı sürümlerine bakılarak sabitlenir ve buraya yazılır (hafızadan numara yazılmaz).
-- Backend: .NET 10 (makinede SDK 10.0.404 kurulu), ASP.NET Core, EF Core + Npgsql.
-- Frontend: Node 24 hattı, React + TypeScript (strict) + Vite, Tailwind, React Three Fiber, Framer Motion, Recharts.
-- Veritabanı: PostgreSQL (yerelde Docker).
+Sürümler walking skeleton'ın BUILD adımında, 2026-12-01'de paket kaynaklarından sorgulanan güncel kararlı sürümlere sabitlendi (hafızadan numara yazılmadı). Kaynak: `global.json`, `Directory.Packages.props`, `web/package.json` (tam sürüm) ve `packages.lock.json` / `package-lock.json`.
+- Backend: .NET SDK 10.0.404 (`global.json`), ASP.NET Core 10, EF Core 10.0.15, Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4, `dotnet-ef` 10.0.15 (yerel araç, `dotnet-tools.json`).
+- Test çalıştırıcı: xUnit 2.9.3 (VSTest, `Category` trait'i ile `--filter`), NetArchTest.Rules 1.3.2, Testcontainers.PostgreSql 4.17.0, Microsoft.AspNetCore.Mvc.Testing 10.0.15.
+- Frontend: Node 24, React 19.3.1, TypeScript 6.0.3 (strict), Vite 8.4.0, Tailwind CSS 4.3.5, react-router-dom 7.18.7, Vitest 5.1.2, ESLint 10 + typescript-eslint, Prettier. Üç boyutlu ikiz, animasyon ve grafik kütüphaneleri (React Three Fiber, Framer Motion, Recharts) ilgili spec'te eklenir.
+- Veritabanı: PostgreSQL 17 (yerelde Docker; testlerde Testcontainers `postgres:17-alpine`).
+- Arayüz metinleri `web/src/lib/tr.ts` içinde tek yerde toplanır; çok dilli destek gerekene kadar ayrı bir i18n kütüphanesi yoktur.
 - Kilit dosyaları commit'lenir: `package-lock.json`, `packages.lock.json`.
 
 ## Naming
