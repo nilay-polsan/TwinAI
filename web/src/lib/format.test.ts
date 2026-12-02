@@ -46,6 +46,11 @@ describe('form text conversion', () => {
     ['200', '2.00'],
     ['-50', '-0.50'],
     ['0,01', '0.0001'],
+    ['.5', '0.005'], // F1: no leading digit must not slip through unshifted (0.5 % is not 50 %)
+    [',5', '0.005'],
+    ['-.5', '-0.005'],
+    ['5.', '0.05'],
+    ['5,', '0.05'],
   ])('percent %s → ratio %s', (percent, ratio) => {
     expect(percentToRatio(percent)).toBe(ratio);
   });
@@ -54,6 +59,8 @@ describe('form text conversion', () => {
     expect(percentToRatio('abc')).toBe('abc');
     expect(percentToRatio('')).toBe('');
     expect(percentToRatio('1e5')).toBe('1e5');
+    expect(percentToRatio('.')).toBe('.');
+    expect(percentToRatio('-')).toBe('-');
   });
 
   it.each([
