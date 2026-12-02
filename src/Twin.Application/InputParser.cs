@@ -37,6 +37,16 @@ internal static class InputParser
             return 0m;
         }
 
+        // A decimal holds 28-29 significant digits and rounds the rest away silently; a typed value that lost
+        // fraction digits that way would be stored and shown as something the user did not enter.
+        var trimmed = text.Trim();
+        var point = trimmed.IndexOf('.');
+        if (point >= 0 && trimmed.Length - point - 1 > (decimal.GetBits(value)[3] >> 16 & 0xFF))
+        {
+            errors.Add(new ValidationError(field, InputErrorCodes.TooManyDigits));
+            return 0m;
+        }
+
         return value;
     }
 

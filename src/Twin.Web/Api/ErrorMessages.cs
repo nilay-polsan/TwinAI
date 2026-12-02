@@ -11,6 +11,7 @@ internal static class ErrorMessages
     {
         (InputErrorCodes.Required, _) => "Bu alan boş bırakılamaz.",
         (InputErrorCodes.NotANumber, _) => "Geçerli bir sayı girin (ondalık ayracı nokta).",
+        (InputErrorCodes.TooManyDigits, _) => "Değer en çok 28 anlamlı basamak içerebilir.",
         (InputErrorCodes.NotAnInteger, _) => "Üye sayısı tam sayı olmalıdır.",
         (ValidationCodes.OutOfRange, "memberCount") => "Üye sayısı 0 ile 10.000.000 arasında olmalıdır.",
         (ValidationCodes.OutOfRange, "duesIncreaseRate") => "Artış oranı −%50 ile +%200 arasında olmalıdır.",

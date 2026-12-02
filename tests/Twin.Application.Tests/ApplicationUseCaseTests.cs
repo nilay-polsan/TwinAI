@@ -84,6 +84,14 @@ public class ApplicationUseCaseTests
     }
 
     [Fact]
+    public void SimulateUseCase_Rejects_A_Value_Whose_Fraction_Digits_A_Decimal_Would_Round_Away_Silently()
+    {
+        var result = new SimulateUseCase().Execute(Reference with { InitialFundTry = "1234567890123456789012345678.12" });
+
+        Assert.Contains(result.Errors, e => e.Field == "initialFund" && e.Code == InputErrorCodes.TooManyDigits);
+    }
+
+    [Fact]
     public void SimulateUseCase_Keeps_Accepting_Two_Decimal_Money_And_Four_Decimal_Rates()
     {
         var result = new SimulateUseCase().Execute(new SimulationRequest("1000.50", "10", "200.00", "0.2000"));

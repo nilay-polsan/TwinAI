@@ -249,6 +249,74 @@ public class ApiTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/scenarios/{Guid.NewGuid()}")).StatusCode);
     }
 
+    // F3 at the API: a save body without "input" is a field-error answer, not a 500.
+    [Fact]
+    public async Task Api_Save_Without_An_Input_Is_A_400_With_Required_Field_Errors()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        var response = await client.PostAsync("/api/scenarios", new { name = "Girdisiz" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var doc = await ApiClient.Json(response);
+        var codes = doc.RootElement.GetProperty("codes");
+        Assert.Equal("required", codes.GetProperty("initialFund")[0].GetString());
+        Assert.Equal("required", codes.GetProperty("memberCount")[0].GetString());
+        using var list = await ApiClient.Json(await client.GetAsync("/api/scenarios"));
+        Assert.Equal(0, list.RootElement.GetArrayLength());
+    }
+
+    // F2 at the API: "1.000" typed for one thousand is rejected, not read as 1.
+    [Fact]
+    public async Task Api_Simulate_Rejects_Money_Typed_With_Zero_Decimals_Beyond_Two()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        var response = await client.PostAsync("/api/simulate", new { initialFundTry = "100000000", memberCount = "50000", monthlyDuesTry = "1.000", duesIncreaseRate = "0.20" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var doc = await ApiClient.Json(response);
+        Assert.Equal("tooManyDecimals", doc.RootElement.GetProperty("codes").GetProperty("monthlyDues")[0].GetString());
+    }
+
+    // F9: a large but valid amount keeps every digit through the engine, JSON text and the numeric(38,6) column.
+    [Theory]
+    [InlineData("10000000000000000000000000000")] // 1e28
+    [InlineData("1234567890123456789.12")]
+    public async Task Api_Large_Valid_Amount_Keeps_Every_Digit_Through_Simulate_Save_And_Open(string fund)
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var input = new { initialFundTry = fund, memberCount = "0", monthlyDuesTry = "0", duesIncreaseRate = "0" };
+
+        using var simulated = await ApiClient.Json(await client.PostAsync("/api/simulate", input));
+        Assert.Equal(fund, simulated.RootElement.GetProperty("points")[0].GetProperty("scenarioFundSizeTry").GetString());
+
+        var saved = await client.PostAsync("/api/scenarios", WithInput("Büyük", input));
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        using var created = await ApiClient.Json(saved);
+        var id = created.RootElement.GetProperty("id").GetString();
+        using var opened = await ApiClient.Json(await client.GetAsync($"/api/scenarios/{id}"));
+        Assert.Equal(fund, opened.RootElement.GetProperty("points")[2].GetProperty("scenarioFundSizeTry").GetString());
+    }
+
+    // decimal.MaxValue simulates exactly; saving it is a known gap (the numeric(38,6) value cannot be read back into a
+    // decimal), recorded as finding F12 (found while fixing F9) for triage rather than asserted here: amounts of about 1e23 and above
+    // with fraction digits can be saved but not opened again.
+    [Fact]
+    public async Task Api_Simulate_Keeps_Every_Digit_Of_Decimal_MaxValue()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        var response = await client.PostAsync("/api/simulate", new { initialFundTry = "79228162514264337593543950335", memberCount = "0", monthlyDuesTry = "0", duesIncreaseRate = "0" });
+
+        using var doc = await ApiClient.Json(response);
+        Assert.Equal("79228162514264337593543950335", doc.RootElement.GetProperty("points")[0].GetProperty("scenarioFundSizeTry").GetString());
+    }
+
     [Theory]
     [InlineData("", "nameRequired")]
     [InlineData("   ", "nameRequired")]

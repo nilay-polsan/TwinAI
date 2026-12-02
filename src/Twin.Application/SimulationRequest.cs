@@ -32,6 +32,7 @@ public static class InputErrorCodes
     public const string Required = "required";
     public const string NotANumber = "notANumber";
     public const string NotAnInteger = "notAnInteger";
+    public const string TooManyDigits = "tooManyDigits";
     public const string NameRequired = "nameRequired";
     public const string NameTooLong = "nameTooLong";
     public const string NameTaken = "nameTaken";
