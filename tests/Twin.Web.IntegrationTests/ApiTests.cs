@@ -283,8 +283,8 @@ public class ApiTests(PostgresFixture postgres)
 
     // F9: a large but valid amount keeps every digit through the engine, JSON text and the numeric(38,6) column.
     [Theory]
-    [InlineData("10000000000000000000000000000")] // 1e28
-    [InlineData("1234567890123456789.12")]
+    [InlineData("1000000000000")] // the upper bound
+    [InlineData("999999999999.99")]
     public async Task Api_Large_Valid_Amount_Keeps_Every_Digit_Through_Simulate_Save_And_Open(string fund)
     {
         var (factory, client) = await StartAsync();
@@ -302,19 +302,36 @@ public class ApiTests(PostgresFixture postgres)
         Assert.Equal(fund, opened.RootElement.GetProperty("points")[2].GetProperty("scenarioFundSizeTry").GetString());
     }
 
-    // decimal.MaxValue simulates exactly; saving it is a known gap (the numeric(38,6) value cannot be read back into a
-    // decimal), recorded as finding F12 (found while fixing F9) for triage rather than asserted here: amounts of about 1e23 and above
-    // with fraction digits can be saved but not opened again.
+    // F12: amounts above 1e12 TRY are out of range, so a saved scenario can always be opened again.
     [Fact]
-    public async Task Api_Simulate_Keeps_Every_Digit_Of_Decimal_MaxValue()
+    public async Task Api_Simulate_Rejects_An_Amount_Above_The_Upper_Bound()
     {
         var (factory, client) = await StartAsync();
         await using var _ = factory;
 
         var response = await client.PostAsync("/api/simulate", new { initialFundTry = "79228162514264337593543950335", memberCount = "0", monthlyDuesTry = "0", duesIncreaseRate = "0" });
 
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var doc = await ApiClient.Json(response);
-        Assert.Equal("79228162514264337593543950335", doc.RootElement.GetProperty("points")[0].GetProperty("scenarioFundSizeTry").GetString());
+        Assert.Equal("outOfRange", doc.RootElement.GetProperty("codes").GetProperty("initialFund")[0].GetString());
+    }
+
+    // F12: the largest allowed input saves and reopens with every digit (the biggest result is about 1.8e21).
+    [Fact]
+    public async Task Api_Largest_Allowed_Input_Saves_And_Reopens_With_Every_Digit()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var input = new { initialFundTry = "1000000000000", memberCount = "10000000", monthlyDuesTry = "999999999999.99", duesIncreaseRate = "2" };
+
+        using var simulated = await ApiClient.Json(await client.PostAsync("/api/simulate", input));
+        var expected = simulated.RootElement.GetProperty("points")[2].GetProperty("scenarioFundSizeTry").GetString();
+
+        var saved = await client.PostAsync("/api/scenarios", WithInput("En büyük", input));
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        using var created = await ApiClient.Json(saved);
+        using var opened = await ApiClient.Json(await client.GetAsync($"/api/scenarios/{created.RootElement.GetProperty("id").GetString()}"));
+        Assert.Equal(expected, opened.RootElement.GetProperty("points")[2].GetProperty("scenarioFundSizeTry").GetString());
     }
 
     [Theory]

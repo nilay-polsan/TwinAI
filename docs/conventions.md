@@ -34,7 +34,7 @@ Sürümler walking skeleton'ın BUILD adımında, 2026-12-01'de paket kaynaklar�
 - Kullanıcıya gösterilen hata mesajları Türkçe; loglar İngilizce. Hata gövdesi iç ayrıntı, yığın izi veya sır sızdırmaz.
 
 ## Data rules
-- Para: C# `decimal`; veritabanında `numeric(38,6)` (motorun üretebildiği en fazla ondalık basamak 6'dır; kayıtta yuvarlama yapılmaz, plan 0001 A-1). Yuvarlama yalnızca gösterimde; gerektiğinde `MidpointRounding.ToEven`.
+- Para: C# `decimal`; veritabanında `numeric(38,6)` (motorun üretebildiği en fazla ondalık basamak 6'dır; kayıtta yuvarlama yapılmaz, plan 0001 A-1). Başlangıç fonu ve aylık aidat en çok 1.000.000.000.000 TRY (plan 0001 A-5; daha büyük tutarlar sütundan okunamaz). Yuvarlama yalnızca gösterimde; gerektiğinde `MidpointRounding.ToEven`.
 - Oranlar `decimal` oran biçiminde (%20 → `0.20`); yüzde yalnızca arayüzde.
 - Zaman: hesaplamada **ay indeksi** (0, 1, 2…); `DateTime.Now`/rastgelelik motorda yok, başlangıç tarihi dışarıdan verilir. Veritabanında UTC.
 - Senaryo girdileri değişmez kayıttır (BR-6). Veri kaynağı alanı (`Synthetic`/`Real`) zorunludur.

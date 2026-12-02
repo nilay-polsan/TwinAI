@@ -8,6 +8,13 @@ namespace Twin.Simulation;
 public static class ProjectionEngine
 {
     public const int MaxMemberCount = 10_000_000;
+
+    /// <summary>
+    /// Upper bound for the initial fund and the monthly dues (1 trillion TRY). With the other bounds the largest possible
+    /// result is about 1.8e21, which still fits a decimal together with the six stored decimals (numeric(38,6)); without a
+    /// bound a saved scenario could not be read back (plan 0001 A-5).
+    /// </summary>
+    public const decimal MaxMoneyTry = 1_000_000_000_000m;
     public const decimal MinIncreaseRate = -0.50m;
     public const decimal MaxIncreaseRate = 2.00m;
 
@@ -68,7 +75,7 @@ public static class ProjectionEngine
 
     private static void CheckMoney(List<ValidationError> errors, string field, decimal value)
     {
-        if (value < 0m)
+        if (value is < 0m or > MaxMoneyTry)
         {
             errors.Add(new ValidationError(field, ValidationCodes.OutOfRange));
         }

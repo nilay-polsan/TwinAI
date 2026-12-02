@@ -120,6 +120,8 @@ public class ProjectionEngineTests
         { Reference with { InitialFundTry = -0.01m }, "initialFund", ValidationCodes.OutOfRange },
         { Reference with { MonthlyDuesTry = 100.001m }, "monthlyDues", ValidationCodes.TooManyDecimals },
         { Reference with { InitialFundTry = 1.001m }, "initialFund", ValidationCodes.TooManyDecimals },
+        { Reference with { InitialFundTry = 1_000_000_000_000.01m }, "initialFund", ValidationCodes.OutOfRange }, // F12: above 1e12 TRY
+        { Reference with { MonthlyDuesTry = 1_000_000_000_000.01m }, "monthlyDues", ValidationCodes.OutOfRange },
         { Reference with { DuesIncreaseRate = 0.12345m }, "duesIncreaseRate", ValidationCodes.TooManyDecimals },
         { Reference with { MonthlyDuesTry = 1.000m }, "monthlyDues", ValidationCodes.TooManyDecimals }, // F2: trailing zeros still count as decimals
         { Reference with { DuesIncreaseRate = 0.20000m }, "duesIncreaseRate", ValidationCodes.TooManyDecimals },
@@ -147,6 +149,17 @@ public class ProjectionEngineTests
     }
 
     [Fact]
+    public void Engine_Accepts_The_Largest_Allowed_Input_And_Its_Result_Fits_The_Stored_Precision()
+    {
+        var input = new SimulationInput(1_000_000_000_000m, 10_000_000, 1_000_000_000_000m, 2m);
+
+        var result = ProjectionEngine.Run(input);
+
+        Assert.True(result.IsSuccess);
+        Assert.All(result.Value!.Points, p => Assert.True(p.ScenarioFundSizeTry < 1e22m));
+    }
+
+    [Fact]
     public void Engine_Reports_Every_Invalid_Field_At_Once()
     {
         var result = ProjectionEngine.Run(new SimulationInput(-1m, -1, -1m, 5m));
@@ -157,13 +170,14 @@ public class ProjectionEngineTests
     }
 
     [Fact]
-    public void Engine_Overflow_Returns_Error_Instead_Of_Throwing()
+    public void Engine_Rejects_Dues_That_Could_Overflow_The_Result_As_Out_Of_Range_Instead_Of_Throwing()
     {
+        // The upper bound on money (A-5) now stops this before the arithmetic; ResultTooLarge stays as a guard.
         var input = new SimulationInput(0m, 10_000_000, 79_228_162_514_264_337_593_543_950_335m, 2.00m);
 
         var result = ProjectionEngine.Run(input);
 
         Assert.False(result.IsSuccess);
-        Assert.Contains(result.Errors, e => e.Code == ValidationCodes.ResultTooLarge);
+        Assert.Contains(result.Errors, e => e.Field == "monthlyDues" && e.Code == ValidationCodes.OutOfRange);
     }
 }
