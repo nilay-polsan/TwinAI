@@ -53,6 +53,58 @@ public class ApplicationUseCaseTests
         Assert.Contains(result.Errors, e => e.Field == "monthlyDues" && e.Code == InputErrorCodes.NotANumber);
     }
 
+    // F2: a Turkish user types "1.000" for one thousand; trailing zeros must not hide the extra decimals (AC-7).
+    [Theory]
+    [InlineData("monthlyDues", "1.000")]
+    [InlineData("initialFund", "1000.000")]
+    [InlineData("duesIncreaseRate", "0.20000")]
+    public void SimulateUseCase_Rejects_Typed_Decimals_Beyond_The_Allowed_Scale_Even_When_They_Are_Zeros(string field, string text)
+    {
+        var request = field switch
+        {
+            "monthlyDues" => Reference with { MonthlyDuesTry = text },
+            "initialFund" => Reference with { InitialFundTry = text },
+            _ => Reference with { DuesIncreaseRate = text },
+        };
+
+        var result = new SimulateUseCase().Execute(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains(result.Errors, e => e.Field == field && e.Code == ValidationCodes.TooManyDecimals);
+    }
+
+    [Theory]
+    [InlineData("100.000")]
+    [InlineData("100.0")]
+    public void SimulateUseCase_Rejects_A_Member_Count_Typed_With_Decimals_Even_When_They_Are_Zeros(string text)
+    {
+        var result = new SimulateUseCase().Execute(Reference with { MemberCount = text });
+
+        Assert.Contains(result.Errors, e => e.Field == "memberCount" && e.Code == InputErrorCodes.NotAnInteger);
+    }
+
+    [Fact]
+    public void SimulateUseCase_Keeps_Accepting_Two_Decimal_Money_And_Four_Decimal_Rates()
+    {
+        var result = new SimulateUseCase().Execute(new SimulationRequest("1000.50", "10", "200.00", "0.2000"));
+
+        Assert.True(result.IsSuccess);
+    }
+
+    // F3: a body without "input" must be a field-error answer, never an unhandled exception.
+    [Fact]
+    public async Task SaveScenarioUseCase_Reports_A_Missing_Input_As_Required_Field_Errors()
+    {
+        var (save, _, repo) = Create();
+
+        var result = await save.ExecuteAsync(new SaveScenarioRequest("Girdisiz", null!), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(["duesIncreaseRate", "initialFund", "memberCount", "monthlyDues"], Fields(result.Errors));
+        Assert.All(result.Errors, e => Assert.Equal(InputErrorCodes.Required, e.Code));
+        Assert.Equal(0, repo.Count);
+    }
+
     [Fact]
     public void SimulateUseCase_Rejects_A_Fractional_Member_Count()
     {

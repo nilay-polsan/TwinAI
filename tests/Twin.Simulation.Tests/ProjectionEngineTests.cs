@@ -121,6 +121,8 @@ public class ProjectionEngineTests
         { Reference with { MonthlyDuesTry = 100.001m }, "monthlyDues", ValidationCodes.TooManyDecimals },
         { Reference with { InitialFundTry = 1.001m }, "initialFund", ValidationCodes.TooManyDecimals },
         { Reference with { DuesIncreaseRate = 0.12345m }, "duesIncreaseRate", ValidationCodes.TooManyDecimals },
+        { Reference with { MonthlyDuesTry = 1.000m }, "monthlyDues", ValidationCodes.TooManyDecimals }, // F2: trailing zeros still count as decimals
+        { Reference with { DuesIncreaseRate = 0.20000m }, "duesIncreaseRate", ValidationCodes.TooManyDecimals },
     };
 
     [Theory]

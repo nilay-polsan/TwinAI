@@ -52,7 +52,7 @@ public static class ProjectionEngine
         {
             errors.Add(new ValidationError("duesIncreaseRate", ValidationCodes.OutOfRange));
         }
-        else if (decimal.Round(input.DuesIncreaseRate, RateDecimals) != input.DuesIncreaseRate)
+        else if (Scale(input.DuesIncreaseRate) > RateDecimals)
         {
             errors.Add(new ValidationError("duesIncreaseRate", ValidationCodes.TooManyDecimals));
         }
@@ -60,13 +60,19 @@ public static class ProjectionEngine
         return errors;
     }
 
+    /// <summary>
+    /// Number of decimal places the value carries, trailing zeros included: 1.000 has scale 3. Judging the scale rather than
+    /// the value keeps "1.000" (typed for one thousand by a Turkish user) from being silently read as 1.
+    /// </summary>
+    private static int Scale(decimal value) => (decimal.GetBits(value)[3] >> 16) & 0xFF;
+
     private static void CheckMoney(List<ValidationError> errors, string field, decimal value)
     {
         if (value < 0m)
         {
             errors.Add(new ValidationError(field, ValidationCodes.OutOfRange));
         }
-        else if (decimal.Round(value, MoneyDecimals) != value)
+        else if (Scale(value) > MoneyDecimals)
         {
             errors.Add(new ValidationError(field, ValidationCodes.TooManyDecimals));
         }

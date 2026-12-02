@@ -9,7 +9,8 @@ internal static class InputParser
 
     public static Result<SimulationInput> Parse(SimulationRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        // A body without "input" deserializes to null: answer with the required-field errors instead of throwing.
+        request ??= new SimulationRequest(null, null, null, null);
 
         var errors = new List<ValidationError>();
         var initialFund = ParseDecimal(errors, "initialFund", request.InitialFundTry);
@@ -48,7 +49,8 @@ internal static class InputParser
             return 0;
         }
 
-        if (decimal.Truncate(value) != value)
+        // The scale, not the value: "100.000" is typed with decimals and is rejected although it equals 100.
+        if ((decimal.GetBits(value)[3] >> 16 & 0xFF) != 0)
         {
             errors.Add(new ValidationError("memberCount", InputErrorCodes.NotAnInteger));
             return 0;
