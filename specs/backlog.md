@@ -22,3 +22,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: gerçek veri öncesi zorunlu; kilitleme/gecikme politikasını güvenlik spec'inde tanımla — Deferred by: nilay.cezik, 2026-11-30, sentetik veri aşamasında kapsam dışı
 - **B-4** — `.github/workflows/check.yml` toolchain adımları (setup-dotnet, setup-node, Docker) eklenmedi — Source: plan 0001, plan approval 2026-12-01 — Severity: Low
   — Recommendation: uzak depo ve CI bağlandığında ayrı bir spec ile ekle; CI full profili çalıştırmalı (docs/testing.md) — Deferred by: Nilay Cezik, 2026-12-01, walking skeleton kapsamı dışında
+- **B-5** — Oturum ve antiforgery çerezleri `SecurePolicy.SameAsRequest`; TLS sonlandıran proxy arkasında `Secure` olmadan verilebilir — Source: spec 0001, review round 1 (src/Twin.Web/Program.cs:34, :19-25) — Severity: Low
+  — Recommendation: dağıtımdan önce `Always` yap veya ForwardedHeaders yapılandır — Deferred by: Nilay Cezik, 2026-12-02, dağıtım bu spec'in kapsamı dışında
+- **B-6** — Logout yalnızca tarayıcı çerezini siler; kopyalanmış çerez süre dolana kadar geçerli (sunucu tarafı oturum/security stamp yok) — Source: spec 0001, review round 1 (src/Twin.Web/Api/ApiEndpoints.cs:24-28) — Severity: Low
+  — Recommendation: gerçek veri öncesi sunucu tarafı oturum veya Identity security-stamp doğrulaması ekle (B-3 ile birlikte) — Deferred by: Nilay Cezik, 2026-12-02, sentetik veri aşamasında kapsam dışı
