@@ -34,3 +34,5 @@ web/coverage/
 
 # Built frontend (served by Twin.Web)
 src/Twin.Web/wwwroot/
+
+*.tsbuildinfo
