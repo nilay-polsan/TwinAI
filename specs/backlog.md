@@ -26,3 +26,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: dağıtımdan önce `Always` yap veya ForwardedHeaders yapılandır — Deferred by: Nilay Cezik, 2026-12-02, dağıtım bu spec'in kapsamı dışında
 - **B-6** — Logout yalnızca tarayıcı çerezini siler; kopyalanmış çerez süre dolana kadar geçerli (sunucu tarafı oturum/security stamp yok) — Source: spec 0001, review round 1 (src/Twin.Web/Api/ApiEndpoints.cs:24-28) — Severity: Low
   — Recommendation: gerçek veri öncesi sunucu tarafı oturum veya Identity security-stamp doğrulaması ekle (B-3 ile birlikte) — Deferred by: Nilay Cezik, 2026-12-02, sentetik veri aşamasında kapsam dışı
+- **B-7** — `percentToRatio` `+`-işaretli yüzdeyi (`+.5`, `+0,5`) kaydırmadan gönderiyor; sunucu 0.5 oran (%50) sayar — Source: spec 0001, review round 2 (web/src/lib/inputs.ts:2) — Severity: Low
+  — Recommendation: regexe `[-+]?` ekle veya sunucuda `+` önekini reddet; `ratioToPercent` için de test ekle — Deferred by: Nilay Cezik, 2026-12-02, sessiz çıkış yalnızca bilerek `+` yazan kullanıcıda

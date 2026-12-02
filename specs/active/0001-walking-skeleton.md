@@ -47,7 +47,7 @@ dilim, onların üzerine kurulacağı uçtan uca zemini kanıtlar.
 ## Constraints & out of scope
 - `Sensitive area: Finansal hesaplama motoru; Sentetik/gerçek veri ayrımı` (`docs/domain.md`).
 - Para `decimal` (BR-1), saf deterministik motor (BR-5), sentetik veri etiketi (BR-7), projeksiyon ifadesi (BR-8).
-- Parametre sınırları: üye sayısı 0–10.000.000 tamsayı; aylık aidat ≥ 0 TRY; başlangıç fon büyüklüğü ≥ 0 TRY; artış oranı −%50 ile +%200 (uçlar dahil).
+- Parametre sınırları: üye sayısı 0–10.000.000 tamsayı; aylık aidat 0–1.000.000.000.000 TRY; başlangıç fon büyüklüğü 0–1.000.000.000.000 TRY (üst sınır: plan 0001 A-5, Nilay Cezik 2026-12-02); artış oranı −%50 ile +%200 (uçlar dahil).
 - Ondalık hassasiyet: parasal girdi en çok 2, artış oranı en çok 2 ondalık basamak (örn. %12,50). İç hesap tam hassasiyettedir; yalnızca gösterimde kuruşa yuvarlanır (`MidpointRounding.ToEven`).
 - Oturum: süre yapılandırılabilir bir varsayılandır; süre dolduğunda AC-1 geçerlidir (giriş ekranı).
 - Performans: sentetik veriyle tek hesap ve gösterim 2 saniyeyi aşmaz (plan'da ölçülür, kriter değildir).
