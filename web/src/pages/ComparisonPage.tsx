@@ -12,7 +12,7 @@ type Outcome =
   | { status: 'error' };
 
 /** An outcome belongs to the request it answered; any other request key means "still loading". */
-type Settled = Outcome & { key: string };
+type Settled = Outcome & { key: string; ids: string };
 type State = Settled | { status: 'loading' };
 
 /** Read-only comparison of the saved scenarios named in the address (`?ids=a,b&reference=a`); every number comes from the server. */
@@ -23,23 +23,33 @@ export function ComparisonPage() {
   const [settled, setSettled] = useState<Settled | null>(null);
   const [attempt, setAttempt] = useState(0);
   const key = `${idsText}|${reference ?? ''}|${String(attempt)}`;
-  const state: State = settled?.key === key ? settled : { status: 'loading' };
+  const current = settled?.key === key;
+  const state: State = current ? settled : { status: 'loading' };
+  // Changing only the reference keeps the last answer on screen while the new one loads, so the selector (and the
+  // keyboard focus on it) is not torn down; the numbers dim and a status line says they are being refreshed.
+  const refreshing =
+    !current && settled?.status === 'ok' && settled.ids === idsText ? settled : null;
 
   useEffect(() => {
     let active = true;
     const ids = idsText.split(',').filter((id) => id !== '');
     api.compare(ids, reference).then(
       (data) => {
-        if (active) setSettled({ key, status: 'ok', data });
+        if (active) setSettled({ key, ids: idsText, status: 'ok', data });
       },
       (error: unknown) => {
         if (!active) return;
         if (error instanceof ApiError && error.status === 400) {
-          setSettled({ key, status: 'invalid', messages: Object.values(error.fieldErrors).flat() });
+          setSettled({
+            key,
+            ids: idsText,
+            status: 'invalid',
+            messages: Object.values(error.fieldErrors).flat(),
+          });
         } else if (error instanceof NetworkError) {
-          setSettled({ key, status: 'network' });
+          setSettled({ key, ids: idsText, status: 'network' });
         } else {
-          setSettled({ key, status: 'error' });
+          setSettled({ key, ids: idsText, status: 'error' });
         }
       },
     );
@@ -48,6 +58,7 @@ export function ComparisonPage() {
     };
   }, [idsText, reference, attempt, key]);
 
+  const shown = state.status === 'ok' ? state : refreshing;
   const backTo = state.status === 'invalid' ? '/' : `/?select=${idsText}`;
 
   return (
@@ -67,7 +78,7 @@ export function ComparisonPage() {
         </Link>
       </header>
 
-      {state.status === 'loading' && (
+      {state.status === 'loading' && !refreshing && (
         <p role="status" aria-live="polite">
           {tr.compare.loading}
         </p>
@@ -101,7 +112,7 @@ export function ComparisonPage() {
         </div>
       )}
 
-      {state.status === 'ok' && (
+      {shown && (
         <>
           <div className="flex items-center gap-3">
             <label htmlFor="reference" className="font-medium">
@@ -109,20 +120,33 @@ export function ComparisonPage() {
             </label>
             <select
               id="reference"
-              value={state.data.referenceId}
+              value={reference ?? shown.data.referenceId}
               onChange={(event) => {
                 setParams({ ids: idsText, reference: event.target.value });
               }}
               className="rounded border border-slate-600 bg-white px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
-              {state.data.scenarios.map((c) => (
+              {shown.data.scenarios.map((c) => (
                 <option key={c.scenario.id} value={c.scenario.id}>
                   {c.scenario.name}
                 </option>
               ))}
             </select>
           </div>
-          <ComparisonTable scenarios={state.data.scenarios} referenceId={state.data.referenceId} />
+          {refreshing && (
+            <p role="status" aria-live="polite">
+              {tr.compare.loading}
+            </p>
+          )}
+          <div
+            aria-busy={refreshing ? true : undefined}
+            className={refreshing ? 'opacity-50' : undefined}
+          >
+            <ComparisonTable
+              scenarios={shown.data.scenarios}
+              referenceId={shown.data.referenceId}
+            />
+          </div>
         </>
       )}
     </div>
