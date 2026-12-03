@@ -91,7 +91,10 @@ export function SimulationPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [limitReached, setLimitReached] = useState(false);
-  const picked = (params.get('select') ?? '').split(',').filter((id) => id !== '');
+  // An edited address cannot select more than five or the same scenario twice.
+  const picked = [
+    ...new Set((params.get('select') ?? '').split(',').filter((id) => id !== '')),
+  ].slice(0, MAX_COMPARED);
   const selected = list ? picked.filter((id) => list.some((s) => s.id === id)) : picked;
 
   function toggle(id: string, checked: boolean) {

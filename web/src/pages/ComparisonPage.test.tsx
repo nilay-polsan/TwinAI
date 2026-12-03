@@ -108,6 +108,23 @@ describe('comparison screen', () => {
     expect(compare).toBeEnabled();
   });
 
+  it('ignores a repeated or surplus selection typed into the address (AC-2)', async () => {
+    for (const n of ['1', '2', '3', '4', '5', '6']) {
+      server.scenarios.push(scenario(`s${n}`, `Senaryo ${n}`, '0.20', points('1', '2', '3')));
+    }
+    const first = renderApp('/?select=s1,s1');
+
+    expect(await screen.findByRole('button', { name: 'Karşılaştır' })).toBeDisabled();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    first.unmount();
+
+    renderApp('/?select=s1,s2,s3,s4,s5,s6');
+    await screen.findByRole('button', { name: 'Karşılaştır' });
+
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(5);
+    expect(screen.getByRole('checkbox', { name: 'Senaryo 6' })).not.toBeChecked();
+  });
+
   it('refuses a sixth selection with a message (AC-2)', async () => {
     for (const n of ['1', '2', '3', '4', '5', '6']) {
       server.scenarios.push(scenario(`s${n}`, `Senaryo ${n}`, '0.20', points('1', '2', '3')));
@@ -326,6 +343,30 @@ describe('comparison screen', () => {
     await user.selectOptions(screen.getByLabelText('Referans senaryo'), 'C');
     await screen.findByText('+120.000.000,00');
     expect(screen.getByRole('link', { name: 'Listeye dön' })).toBeInTheDocument();
+  });
+
+  it('keeps the reference selector and its keyboard focus while a new reference loads (AC-12)', async () => {
+    seedAbc();
+    const user = userEvent.setup();
+    renderApp('/compare?ids=a,b,c');
+    await screen.findByRole('table');
+    const select = screen.getByLabelText('Referans senaryo');
+    select.focus();
+    let release = () => {};
+    server.compareGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await user.selectOptions(select, 'B');
+
+    expect(screen.getByLabelText('Referans senaryo')).toBe(select);
+    expect(select).toHaveFocus();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    release();
+    await screen.findByText('+12.000.000,00');
+    expect(screen.getByLabelText('Referans senaryo')).toBe(select);
+    expect(select).toHaveFocus();
+    expect(select).toHaveValue('b');
   });
 
   it('associates table headers with cells (AC-12)', async () => {
