@@ -3,7 +3,7 @@ using Twin.Simulation;
 namespace Twin.Simulation.Tests;
 
 /// <summary>
-/// Reference values are computed by hand in specs/active/0001-walking-skeleton.md (Acceptance criteria).
+/// Reference values are computed by hand in specs/done/0001-walking-skeleton.md (Acceptance criteria).
 /// Fund size = initial fund + accumulated dues; no returns, inflation, expenses or member changes.
 /// </summary>
 public class ProjectionEngineTests
