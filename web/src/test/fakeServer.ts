@@ -32,6 +32,12 @@ export interface FakeServer {
   expireSession: boolean;
   /** When set, listing saved scenarios answers 500. */
   failList: boolean;
+  /** When set, comparing waits for it (to observe the loading state). */
+  compareGate: Promise<void> | null;
+  /** When set, the next compare call fails as if the server were unreachable. */
+  failCompareOnce: boolean;
+  /** When set, every cross-scenario difference the fake server returns is this text (the UI must show it unchanged). */
+  differenceOverride: string | null;
   scenarios: Scenario[];
   requests: { method: string; url: string; body: unknown }[];
 }
@@ -43,6 +49,50 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/** The fake server's answer to GET /api/scenarios/compare (test code plays the server here; the UI never does this). */
+async function compare(server: FakeServer, url: string): Promise<Response> {
+  if (server.compareGate) await server.compareGate;
+  if (server.failCompareOnce) {
+    server.failCompareOnce = false;
+    throw new TypeError('Failed to fetch');
+  }
+  const query = new URL(url, 'http://localhost').searchParams;
+  const ids = (query.get('ids') ?? '').split(',').filter((id) => id !== '');
+  const reference = query.get('reference') ?? ids[0];
+  const bad = (field: string, message: string) =>
+    json({ title: 'Girdi geçersiz.', errors: { [field]: [message] } }, 400);
+
+  if (ids.length < 2) return bad('ids', 'Karşılaştırmak için en az 2 senaryo seçin.');
+  if (ids.length > 5) return bad('ids', 'En çok 5 senaryo karşılaştırılabilir.');
+  if (new Set(ids).size !== ids.length) return bad('ids', 'Aynı senaryo bir kereden fazla seçilemez.');
+  const found = ids.map((id) => server.scenarios.find((s) => s.id === id));
+  if (found.some((s) => !s)) return bad('ids', 'Senaryo bulunamadı.');
+  if (!ids.includes(reference ?? '')) {
+    return bad('reference', 'Referans senaryo seçilen senaryolardan biri olmalıdır.');
+  }
+
+  const scenarios = found as Scenario[];
+  const base = scenarios.find((s) => s.id === reference) as Scenario;
+  return json({
+    referenceId: reference,
+    scenarios: scenarios.map((scenario) => ({
+      scenario,
+      differenceToReference:
+        scenario.id === reference
+          ? null
+          : scenario.points.map((p, i) => ({
+              years: p.years,
+              differenceTry:
+                server.differenceOverride ??
+                String(
+                  BigInt(p.scenarioFundSizeTry) -
+                    BigInt((base.points[i] as Point).scenarioFundSizeTry),
+                ),
+            })),
+    })),
+  });
+}
+
 /** An in-memory stand-in for the API, installed as the global fetch. */
 export function installFakeServer(): FakeServer {
   const server: FakeServer = {
@@ -51,6 +101,9 @@ export function installFakeServer(): FakeServer {
     gate: null,
     expireSession: false,
     failList: false,
+    compareGate: null,
+    failCompareOnce: false,
+    differenceOverride: null,
     scenarios: [],
     requests: [],
   };
@@ -129,6 +182,9 @@ export function installFakeServer(): FakeServer {
         };
         server.scenarios.push(scenario);
         return json(scenario, 201);
+      }
+      if (input.startsWith('/api/scenarios/compare')) {
+        return compare(server, input);
       }
       const opened = /^\/api\/scenarios\/(.+)$/.exec(input);
       if (opened) {

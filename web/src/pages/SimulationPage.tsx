@@ -1,4 +1,5 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ProjectionNote, SampleDataBadge } from '../components/Badges';
 import { Field } from '../components/Field';
 import { ResultsTable } from '../components/ResultsTable';
@@ -22,6 +23,9 @@ const REFERENCE = {
   monthlyDues: '200',
   ratePercent: '20',
 };
+
+const MIN_COMPARED = 2;
+const MAX_COMPARED = 5;
 
 type FormState = typeof REFERENCE;
 type FieldKey = keyof FormState | 'name';
@@ -82,6 +86,23 @@ export function SimulationPage() {
   const [list, setList] = useState<ScenarioSummary[] | null>(null);
   const [listFailed, setListFailed] = useState(false);
   const [openingId, setOpeningId] = useState<string | null>(null);
+
+  // The comparison selection lives in the address (?select=a,b), so it survives a reload and a return from the comparison.
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [limitReached, setLimitReached] = useState(false);
+  const picked = (params.get('select') ?? '').split(',').filter((id) => id !== '');
+  const selected = list ? picked.filter((id) => list.some((s) => s.id === id)) : picked;
+
+  function toggle(id: string, checked: boolean) {
+    if (checked && selected.length >= MAX_COMPARED) {
+      setLimitReached(true);
+      return;
+    }
+    setLimitReached(false);
+    const next = checked ? [...selected, id] : selected.filter((s) => s !== id);
+    setParams(next.length ? { select: next.join(',') } : {}, { replace: true });
+  }
 
   useEffect(() => {
     let active = true;
@@ -297,7 +318,18 @@ export function SimulationPage() {
         {list && list.length > 0 && (
           <ul className="flex flex-col gap-2">
             {list.map((item) => (
-              <li key={item.id} className="flex items-center gap-3">
+              <li key={item.id} className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(item.id)}
+                    onChange={(event) => {
+                      toggle(item.id, event.target.checked);
+                    }}
+                    className="size-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  />
+                  <span className="break-words">{item.name}</span>
+                </label>
                 <button
                   type="button"
                   disabled={openingId !== null}
@@ -307,7 +339,7 @@ export function SimulationPage() {
                   }}
                   className="rounded border border-slate-600 px-3 py-1 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 >
-                  {openingId === item.id ? tr.sim.opening : item.name}
+                  {openingId === item.id ? tr.sim.opening : tr.sim.openShort}
                 </button>
                 <span className="text-sm text-slate-700">
                   {new Date(item.createdUtc).toLocaleString('tr-TR')}
@@ -315,6 +347,28 @@ export function SimulationPage() {
               </li>
             ))}
           </ul>
+        )}
+        {list && list.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={selected.length < MIN_COMPARED}
+              aria-describedby="compare-hint"
+              onClick={() => {
+                void navigate({ pathname: '/compare', search: `?ids=${selected.join(',')}` });
+              }}
+              className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-60"
+            >
+              {tr.compare.action}
+            </button>
+            <p id="compare-hint" role={limitReached ? 'alert' : undefined}>
+              {limitReached
+                ? tr.compare.limit
+                : selected.length < MIN_COMPARED
+                  ? tr.compare.selectionHint
+                  : ''}
+            </p>
+          </div>
         )}
       </section>
     </div>
