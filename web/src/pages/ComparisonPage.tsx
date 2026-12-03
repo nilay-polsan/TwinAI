@@ -124,7 +124,7 @@ export function ComparisonPage() {
               onChange={(event) => {
                 setParams({ ids: idsText, reference: event.target.value });
               }}
-              className="rounded border border-slate-600 bg-white px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="min-w-0 max-w-full rounded border border-slate-600 bg-white px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               {shown.data.scenarios.map((c) => (
                 <option key={c.scenario.id} value={c.scenario.id}>

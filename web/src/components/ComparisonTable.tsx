@@ -45,7 +45,7 @@ export function ComparisonTable({
       role="region"
       aria-label={tr.compare.scrollRegion}
       tabIndex={0}
-      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+      className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
     >
       <table className="min-w-full border-collapse">
         <caption className="sr-only">{tr.compare.tableCaption}</caption>
