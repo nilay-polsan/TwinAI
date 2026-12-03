@@ -72,6 +72,26 @@ public class ScenarioComparisonTests
     }
 
     [Fact]
+    public void ScenarioComparison_Compares_Two_Scenarios_Run_On_The_Largest_Allowed_Inputs()
+    {
+        // Real engine output (fix round 1, M-1): fund and dues 1e12 TRY, 10,000,000 members, rate +200 % and +199 %.
+        var top = FundsOf(new SimulationInput(ProjectionEngine.MaxMoneyTry, ProjectionEngine.MaxMemberCount, ProjectionEngine.MaxMoneyTry, 2.00m));
+        var almost = FundsOf(new SimulationInput(ProjectionEngine.MaxMoneyTry, ProjectionEngine.MaxMemberCount, ProjectionEngine.MaxMoneyTry, 1.99m));
+
+        var result = ScenarioComparison.DifferencesToReference([top, almost], 0);
+
+        Assert.Equal(top.Select((p, i) => almost[i].ScenarioFundSizeTry - p.ScenarioFundSizeTry).ToArray(), Diffs(result[1]));
+        Assert.All(Diffs(result[1]), d => Assert.True(d < 0m));
+    }
+
+    private static IReadOnlyList<FundPoint> FundsOf(SimulationInput input)
+    {
+        var run = ProjectionEngine.Run(input);
+        Assert.True(run.IsSuccess);
+        return run.Value!.Points.Select(p => new FundPoint(p.Years, p.ScenarioFundSizeTry)).ToList();
+    }
+
+    [Fact]
     public void ScenarioComparison_Is_Deterministic()
     {
         var first = ScenarioComparison.DifferencesToReference([A, B, C], 2);

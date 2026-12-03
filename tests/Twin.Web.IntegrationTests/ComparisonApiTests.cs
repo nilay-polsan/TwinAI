@@ -143,6 +143,26 @@ public class ComparisonApiTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Compare_Two_Scenarios_Saved_On_The_Largest_Allowed_Inputs_Keep_Every_Digit()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var top = await SaveAsync(client, "En büyük 200", Input("1000000000000", "10000000", "1000000000000", "2"));
+        var almost = await SaveAsync(client, "En büyük 199", Input("1000000000000", "10000000", "1000000000000", "1.99"));
+
+        var response = await client.GetAsync(Url([top, almost]));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = await ApiClient.Json(response);
+        var scenarios = doc.RootElement.GetProperty("scenarios").EnumerateArray().ToArray();
+        var topFunds = Funds(scenarios[0]);
+        var almostFunds = Funds(scenarios[1]);
+        Assert.True(topFunds[2] > 1_000_000_000_000_000_000m);
+        Assert.Equal(almostFunds.Zip(topFunds, (a, t) => a - t).ToArray(), Diffs(scenarios[1]));
+        Assert.All(Diffs(scenarios[1]), d => Assert.True(d < 0m));
+    }
+
+    [Fact]
     public async Task Compare_Carries_Source_Label_Per_Scenario()
     {
         var (factory, client) = await StartAsync();
