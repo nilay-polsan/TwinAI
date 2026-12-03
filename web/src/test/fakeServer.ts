@@ -64,7 +64,8 @@ async function compare(server: FakeServer, url: string): Promise<Response> {
 
   if (ids.length < 2) return bad('ids', 'Karşılaştırmak için en az 2 senaryo seçin.');
   if (ids.length > 5) return bad('ids', 'En çok 5 senaryo karşılaştırılabilir.');
-  if (new Set(ids).size !== ids.length) return bad('ids', 'Aynı senaryo bir kereden fazla seçilemez.');
+  if (new Set(ids).size !== ids.length)
+    return bad('ids', 'Aynı senaryo bir kereden fazla seçilemez.');
   const found = ids.map((id) => server.scenarios.find((s) => s.id === id));
   if (found.some((s) => !s)) return bad('ids', 'Senaryo bulunamadı.');
   if (!ids.includes(reference ?? '')) {

@@ -34,13 +34,24 @@ function points(y1: string, y3: string, y5: string): Point[] {
   }));
 }
 
-function scenario(id: string, name: string, rate: string, pts: Point[], source = 'Synthetic'): Scenario {
+function scenario(
+  id: string,
+  name: string,
+  rate: string,
+  pts: Point[],
+  source = 'Synthetic',
+): Scenario {
   return {
     id,
     name,
     createdUtc: '2026-12-01T09:00:00Z',
     source,
-    input: { initialFundTry: '100000000', memberCount: 50000, monthlyDuesTry: '200', duesIncreaseRate: rate },
+    input: {
+      initialFundTry: '100000000',
+      memberCount: 50000,
+      monthlyDuesTry: '200',
+      duesIncreaseRate: rate,
+    },
     points: pts,
   };
 }
@@ -72,7 +83,9 @@ describe('comparison screen', () => {
     renderApp('/compare?ids=a,b,c');
 
     expect(await screen.findByRole('heading', { name: 'Giriş' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Senaryo Karşılaştırma' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Senaryo Karşılaştırma' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(server.requests.some((r) => r.url.startsWith('/api/scenarios/compare'))).toBe(false);
   });
@@ -136,16 +149,44 @@ describe('comparison screen', () => {
 
     await screen.findByRole('table');
 
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['A(referans)', 'B', 'C']);
-    expect(cells('Başlangıç fonu (TRY)')).toEqual(['100.000.000,00', '100.000.000,00', '100.000.000,00']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'A(referans)',
+      'B',
+      'C',
+    ]);
+    expect(cells('Başlangıç fonu (TRY)')).toEqual([
+      '100.000.000,00',
+      '100.000.000,00',
+      '100.000.000,00',
+    ]);
     expect(cells('Üye sayısı')).toEqual(['50000', '50000', '50000']);
     expect(cells('Aylık aidat (TRY)')).toEqual(['200,00', '200,00', '200,00']);
     expect(cells('Aidat artış oranı (%)')).toEqual(['20', '10', '0']);
-    expect(cells('1. yıl · baz fon büyüklüğü (TRY)')).toEqual(['220.000.000,00', '220.000.000,00', '220.000.000,00']);
-    expect(cells('1. yıl · senaryo fon büyüklüğü (TRY)')).toEqual(['244.000.000,00', '232.000.000,00', '220.000.000,00']);
-    expect(cells('3. yıl · senaryo fon büyüklüğü (TRY)')).toEqual(['532.000.000,00', '496.000.000,00', '460.000.000,00']);
-    expect(cells('5. yıl · senaryo fon büyüklüğü (TRY)')).toEqual(['820.000.000,00', '760.000.000,00', '700.000.000,00']);
-    expect(cells('5. yıl · kendi farkı (TRY)')).toEqual(['120.000.000,00', '60.000.000,00', '0,00']);
+    expect(cells('1. yıl · baz fon büyüklüğü (TRY)')).toEqual([
+      '220.000.000,00',
+      '220.000.000,00',
+      '220.000.000,00',
+    ]);
+    expect(cells('1. yıl · senaryo fon büyüklüğü (TRY)')).toEqual([
+      '244.000.000,00',
+      '232.000.000,00',
+      '220.000.000,00',
+    ]);
+    expect(cells('3. yıl · senaryo fon büyüklüğü (TRY)')).toEqual([
+      '532.000.000,00',
+      '496.000.000,00',
+      '460.000.000,00',
+    ]);
+    expect(cells('5. yıl · senaryo fon büyüklüğü (TRY)')).toEqual([
+      '820.000.000,00',
+      '760.000.000,00',
+      '700.000.000,00',
+    ]);
+    expect(cells('5. yıl · kendi farkı (TRY)')).toEqual([
+      '120.000.000,00',
+      '60.000.000,00',
+      '0,00',
+    ]);
   });
 
   it('shows the differences to the reference exactly as the server returned them and none for the reference (AC-4)', async () => {
@@ -156,8 +197,14 @@ describe('comparison screen', () => {
     const first = cells('1. yıl · referansa göre fark (TRY)');
     expect(first[0]).not.toMatch(/\d/);
     expect(first.slice(1)).toEqual(['−12.000.000,00', '−24.000.000,00']);
-    expect(cells('3. yıl · referansa göre fark (TRY)').slice(1)).toEqual(['−36.000.000,00', '−72.000.000,00']);
-    expect(cells('5. yıl · referansa göre fark (TRY)').slice(1)).toEqual(['−60.000.000,00', '−120.000.000,00']);
+    expect(cells('3. yıl · referansa göre fark (TRY)').slice(1)).toEqual([
+      '−36.000.000,00',
+      '−72.000.000,00',
+    ]);
+    expect(cells('5. yıl · referansa göre fark (TRY)').slice(1)).toEqual([
+      '−60.000.000,00',
+      '−120.000.000,00',
+    ]);
   });
 
   it('recomputes nothing when the reference changes: it asks the server and shows its numbers (AC-5)', async () => {
@@ -183,7 +230,11 @@ describe('comparison screen', () => {
 
     expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThan(0);
-    expect(cells('Veri kaynağı')).toEqual(['Sentetik (ÖRNEK VERİ)', 'Sentetik (ÖRNEK VERİ)', 'Gerçek']);
+    expect(cells('Veri kaynağı')).toEqual([
+      'Sentetik (ÖRNEK VERİ)',
+      'Sentetik (ÖRNEK VERİ)',
+      'Gerçek',
+    ]);
   });
 
   it('marks no scenario as best or worst (AC-8)', async () => {
@@ -237,7 +288,10 @@ describe('comparison screen', () => {
     expect(await screen.findByText('Karşılaştırma yükleniyor…')).toBeInTheDocument();
     release();
     expect(await screen.findByRole('alert')).toHaveTextContent('Sunucuya ulaşılamadı.');
-    expect(screen.getByRole('link', { name: 'Listeye dön' })).toHaveAttribute('href', '/?select=a,b');
+    expect(screen.getByRole('link', { name: 'Listeye dön' })).toHaveAttribute(
+      'href',
+      '/?select=a,b',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Yeniden dene' }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
@@ -281,7 +335,11 @@ describe('comparison screen', () => {
 
     const table = screen.getByRole('table');
     expect(table).toHaveAccessibleName('Seçilen senaryoların yan yana karşılaştırması');
-    expect(within(table).getAllByRole('columnheader').every((h) => h.getAttribute('scope') === 'col' || h.textContent === '')).toBe(true);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .every((h) => h.getAttribute('scope') === 'col' || h.textContent === ''),
+    ).toBe(true);
     const rows = within(table).getAllByRole('row').slice(1);
     for (const row of rows) {
       expect(within(row).getAllByRole('rowheader')).toHaveLength(1);
@@ -295,7 +353,13 @@ describe('comparison screen', () => {
     renderApp('/compare?ids=a,b,c');
     await screen.findByRole('table');
 
-    expect(cells('1. yıl · referansa göre fark (TRY)').slice(1)).toEqual(['+123.456,78', '+123.456,78']);
-    expect(cells('5. yıl · referansa göre fark (TRY)').slice(1)).toEqual(['+123.456,78', '+123.456,78']);
+    expect(cells('1. yıl · referansa göre fark (TRY)').slice(1)).toEqual([
+      '+123.456,78',
+      '+123.456,78',
+    ]);
+    expect(cells('5. yıl · referansa göre fark (TRY)').slice(1)).toEqual([
+      '+123.456,78',
+      '+123.456,78',
+    ]);
   });
 });
