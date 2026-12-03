@@ -28,3 +28,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: gerçek veri öncesi sunucu tarafı oturum veya Identity security-stamp doğrulaması ekle (B-3 ile birlikte) — Deferred by: Nilay Cezik, 2026-12-02, sentetik veri aşamasında kapsam dışı
 - **B-7** — `percentToRatio` `+`-işaretli yüzdeyi (`+.5`, `+0,5`) kaydırmadan gönderiyor; sunucu 0.5 oran (%50) sayar — Source: spec 0001, review round 2 (web/src/lib/inputs.ts:2) — Severity: Low
   — Recommendation: regexe `[-+]?` ekle veya sunucuda `+` önekini reddet; `ratioToPercent` için de test ekle — Deferred by: Nilay Cezik, 2026-12-02, sessiz çıkış yalnızca bilerek `+` yazan kullanıcıda
+- **B-8** — Motor kaynak taramasında `float`/`double` yasağı yok; `decimal`→`float` ile toplama kuruş testini kırmızıya düşürmedi, NetArchTest tek başına tür referansını görmüyor — Source: spec 0001, VERIFY (ProjectionEngine.cs, ForbiddenDependencyTests.cs) — Severity: Info
+  — Recommendation: Simulation kaynak taramasının yasaklı token listesine `float` ve `double` ekle (BR-1 korumasını güçlendirir) — Deferred by: Nilay Cezik, 2026-12-03, tip sistemi `decimal` kullanımını zaten zorluyor
