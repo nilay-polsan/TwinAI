@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Twin.Web.IntegrationTests;
 
 /// <summary>The real application (all layers) against a real PostgreSQL database.</summary>
-public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword)
+public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null)
     : WebApplicationFactory<Program>
 {
     public const string AdminPassword = "Seed-Password-12345";
@@ -16,6 +16,11 @@ public sealed class TwinFactory(string connectionString, string? adminUser = "ad
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:TwinDb", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        if (webRoot is not null)
+        {
+            builder.UseWebRoot(webRoot);
+        }
+
         if (adminUser is not null)
         {
             builder.UseSetting("TWIN_SEED_ADMIN_USERNAME", adminUser);

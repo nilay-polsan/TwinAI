@@ -78,6 +78,10 @@ app.Use(async (context, next) =>
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// Explicit routing AFTER static files: the minimal-hosting default selects the endpoint at the start of the pipeline,
+// and the SPA fallback would then answer /assets/*.js with index.html before the files were looked at.
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 

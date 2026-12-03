@@ -388,4 +388,41 @@ public class ApiTests(PostgresFixture postgres)
         Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
         Assert.Contains("default-src 'self'", response.Headers.GetValues("Content-Security-Policy").Single());
     }
+
+    // F-V1: the single-page app is served by Twin.Web itself. The SPA fallback must not swallow the bundle
+    // (it answered /assets/*.js with index.html, so the browser showed a blank page).
+    [Fact]
+    public async Task Web_Serves_The_Bundle_As_Real_Files_And_Falls_Back_To_The_App_Only_For_Page_Routes()
+    {
+        var webRoot = Path.Combine(Path.GetTempPath(), "twin-webroot-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(webRoot, "assets"));
+        await File.WriteAllTextAsync(Path.Combine(webRoot, "index.html"), "<!doctype html><title>spa</title>");
+        await File.WriteAllTextAsync(Path.Combine(webRoot, "assets", "index-abc123.js"), "console.log('bundle');");
+        await File.WriteAllTextAsync(Path.Combine(webRoot, "assets", "index-abc123.css"), "body{margin:0}");
+        try
+        {
+            await using var factory = new TwinFactory(await postgres.CreateDatabaseAsync(), webRoot: webRoot);
+            using var http = factory.CreateClient();
+
+            var script = await http.GetAsync("/assets/index-abc123.js");
+            Assert.Equal(HttpStatusCode.OK, script.StatusCode);
+            Assert.Equal("text/javascript", script.Content.Headers.ContentType!.MediaType);
+            Assert.Equal("console.log('bundle');", await script.Content.ReadAsStringAsync());
+
+            var style = await http.GetAsync("/assets/index-abc123.css");
+            Assert.Equal("text/css", style.Content.Headers.ContentType!.MediaType);
+
+            foreach (var route in new[] { "/", "/login", "/simulation/anything" })
+            {
+                var page = await http.GetAsync(route);
+                Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+                Assert.Equal("text/html", page.Content.Headers.ContentType!.MediaType);
+                Assert.Contains("<!doctype html>", await page.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
+    }
 }
