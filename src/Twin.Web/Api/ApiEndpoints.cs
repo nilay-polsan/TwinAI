@@ -1,0 +1,112 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Twin.Application;
+
+namespace Twin.Web.Api;
+
+internal static class ApiEndpoints
+{
+    public const string AdminRole = "Admin";
+
+    public static void MapApi(this WebApplication app)
+    {
+        var api = app.MapGroup("/api");
+        api.AddEndpointFilter<AntiforgeryFilter>();
+
+        api.MapGet("/csrf", (IAntiforgery antiforgery, HttpContext context) =>
+                new CsrfDto(antiforgery.GetAndStoreTokens(context).RequestToken!))
+            .AllowAnonymous();
+
+        api.MapPost("/auth/login", LoginAsync).AllowAnonymous();
+        api.MapPost("/auth/logout", async (HttpContext context) =>
+        {
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.NoContent();
+        }).AllowAnonymous();
+        api.MapGet("/auth/me", (ClaimsPrincipal user) => new UserDto(user.Identity!.Name!));
+
+        api.MapPost("/simulate", (SimulationRequest request, SimulateUseCase useCase) =>
+        {
+            var result = useCase.Execute(request);
+            return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : ErrorMessages.Validation(result.Errors);
+        });
+
+        api.MapPost("/scenarios", async (SaveScenarioRequest request, SaveScenarioUseCase useCase, CancellationToken ct) =>
+        {
+            var result = await useCase.ExecuteAsync(request, ct);
+            return result.IsSuccess
+                ? Results.Created($"/api/scenarios/{result.Value!.Id}", Mapping.ToDto(result.Value))
+                : ErrorMessages.Validation(result.Errors);
+        });
+
+        api.MapGet("/scenarios", async (ScenarioQueries queries, CancellationToken ct) =>
+            (await queries.ListAsync(ct)).Select(s => new ScenarioSummaryDto(s.Id, s.Name, s.CreatedUtc)).ToList());
+
+        api.MapGet("/scenarios/{id:guid}", async (Guid id, ScenarioQueries queries, CancellationToken ct) =>
+        {
+            var result = await queries.OpenAsync(id, ct);
+            return result.IsSuccess
+                ? Results.Ok(Mapping.ToDto(result.Value!))
+                : Results.Problem(title: ErrorMessages.For("id", InputErrorCodes.NotFound), statusCode: StatusCodes.Status404NotFound);
+        });
+    }
+
+    private static async Task<IResult> LoginAsync(LoginRequest request, UserManager<IdentityUser> users, HttpContext context)
+    {
+        // One answer for "no such user" and "wrong password": the response never says which part was wrong (AC-2).
+        var user = string.IsNullOrWhiteSpace(request.Username) ? null : await users.FindByNameAsync(request.Username.Trim());
+        var password = request.Password ?? "";
+        var valid = user is null
+            ? DummyHashCheck.Run(users, password)
+            : await users.CheckPasswordAsync(user, password);
+        if (user is null || !valid)
+        {
+            return Results.Problem(title: "Kullanıcı adı veya parola hatalı.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!), new Claim(ClaimTypes.Role, AdminRole)],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+        return Results.Ok(new UserDto(user.UserName!));
+    }
+
+    /// <summary>Spends comparable hashing time when the user is unknown, so response time does not reveal valid usernames.</summary>
+    private static class DummyHashCheck
+    {
+        private static readonly IdentityUser Placeholder = new("placeholder");
+        private static string? _hash;
+
+        public static bool Run(UserManager<IdentityUser> users, string password)
+        {
+            _hash ??= users.PasswordHasher.HashPassword(Placeholder, Guid.NewGuid().ToString("N"));
+            users.PasswordHasher.VerifyHashedPassword(Placeholder, _hash, password);
+            return false;
+        }
+    }
+}
+
+/// <summary>Requires a valid antiforgery token on every state-changing request (cookie sessions are CSRF-prone).</summary>
+internal sealed class AntiforgeryFilter(IAntiforgery antiforgery) : IEndpointFilter
+{
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) && !HttpMethods.IsOptions(http.Request.Method))
+        {
+            try
+            {
+                await antiforgery.ValidateRequestAsync(http);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                return Results.Problem(title: "Güvenlik doğrulaması başarısız; sayfayı yenileyip tekrar deneyin.", statusCode: StatusCodes.Status400BadRequest);
+            }
+        }
+
+        return await next(context);
+    }
+}

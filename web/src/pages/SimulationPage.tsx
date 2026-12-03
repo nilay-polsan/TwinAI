@@ -1,0 +1,322 @@
+import { useEffect, useState, type SubmitEvent } from 'react';
+import { ProjectionNote, SampleDataBadge } from '../components/Badges';
+import { Field } from '../components/Field';
+import { ResultsTable } from '../components/ResultsTable';
+import {
+  ApiError,
+  NetworkError,
+  api,
+  type FieldErrors,
+  type Point,
+  type Scenario,
+  type ScenarioSummary,
+  type SimulationInput,
+} from '../lib/api';
+import { normalizeNumber, percentToRatio, ratioToPercent, toFieldText } from '../lib/inputs';
+import { tr } from '../lib/tr';
+
+// The reference case of spec 0001: the form opens pre-filled so the first calculation is checkable by hand.
+const REFERENCE = {
+  initialFund: '100000000',
+  memberCount: '50000',
+  monthlyDues: '200',
+  ratePercent: '20',
+};
+
+type FormState = typeof REFERENCE;
+type FieldKey = keyof FormState | 'name';
+
+const SERVER_FIELD: Record<string, FieldKey> = {
+  initialFund: 'initialFund',
+  memberCount: 'memberCount',
+  monthlyDues: 'monthlyDues',
+  duesIncreaseRate: 'ratePercent',
+  name: 'name',
+};
+
+type Errors = Partial<Record<FieldKey | 'form', string>>;
+
+/** What the server receives: invariant text; judging it (range, decimals, number or not) is the server's job. */
+function toWire(form: FormState): SimulationInput {
+  return {
+    initialFundTry: normalizeNumber(form.initialFund),
+    memberCount: normalizeNumber(form.memberCount),
+    monthlyDuesTry: normalizeNumber(form.monthlyDues),
+    duesIncreaseRate: percentToRatio(form.ratePercent),
+  };
+}
+
+function mapErrors(fieldErrors: FieldErrors): Errors {
+  const errors: Errors = {};
+  for (const [field, messages] of Object.entries(fieldErrors)) {
+    errors[SERVER_FIELD[field] ?? 'form'] = messages.join(' ');
+  }
+  return errors;
+}
+
+function errorMessage(error: unknown): Errors {
+  if (error instanceof ApiError && error.status === 400 && Object.keys(error.fieldErrors).length) {
+    return mapErrors(error.fieldErrors);
+  }
+  return { form: error instanceof NetworkError ? tr.networkError : tr.unexpectedError };
+}
+
+interface Shown {
+  /** The wire input the figures were computed for: the result is shown only while the form still matches. */
+  key: string;
+  points: Point[];
+  openedName?: string;
+  openedAt?: string;
+}
+
+export function SimulationPage() {
+  const [form, setForm] = useState<FormState>(REFERENCE);
+  const [errors, setErrors] = useState<Errors>({});
+  const [calculating, setCalculating] = useState(false);
+  const [shown, setShown] = useState<Shown | null>(null);
+
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+  const [list, setList] = useState<ScenarioSummary[] | null>(null);
+  const [listFailed, setListFailed] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.listScenarios().then(
+      (items) => {
+        if (active) setList(items);
+      },
+      () => {
+        if (active) setListFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const key = JSON.stringify(toWire(form));
+  const result = shown?.key === key ? shown : null;
+
+  function change(field: keyof FormState, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setSavedMessage(null);
+  }
+
+  function calculate(event: SubmitEvent) {
+    event.preventDefault();
+    setCalculating(true);
+    setErrors({});
+    setSavedMessage(null);
+    api.simulate(toWire(form)).then(
+      (response) => {
+        setShown({ key, points: response.points });
+        setCalculating(false);
+      },
+      (error: unknown) => {
+        setShown(null);
+        setErrors(errorMessage(error));
+        setCalculating(false);
+      },
+    );
+  }
+
+  function save(event: SubmitEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setErrors({});
+    setSavedMessage(null);
+    api.saveScenario(name, toWire(form)).then(
+      (saved) => {
+        setSaving(false);
+        setSavedMessage(tr.sim.saved(saved.name));
+        setName('');
+        api.listScenarios().then(setList, () => {
+          setListFailed(true);
+        });
+      },
+      (error: unknown) => {
+        setSaving(false);
+        setErrors(errorMessage(error));
+      },
+    );
+  }
+
+  function open(id: string) {
+    setOpeningId(id);
+    setErrors({});
+    setSavedMessage(null);
+    api.openScenario(id).then(
+      (scenario: Scenario) => {
+        const next: FormState = {
+          initialFund: toFieldText(scenario.input.initialFundTry),
+          memberCount: String(scenario.input.memberCount),
+          monthlyDues: toFieldText(scenario.input.monthlyDuesTry),
+          ratePercent: ratioToPercent(scenario.input.duesIncreaseRate),
+        };
+        setForm(next);
+        setShown({
+          key: JSON.stringify(toWire(next)),
+          points: scenario.points,
+          openedName: scenario.name,
+          openedAt: new Date(scenario.createdUtc).toLocaleString('tr-TR'),
+        });
+        setOpeningId(null);
+      },
+      (error: unknown) => {
+        setOpeningId(null);
+        setErrors(errorMessage(error));
+      },
+    );
+  }
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">{tr.sim.title}</h1>
+          <SampleDataBadge />
+        </div>
+        <p>{tr.sim.intro}</p>
+        <ProjectionNote />
+      </header>
+
+      <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2" noValidate>
+        <Field
+          label={tr.sim.fields.initialFund}
+          value={form.initialFund}
+          onChange={(v) => {
+            change('initialFund', v);
+          }}
+          error={errors.initialFund}
+          hint={tr.sim.hints.money}
+          inputMode="decimal"
+        />
+        <Field
+          label={tr.sim.fields.memberCount}
+          value={form.memberCount}
+          onChange={(v) => {
+            change('memberCount', v);
+          }}
+          error={errors.memberCount}
+          inputMode="numeric"
+        />
+        <Field
+          label={tr.sim.fields.monthlyDues}
+          value={form.monthlyDues}
+          onChange={(v) => {
+            change('monthlyDues', v);
+          }}
+          error={errors.monthlyDues}
+          hint={tr.sim.hints.money}
+          inputMode="decimal"
+        />
+        <Field
+          label={tr.sim.fields.ratePercent}
+          value={form.ratePercent}
+          onChange={(v) => {
+            change('ratePercent', v);
+          }}
+          error={errors.ratePercent}
+          hint={tr.sim.hints.ratePercent}
+          inputMode="decimal"
+        />
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          {errors.form && (
+            <p role="alert" className="font-medium text-red-800">
+              {errors.form}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={calculating}
+            className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-70"
+          >
+            {calculating ? tr.sim.calculating : tr.sim.calculate}
+          </button>
+        </div>
+      </form>
+
+      <section aria-labelledby="results-title" className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <h2 id="results-title" className="text-lg font-semibold">
+            {tr.sim.resultsTitle}
+          </h2>
+          <SampleDataBadge />
+          <ProjectionNote />
+        </div>
+        {calculating && (
+          <p role="status" aria-live="polite">
+            {tr.sim.calculating}
+          </p>
+        )}
+        {result ? (
+          <>
+            {result.openedName && result.openedAt && (
+              <p role="status">{tr.sim.opened(result.openedName, result.openedAt)}</p>
+            )}
+            <ResultsTable points={result.points} />
+            {!result.openedName && (
+              <form onSubmit={save} className="flex flex-wrap items-end gap-3" noValidate>
+                <Field
+                  label={tr.sim.fields.name}
+                  value={name}
+                  onChange={setName}
+                  error={errors.name}
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded border border-blue-800 px-4 py-2 font-medium text-blue-900 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-70"
+                >
+                  {saving ? tr.sim.saving : tr.sim.save}
+                </button>
+              </form>
+            )}
+            {savedMessage && <p role="status">{savedMessage}</p>}
+          </>
+        ) : (
+          !calculating && <p>{tr.sim.empty}</p>
+        )}
+      </section>
+
+      <section aria-labelledby="saved-title" className="flex flex-col gap-3">
+        <h2 id="saved-title" className="text-lg font-semibold">
+          {tr.sim.savedTitle}
+        </h2>
+        {listFailed && (
+          <p role="alert" className="font-medium text-red-800">
+            {tr.sim.savedLoadFailed}
+          </p>
+        )}
+        {list === null && !listFailed && <p role="status">{tr.loading}</p>}
+        {list?.length === 0 && <p>{tr.sim.savedEmpty}</p>}
+        {list && list.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {list.map((item) => (
+              <li key={item.id} className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={openingId !== null}
+                  aria-label={tr.sim.open(item.name)}
+                  onClick={() => {
+                    open(item.id);
+                  }}
+                  className="rounded border border-slate-600 px-3 py-1 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                >
+                  {openingId === item.id ? tr.sim.opening : item.name}
+                </button>
+                <span className="text-sm text-slate-700">
+                  {new Date(item.createdUtc).toLocaleString('tr-TR')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Twin.Domain\Twin.Domain.csproj" />
+    <ProjectReference Include="..\Twin.Simulation\Twin.Simulation.csproj" />
+  </ItemGroup>
+</Project>

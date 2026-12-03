@@ -18,3 +18,17 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: AI asistan spec'inden önce sağlayıcıyı ve gönderilebilecek veriyi (hassas alan 5) ADR ile karara bağla — Deferred by: nilay.cezik, 2026-11-26, öncelik sırasında AI en sonda
 - **B-2** — Kurumsal SSO ve gerçek veri erişimi (kimlik doğrulama, yetki, denetim izi, KVKK) kararlaştırılmadı — Source: bootstrap 2026-11-26 — Severity: decision
   — Recommendation: Gerçek veri entegrasyonu spec'inden önce ADR ve güvenlik spec'i yaz (hassas alan 6) — Deferred by: nilay.cezik, 2026-11-26, şimdilik yalnızca sentetik veri
+- **B-3** — Hatalı giriş denemesi sınırlaması (brute-force koruması) yok — Source: spec 0001, self-critique 2026-11-30 — Severity: Medium
+  — Recommendation: gerçek veri öncesi zorunlu; kilitleme/gecikme politikasını güvenlik spec'inde tanımla — Deferred by: nilay.cezik, 2026-11-30, sentetik veri aşamasında kapsam dışı
+- **B-4** — `.github/workflows/check.yml` toolchain adımları (setup-dotnet, setup-node, Docker) eklenmedi — Source: plan 0001, plan approval 2026-12-01 — Severity: Low
+  — Recommendation: uzak depo ve CI bağlandığında ayrı bir spec ile ekle; CI full profili çalıştırmalı (docs/testing.md) — Deferred by: Nilay Cezik, 2026-12-01, walking skeleton kapsamı dışında
+- **B-5** — Oturum ve antiforgery çerezleri `SecurePolicy.SameAsRequest`; TLS sonlandıran proxy arkasında `Secure` olmadan verilebilir — Source: spec 0001, review round 1 (src/Twin.Web/Program.cs:34, :19-25) — Severity: Low
+  — Recommendation: dağıtımdan önce `Always` yap veya ForwardedHeaders yapılandır — Deferred by: Nilay Cezik, 2026-12-02, dağıtım bu spec'in kapsamı dışında
+- **B-6** — Logout yalnızca tarayıcı çerezini siler; kopyalanmış çerez süre dolana kadar geçerli (sunucu tarafı oturum/security stamp yok) — Source: spec 0001, review round 1 (src/Twin.Web/Api/ApiEndpoints.cs:24-28) — Severity: Low
+  — Recommendation: gerçek veri öncesi sunucu tarafı oturum veya Identity security-stamp doğrulaması ekle (B-3 ile birlikte) — Deferred by: Nilay Cezik, 2026-12-02, sentetik veri aşamasında kapsam dışı
+- **B-7** — `percentToRatio` `+`-işaretli yüzdeyi (`+.5`, `+0,5`) kaydırmadan gönderiyor; sunucu 0.5 oran (%50) sayar — Source: spec 0001, review round 2 (web/src/lib/inputs.ts:2) — Severity: Low
+  — Recommendation: regexe `[-+]?` ekle veya sunucuda `+` önekini reddet; `ratioToPercent` için de test ekle — Deferred by: Nilay Cezik, 2026-12-02, sessiz çıkış yalnızca bilerek `+` yazan kullanıcıda
+- **B-8** — Motor kaynak taramasında `float`/`double` yasağı yok; `decimal`→`float` ile toplama kuruş testini kırmızıya düşürmedi, NetArchTest tek başına tür referansını görmüyor — Source: spec 0001, VERIFY (ProjectionEngine.cs, ForbiddenDependencyTests.cs) — Severity: Info
+  — Recommendation: Simulation kaynak taramasının yasaklı token listesine `float` ve `double` ekle (BR-1 korumasını güçlendirir) — Deferred by: Nilay Cezik, 2026-12-03, tip sistemi `decimal` kullanımını zaten zorluyor
+- **B-9** — Dosyası olmayan noktalı yol (`/assets/missing.js`) 404 yerine SPA'nın `index.html`'i ile 200 dönüyor; dağıtımdan sonra eski hash'li bundle isteyen tarayıcı MIME hatası görür — Source: spec 0001, review round 3 (src/Twin.Web/Program.cs:89) — Severity: Info
+  — Recommendation: fallback'ten dosya uzantılı yolları dışla (`nonfile` kısıtı gibi) ve bunun için test ekle — Deferred by: Nilay Cezik, 2026-12-03, güvenlik etkisi yok, dağıtım kapsam dışı

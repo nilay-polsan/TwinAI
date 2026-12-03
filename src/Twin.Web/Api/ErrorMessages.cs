@@ -1,0 +1,42 @@
+using Microsoft.AspNetCore.Mvc;
+using Twin.Application;
+using Twin.Simulation;
+
+namespace Twin.Web.Api;
+
+/// <summary>Turns stable error codes into the Turkish messages users see (code and logs stay English).</summary>
+internal static class ErrorMessages
+{
+    public static string For(string field, string code) => (code, field) switch
+    {
+        (InputErrorCodes.Required, _) => "Bu alan boş bırakılamaz.",
+        (InputErrorCodes.NotANumber, _) => "Geçerli bir sayı girin.",
+        (InputErrorCodes.TooManyDigits, _) => "Değer çok fazla basamak içeriyor; daha kısa girin.",
+        (InputErrorCodes.NotAnInteger, _) => "Üye sayısı tam sayı olmalıdır.",
+        (ValidationCodes.OutOfRange, "memberCount") => "Üye sayısı 0 ile 10.000.000 arasında olmalıdır.",
+        (ValidationCodes.OutOfRange, "duesIncreaseRate") => "Artış oranı −%50 ile +%200 arasında olmalıdır.",
+        (ValidationCodes.OutOfRange, "initialFund") => "Başlangıç fonu 0 ile 1.000.000.000.000 TRY arasında olmalıdır.",
+        (ValidationCodes.OutOfRange, "monthlyDues") => "Aylık aidat 0 ile 1.000.000.000.000 TRY arasında olmalıdır.",
+        (ValidationCodes.TooManyDecimals, "duesIncreaseRate") => "Artış oranı en çok 2 ondalık basamak içerebilir (örn. %12,50).",
+        (ValidationCodes.TooManyDecimals, _) => "Tutar en çok 2 ondalık basamak içerebilir.",
+        (ValidationCodes.ResultTooLarge, _) => "Sonuç hesaplanamayacak kadar büyük; değerleri küçültün.",
+        (InputErrorCodes.NameRequired, _) => "Senaryo adı boş olamaz.",
+        (InputErrorCodes.NameTooLong, _) => "Senaryo adı en çok 100 karakter olabilir.",
+        (InputErrorCodes.NameTaken, _) => "Bu ada sahip bir senaryo zaten kayıtlı; başka bir ad girin.",
+        (InputErrorCodes.NotFound, _) => "Senaryo bulunamadı.",
+        _ => "Geçersiz değer.",
+    };
+
+    /// <summary>400 ProblemDetails: <c>errors</c> maps a field to Turkish messages, <c>codes</c> to the stable codes.</summary>
+    public static IResult Validation(IReadOnlyList<ValidationError> errors)
+    {
+        var messages = errors.GroupBy(e => e.Field).ToDictionary(g => g.Key, g => g.Select(e => For(e.Field, e.Code)).ToArray());
+        var problem = new HttpValidationProblemDetails(messages)
+        {
+            Title = "Girdi geçersiz.",
+            Status = StatusCodes.Status400BadRequest,
+        };
+        problem.Extensions["codes"] = errors.GroupBy(e => e.Field).ToDictionary(g => g.Key, g => g.Select(e => e.Code).ToArray());
+        return TypedResults.Problem(problem);
+    }
+}

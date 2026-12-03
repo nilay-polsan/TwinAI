@@ -31,3 +31,8 @@ TestResults/
 node_modules/
 web/dist/
 web/coverage/
+
+# Built frontend (served by Twin.Web)
+src/Twin.Web/wwwroot/
+
+*.tsbuildinfo
