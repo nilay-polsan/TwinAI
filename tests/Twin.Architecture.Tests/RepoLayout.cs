@@ -23,8 +23,15 @@ internal static class RepoLayout
     public static IReadOnlyList<string> ProjectReferences(string csprojPath) =>
         XDocument.Load(csprojPath)
             .Descendants("ProjectReference")
-            .Select(e => Path.GetFileNameWithoutExtension((string?)e.Attribute("Include") ?? string.Empty))
+            .Select(e => ProjectNameOf((string?)e.Attribute("Include") ?? string.Empty))
             .ToList();
+
+    /// <summary>
+    /// A Windows-style include such as "..\Twin.Domain\Twin.Domain.csproj" gives "Twin.Domain". The csproj files are written with Windows separators, and on
+    /// Linux <see cref="Path.GetFileNameWithoutExtension(string)"/> does not split on a backslash (CI failed on that).
+    /// </summary>
+    public static string ProjectNameOf(string includePath) =>
+        Path.GetFileNameWithoutExtension(includePath.Replace('\\', '/'));
 
     public static IReadOnlyList<string> PackageReferences(string csprojPath) =>
         XDocument.Load(csprojPath)

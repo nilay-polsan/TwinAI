@@ -49,6 +49,7 @@ Sürümler walking skeleton'ın BUILD adımında, 2026-12-01'de paket kaynaklar�
 - Vite dev sunucusu ile ASP.NET Core ayrı çalışır (CORS/proxy), üretimde statik sunum — ortam farkını tek yerde yapılandır.
 - Recharts çok veri noktasında yavaşlar (10 yıl × 12 ay × çok senaryo) — varsayılan yıllık özet, aylık detay isteğe bağlı.
 - Windows'ta `scripts/*` satır sonu bozulursa sh çalışmaz — `.gitattributes` LF'yi zorlar, bozma.
+- csproj `ProjectReference` yolları Windows ayracıyla (`..\Twin.Domain\...`) yazılır; Linux'ta `Path.GetFileNameWithoutExtension` ters bölüyü ayraç saymaz — yolu okuyan her kod önce `\` → `/` çevirmeli (`RepoLayout.ProjectNameOf`). Yerelde yeşil, Linux CI'da kırmızı olur.
 
 ## Enforced by tooling
 Walking skeleton'la devreye girecek (`scripts/check.conf`, planlanan adımlar):

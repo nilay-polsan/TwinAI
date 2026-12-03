@@ -58,6 +58,15 @@ public class ForbiddenDependencyTests
         Assert.True(offences.Count == 0, "Forbidden token in Twin.Simulation: " + string.Join(" | ", offences));
     }
 
+    // The reference reader must give the same names for Windows- and Linux-style paths (regression: CI on Linux).
+    [Theory]
+    [InlineData("..\\Twin.Domain\\Twin.Domain.csproj", "Twin.Domain")]
+    [InlineData("../Twin.Simulation/Twin.Simulation.csproj", "Twin.Simulation")]
+    public void Architecture_Project_Reference_Names_Do_Not_Depend_On_The_Path_Separator(string include, string expected)
+    {
+        Assert.Equal(expected, RepoLayout.ProjectNameOf(include));
+    }
+
     [Fact]
     public void Architecture_Forbidden_Dependencies_2_Domain_References_Nothing()
     {
