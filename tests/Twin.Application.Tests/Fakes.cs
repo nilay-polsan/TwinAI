@@ -26,6 +26,14 @@ internal sealed class InMemoryScenarioRepository : IScenarioRepository
 
     public Task<Scenario?> GetAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(_items.FirstOrDefault(s => s.Id == id));
+
+    public int GetManyCalls { get; private set; }
+
+    public Task<IReadOnlyList<Scenario>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        GetManyCalls++;
+        return Task.FromResult<IReadOnlyList<Scenario>>(_items.Where(s => ids.Contains(s.Id)).Reverse().ToList());
+    }
 }
 
 internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

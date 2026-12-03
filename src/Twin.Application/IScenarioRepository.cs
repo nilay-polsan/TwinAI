@@ -11,6 +11,9 @@ public interface IScenarioRepository
     Task<IReadOnlyList<ScenarioSummary>> ListAsync(CancellationToken cancellationToken);
 
     Task<Scenario?> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>One query for several scenarios; unknown ids are simply absent, the order is unspecified.</summary>
+    Task<IReadOnlyList<Scenario>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }
 
 public sealed record ScenarioSummary(Guid Id, string Name, DateTime CreatedUtc);

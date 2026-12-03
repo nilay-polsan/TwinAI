@@ -37,4 +37,9 @@ public static class InputErrorCodes
     public const string NameTooLong = "nameTooLong";
     public const string NameTaken = "nameTaken";
     public const string NotFound = "notFound";
+    public const string ComparisonTooFew = "comparisonTooFew";
+    public const string ComparisonTooMany = "comparisonTooMany";
+    public const string ComparisonDuplicate = "comparisonDuplicate";
+    public const string ComparisonInvalidId = "comparisonInvalidId";
+    public const string ReferenceNotSelected = "referenceNotSelected";
 }
