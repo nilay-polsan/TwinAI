@@ -9,6 +9,18 @@ internal static class InputParser
 
     public static Result<SimulationInput> Parse(SimulationRequest request)
     {
+        var (input, errors) = ParseAll(request);
+        return errors.Count > 0
+            ? Result<SimulationInput>.Failure(errors)
+            : Result<SimulationInput>.Success(input);
+    }
+
+    /// <summary>
+    /// Parses every field. A field that cannot be parsed contributes its error and the placeholder 0, which is inside
+    /// the allowed range of all four fields, so the engine can still judge the other fields in the same pass.
+    /// </summary>
+    public static (SimulationInput Input, List<ValidationError> Errors) ParseAll(SimulationRequest request)
+    {
         // A body without "input" deserializes to null: answer with the required-field errors instead of throwing.
         request ??= new SimulationRequest(null, null, null, null);
 
@@ -18,9 +30,7 @@ internal static class InputParser
         var dues = ParseDecimal(errors, "monthlyDues", request.MonthlyDuesTry);
         var rate = ParseDecimal(errors, "duesIncreaseRate", request.DuesIncreaseRate);
 
-        return errors.Count > 0
-            ? Result<SimulationInput>.Failure(errors)
-            : Result<SimulationInput>.Success(new SimulationInput(initialFund, members, dues, rate));
+        return (new SimulationInput(initialFund, members, dues, rate), errors);
     }
 
     private static decimal ParseDecimal(List<ValidationError> errors, string field, string? text)

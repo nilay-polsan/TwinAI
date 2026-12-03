@@ -10,7 +10,7 @@ internal static class ErrorMessages
     public static string For(string field, string code) => (code, field) switch
     {
         (InputErrorCodes.Required, _) => "Bu alan boş bırakılamaz.",
-        (InputErrorCodes.NotANumber, _) => "Geçerli bir sayı girin (ondalık ayracı nokta).",
+        (InputErrorCodes.NotANumber, _) => "Geçerli bir sayı girin.",
         (InputErrorCodes.TooManyDigits, _) => "Değer çok fazla basamak içeriyor; daha kısa girin.",
         (InputErrorCodes.NotAnInteger, _) => "Üye sayısı tam sayı olmalıdır.",
         (ValidationCodes.OutOfRange, "memberCount") => "Üye sayısı 0 ile 10.000.000 arasında olmalıdır.",

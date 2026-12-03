@@ -16,16 +16,18 @@ public sealed class SimulateUseCase
 
     internal static Computation Compute(SimulationRequest request)
     {
-        var parsed = InputParser.Parse(request);
-        if (!parsed.IsSuccess)
-        {
-            return new Computation(parsed.Errors, null, null);
-        }
+        var (input, parseErrors) = InputParser.ParseAll(request);
 
-        var run = ProjectionEngine.Run(parsed.Value!);
-        return run.IsSuccess
-            ? new Computation([], parsed.Value, run.Value)
-            : new Computation(run.Errors, null, null);
+        // The engine judges the fields that did parse, even when another field did not (all errors at once). A field
+        // that failed to parse holds a placeholder, so any engine error about it is dropped.
+        var run = ProjectionEngine.Run(input);
+        var failedFields = parseErrors.Select(e => e.Field).ToHashSet();
+        var engineErrors = run.IsSuccess ? [] : run.Errors.Where(e => !failedFields.Contains(e.Field)).ToList();
+
+        IReadOnlyList<ValidationError> errors = [.. parseErrors, .. engineErrors];
+        return errors.Count == 0
+            ? new Computation([], input, run.Value)
+            : new Computation(errors, null, null);
     }
 
     internal static PointResult ToResult(ProjectionPoint p) =>

@@ -113,6 +113,28 @@ public class ApplicationUseCaseTests
         Assert.Equal(0, repo.Count);
     }
 
+    // F-V2: a typo in one field must not hide the range errors of the others; the user sees every problem at once.
+    [Fact]
+    public void SimulateUseCase_Reports_Parse_Errors_And_Range_Errors_Of_Other_Fields_Together()
+    {
+        var result = new SimulateUseCase().Execute(new SimulationRequest("abc", "-1", "1.000", "5"));
+
+        Assert.Equal(["duesIncreaseRate", "initialFund", "memberCount", "monthlyDues"], Fields(result.Errors));
+        Assert.Contains(result.Errors, e => e.Field == "initialFund" && e.Code == InputErrorCodes.NotANumber);
+        Assert.Contains(result.Errors, e => e.Field == "memberCount" && e.Code == ValidationCodes.OutOfRange);
+        Assert.Contains(result.Errors, e => e.Field == "monthlyDues" && e.Code == ValidationCodes.TooManyDecimals);
+        Assert.Contains(result.Errors, e => e.Field == "duesIncreaseRate" && e.Code == ValidationCodes.OutOfRange);
+        Assert.Equal(4, result.Errors.Count);
+    }
+
+    [Fact]
+    public void SimulateUseCase_Does_Not_Invent_A_Range_Error_For_A_Field_That_Failed_To_Parse()
+    {
+        var result = new SimulateUseCase().Execute(Reference with { MonthlyDuesTry = "abc" });
+
+        Assert.Equal([new ValidationError("monthlyDues", InputErrorCodes.NotANumber)], result.Errors.ToArray());
+    }
+
     [Fact]
     public void SimulateUseCase_Rejects_A_Fractional_Member_Count()
     {
