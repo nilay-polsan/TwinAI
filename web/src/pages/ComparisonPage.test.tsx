@@ -274,6 +274,11 @@ describe('comparison screen', () => {
 
     expect(screen.getByRole('table').textContent).toBe(before);
     expect(screen.getByLabelText('Referans senaryo')).toHaveValue('b');
+    // The reference comes from the address into the request, so the numbers are the server's answer for B.
+    const requests = server.requests.filter((r) => r.url.startsWith('/api/scenarios/compare'));
+    expect(requests.map((r) => r.url)).toEqual([requests[0]?.url, requests[0]?.url]);
+    expect(requests[0]?.url).toContain('reference=b');
+    expect(cells('5. yıl · referansa göre fark (TRY)')[0]).toBe('+60.000.000,00');
   });
 
   it('shows a Turkish error and no partial table for an invalid selection (AC-11)', async () => {
