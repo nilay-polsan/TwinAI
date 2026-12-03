@@ -1,6 +1,6 @@
 # Spec 0002 — Senaryo karşılaştırma
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -45,33 +45,33 @@ POLSAN yöneticileri, aynı sorunun farklı varsayımlarla verdiği sonuçları 
 ## Acceptance criteria
 Referans veri: A = referans vaka (başlangıç fonu 100.000.000 TRY, 50.000 üye, aylık aidat 200 TRY, artış %20) → senaryo fon büyüklüğü 1. yıl 244.000.000, 3. yıl 532.000.000, 5. yıl 820.000.000; baz 220.000.000 / 460.000.000 / 700.000.000. B = aynı girdiler, artış %10 (aidat 220 TRY) → senaryo 232.000.000 / 496.000.000 / 760.000.000. C = aynı girdiler, artış %0 → senaryo 220.000.000 / 460.000.000 / 700.000.000. Elle hesap: B için 100.000.000 + 50.000 × 220 × 12 = 232.000.000 (3. yıl ×36, 5. yıl ×60); A için aylık 50.000 × 240 = 12.000.000.
 
-- [ ] AC-1 — Giriş yapmamış kullanıcı karşılaştırma ekranına gitmeye çalışınca giriş ekranına yönlendirilir ve hiçbir senaryo verisi görmez.
-- [ ] AC-2 — Kayıtlı senaryolar listesinde 2 ila 5 senaryo seçilebilir; 2'den az seçiliyken "Karşılaştır" pasiftir ve nedeni görünür; 5 seçiliyken 6. seçim kabul edilmez ve Türkçe mesaj görünür; karşılaştırmadan "Listeye dön" ile dönüldüğünde önceki seçim korunur.
-- [ ] AC-3 — A, B ve C seçilip karşılaştırılınca her senaryonun adı, veri kaynağı, dört girdisi ve 1/3/5. yıl baz, senaryo ve kendi farkı kayıt anındaki değerlerle birebir görünür (A: 244.000.000 / 532.000.000 / 820.000.000 vb. yukarıdaki sayılarla).
-- [ ] AC-4 — Referans A iken B için referansa göre fark −12.000.000 / −36.000.000 / −60.000.000, C için −24.000.000 / −72.000.000 / −120.000.000 TRY gösterilir (negatif sayı gerçek eksi işaretiyle); referansın kendi sütununda bu fark boştur.
-- [ ] AC-5 — Referans B olarak değiştirilince A için +12.000.000 / +36.000.000 / +60.000.000, C için −12.000.000 / −36.000.000 / −60.000.000 TRY gösterilir.
-- [ ] AC-6 — Kuruş hassasiyeti korunur: başlangıç fonu 0, 3 üye, aylık aidat 0,10 TRY, artış %0 senaryosu ile aynı girdilerle aylık aidatı 0,30 TRY olan senaryo karşılaştırılınca 1. yıl senaryo değerleri 3,60 ve 10,80, referansa göre fark tam olarak 7,20 TRY'dir; izin verilen en büyük girdilerle (başlangıç fonu ve aylık aidat 1.000.000.000.000 TRY, 10.000.000 üye, artış %200) kaydedilmiş iki senaryonun karşılaştırması taşma olmadan, tüm basamaklarıyla tamamlanır.
-- [ ] AC-7 — Karşılaştırma ekranı "ÖRNEK VERİ" ve "varsayıma dayalı projeksiyon" etiketlerini gösterir ve her senaryonun veri kaynağı kendi sütununda yazılıdır.
-- [ ] AC-8 — Hiçbir senaryo, satır veya sayı "en iyi", "en kötü" ya da tavsiye olarak işaretlenmez ve böyle bir metin görünmez.
-- [ ] AC-9 — Karşılaştırma açılıp kapatıldıktan sonra kayıtlı senaryolar listesi ve her senaryonun girdileri ile sonuçları öncekiyle aynıdır; yeni kayıt oluşmaz.
-- [ ] AC-10 — Aynı seçim ve aynı referansla (referans seçimi de adrestedir) ekran yenilenince veya adres giriş yapmış kullanıcı tarafından yeniden açılınca aynı sayılar görünür; aynı seçim iki kez istendiğinde sunucu birebir aynı sayıları verir.
-- [ ] AC-11 — Bilinmeyen bir senaryo, 2'den az seçim, 5'ten fazla seçim veya aynı senaryonun tekrarı içeren bir karşılaştırma isteği Türkçe bir hatayla reddedilir ve kısmi tablo gösterilmez.
-- [ ] AC-12 — Arayüz her listelenen durumu gösterir: yükleniyor, sunucuya erişilemedi (Türkçe hata, seçim korunur), kayıt yokken boş liste mesajı, geçersiz seçim hatası, oturum yokken girişe yönlendirme; tüm akış klavyeyle tamamlanabilir, seçim kutularının, referans seçicinin ve düğmelerin görünür etiketi vardır ve tablo başlıkları hücrelerle ilişkilidir.
-- [ ] AC-13 — Senaryolar arası farklar sunucudan gelir ve arayüz onları değiştirmeden gösterir: sunucu bilinçli olarak farklı bir değer döndürdüğünde arayüz o değeri olduğu gibi yazar.
-- [ ] AC-14 — `scripts/check` fast ve full profilde yeşildir ve residue testi her iki profilde temiz çıkar.
+- [x] AC-1 — Giriş yapmamış kullanıcı karşılaştırma ekranına gitmeye çalışınca giriş ekranına yönlendirilir ve hiçbir senaryo verisi görmez.
+- [x] AC-2 — Kayıtlı senaryolar listesinde 2 ila 5 senaryo seçilebilir; 2'den az seçiliyken "Karşılaştır" pasiftir ve nedeni görünür; 5 seçiliyken 6. seçim kabul edilmez ve Türkçe mesaj görünür; karşılaştırmadan "Listeye dön" ile dönüldüğünde önceki seçim korunur.
+- [x] AC-3 — A, B ve C seçilip karşılaştırılınca her senaryonun adı, veri kaynağı, dört girdisi ve 1/3/5. yıl baz, senaryo ve kendi farkı kayıt anındaki değerlerle birebir görünür (A: 244.000.000 / 532.000.000 / 820.000.000 vb. yukarıdaki sayılarla).
+- [x] AC-4 — Referans A iken B için referansa göre fark −12.000.000 / −36.000.000 / −60.000.000, C için −24.000.000 / −72.000.000 / −120.000.000 TRY gösterilir (negatif sayı gerçek eksi işaretiyle); referansın kendi sütununda bu fark boştur.
+- [x] AC-5 — Referans B olarak değiştirilince A için +12.000.000 / +36.000.000 / +60.000.000, C için −12.000.000 / −36.000.000 / −60.000.000 TRY gösterilir.
+- [x] AC-6 — Kuruş hassasiyeti korunur: başlangıç fonu 0, 3 üye, aylık aidat 0,10 TRY, artış %0 senaryosu ile aynı girdilerle aylık aidatı 0,30 TRY olan senaryo karşılaştırılınca 1. yıl senaryo değerleri 3,60 ve 10,80, referansa göre fark tam olarak 7,20 TRY'dir; izin verilen en büyük girdilerle (başlangıç fonu ve aylık aidat 1.000.000.000.000 TRY, 10.000.000 üye, artış %200) kaydedilmiş iki senaryonun karşılaştırması taşma olmadan, tüm basamaklarıyla tamamlanır.
+- [x] AC-7 — Karşılaştırma ekranı "ÖRNEK VERİ" ve "varsayıma dayalı projeksiyon" etiketlerini gösterir ve her senaryonun veri kaynağı kendi sütununda yazılıdır.
+- [x] AC-8 — Hiçbir senaryo, satır veya sayı "en iyi", "en kötü" ya da tavsiye olarak işaretlenmez ve böyle bir metin görünmez.
+- [x] AC-9 — Karşılaştırma açılıp kapatıldıktan sonra kayıtlı senaryolar listesi ve her senaryonun girdileri ile sonuçları öncekiyle aynıdır; yeni kayıt oluşmaz.
+- [x] AC-10 — Aynı seçim ve aynı referansla (referans seçimi de adrestedir) ekran yenilenince veya adres giriş yapmış kullanıcı tarafından yeniden açılınca aynı sayılar görünür; aynı seçim iki kez istendiğinde sunucu birebir aynı sayıları verir.
+- [x] AC-11 — Bilinmeyen bir senaryo, 2'den az seçim, 5'ten fazla seçim veya aynı senaryonun tekrarı içeren bir karşılaştırma isteği Türkçe bir hatayla reddedilir ve kısmi tablo gösterilmez.
+- [x] AC-12 — Arayüz her listelenen durumu gösterir: yükleniyor, sunucuya erişilemedi (Türkçe hata, seçim korunur), kayıt yokken boş liste mesajı, geçersiz seçim hatası, oturum yokken girişe yönlendirme; tüm akış klavyeyle tamamlanabilir, seçim kutularının, referans seçicinin ve düğmelerin görünür etiketi vardır ve tablo başlıkları hücrelerle ilişkilidir.
+- [x] AC-13 — Senaryolar arası farklar sunucudan gelir ve arayüz onları değiştirmeden gösterir: sunucu bilinçli olarak farklı bir değer döndürdüğünde arayüz o değeri olduğu gibi yazar.
+- [x] AC-14 — `scripts/check` fast ve full profilde yeşildir ve residue testi her iki profilde temiz çıkar.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası (self-critique G1–G7 onaydan önce işlendi) |
+| Fix rounds | 3 (tur 1: M-1 M-2 L-1; tur 2: F-1 F-4; tur 3: B-1 B-1b) |
+| Review findings: real / noise / deferred | 8 / 6 / 4 (review turları 1–4 ve VERIFY turları 1–3; kayıt: plan `## Triage`; ertelenenler B-10…B-13) |
+| Regressions introduced | 0 (F-1 ilk düzeltmesi kısmi kaldı: asıl neden BUILD'den kalan, jsdom'un görmediği bir CSS kusuruydu, yalnızca gerçek tarayıcı ölçümü yakaladı; fix-3 ile kapandı) |
+| Bugs escaped to production | 0 (henüz üretim yok) |
