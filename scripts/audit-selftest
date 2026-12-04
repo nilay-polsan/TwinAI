@@ -51,7 +51,8 @@ npm_report moderate > "$TMP/npm-moderate.json"       # SYNTHETIC: severity varie
 npm_report low > "$TMP/npm-low.json"                 # SYNTHETIC: severity varied
 printf '%s\n' '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}' > "$TMP/npm-clean.json"
 printf '%s\n' '{"message":"request to https://registry.npmjs.org failed","error":{"code":"ENOTFOUND","summary":"audit endpoint unreachable"}}' > "$TMP/npm-unreachable.json"   # SYNTHETIC
-: > "$TMP/npm-empty.txt"
+: > "$TMP/npm-empty.txt"                                # SYNTHETIC: what a missing or crashed npm prints
+: > "$TMP/dn-empty.txt"                                 # SYNTHETIC: what a missing or crashed dotnet prints
 
 # --- dotnet fixtures ---
 printf '%s\n' 'The following sources were used:' '   https://api.nuget.org/v3/index.json' '' \
@@ -101,6 +102,10 @@ audit npm-clean.json dn-unreachable.txt 1 1
 exits 3 "dotnet source unreachable";                           has "denetim yapılamadı" "dotnet failure says denetim yapılamadı"
 audit npm-clean.json dn-nu1900.txt
 exits 3 "dotnet NU1900 (vulnerability data unavailable)";      has "AUDIT FAILED" "NU1900 is not a green"
+audit npm-empty.txt dn-clean.txt 127
+exits 3 "npm not installed (exit 127, no output)";              has "denetim yapılamadı" "a missing npm is not a green"
+audit npm-clean.json dn-empty.txt 0 127
+exits 3 "dotnet not installed (exit 127, no output)";          has "denetim yapılamadı" "a missing dotnet is not a green"
 audit npm-high.json dn-unreachable.txt 1 1
 exits 1 "a finding is not masked by a failure on the other side"; has "AUDIT FOUND" "found wins over unable"
 
