@@ -22,17 +22,14 @@ internal static class ApiEndpoints
             .AllowAnonymous();
 
         api.MapPost("/auth/login", LoginAsync).AllowAnonymous();
-        api.MapPost("/auth/logout", async (HttpContext context, UserManager<IdentityUser> users) =>
+        api.MapPost("/auth/logout", async (HttpContext context, UserManager<IdentityUser> users, IServiceScopeFactory scopes, ILoggerFactory loggers) =>
         {
             // The cookie was validated against the stored stamp; renewing it revokes every copy of the session (all devices).
-            var signedIn = context.User.Identity?.IsAuthenticated == true ? await users.GetUserAsync(context.User) : null;
-            if (signedIn is not null)
-            {
-                await users.UpdateSecurityStampAsync(signedIn);
-            }
+            var userId = context.User.Identity?.IsAuthenticated == true ? users.GetUserId(context.User) : null;
+            var revoked = userId is null || await LoginAttempts.RevokeSessionsAsync(scopes, userId, loggers.CreateLogger("Twin.Web.Auth"));
 
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return Results.NoContent();
+            return revoked ? Results.NoContent() : Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
         }).AllowAnonymous();
         api.MapGet("/auth/me", (ClaimsPrincipal user) => new UserDto(user.Identity!.Name!));
 
@@ -117,46 +114,39 @@ internal static class ApiEndpoints
     }
 
     private static async Task<IResult> LoginAsync(
-        LoginRequest request, UserManager<IdentityUser> users, HttpContext context, ILoggerFactory loggers)
+        LoginRequest request, UserManager<IdentityUser> users, IServiceScopeFactory scopes, HttpContext context, ILoggerFactory loggers)
     {
         // One answer for "no such user", "wrong password" and "locked": the response never says which (AC-2, spec 0005 R-3).
         var user = string.IsNullOrWhiteSpace(request.Username) ? null : await users.FindByNameAsync(request.Username.Trim());
         var password = request.Password ?? "";
-        var valid = false;
-        if (user is null || await users.IsLockedOutAsync(user))
+        var outcome = LoginOutcome.Wrong;
+        string? userName = null;
+        string? stamp = null;
+        if (user is null)
         {
-            // A locked account spends the same hashing time and never checks the password.
             DummyHashCheck.Run(users, password);
         }
         else
         {
-            valid = await users.CheckPasswordAsync(user, password);
-            if (valid)
+            (outcome, userName, stamp) = await LoginAttempts.TryAsync(scopes, user.Id, password, loggers.CreateLogger("Twin.Web.Auth"));
+            if (outcome == LoginOutcome.Locked)
             {
-                await users.ResetAccessFailedCountAsync(user);
-            }
-            else
-            {
-                await users.AccessFailedAsync(user);
-                if (await users.IsLockedOutAsync(user))
-                {
-                    // The account id only: neither the password nor the typed user name is logged.
-                    loggers.CreateLogger("Twin.Web.Auth").LogWarning("Account {UserId} locked out after repeated failed sign-ins.", user.Id);
-                }
+                // A locked account never checks the password but spends the same hashing time.
+                DummyHashCheck.Run(users, password);
             }
         }
 
-        if (user is null || !valid)
+        if (user is null || outcome != LoginOutcome.Signed)
         {
             return Results.Problem(title: "Kullanıcı adı veya parola hatalı.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!), new Claim(ClaimTypes.Role, AdminRole),
-             new Claim(SessionValidation.StampClaimType, await users.GetSecurityStampAsync(user))],
+            [new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, userName!), new Claim(ClaimTypes.Role, AdminRole),
+             new Claim(SessionValidation.StampClaimType, stamp!)],
             CookieAuthenticationDefaults.AuthenticationScheme);
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
-        return Results.Ok(new UserDto(user.UserName!));
+        return Results.Ok(new UserDto(userName!));
     }
 
     /// <summary>Spends comparable hashing time when the user is unknown, so response time does not reveal valid usernames.</summary>

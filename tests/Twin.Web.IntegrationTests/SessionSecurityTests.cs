@@ -165,6 +165,22 @@ public class SessionSecurityTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task A_Burst_Of_Parallel_Wrong_Passwords_Still_Locks_The_Account()
+    {
+        var (factory, _) = await StartAsync();
+        await using var _ = factory;
+
+        // Fifty guesses at once: the limit is five, however the requests interleave.
+        var burst = Enumerable.Range(0, 50)
+            .Select(_ => Task.Run(async () => (await new ApiClient(factory.CreateClient()).LoginAsync("admin", Wrong)).StatusCode));
+        Assert.All(await Task.WhenAll(burst), status => Assert.Equal(HttpStatusCode.Unauthorized, status));
+
+        var locked = await WithUsersAsync(factory, async users => await users.IsLockedOutAsync((await users.FindByNameAsync("admin"))!));
+        Assert.True(locked);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await new ApiClient(factory.CreateClient()).LoginAsync()).StatusCode);
+    }
+
+    [Fact]
     public async Task A_Successful_Sign_In_Resets_The_Failure_Count()
     {
         var (factory, client) = await StartAsync();
@@ -214,11 +230,14 @@ public class SessionSecurityTests(PostgresFixture postgres)
     {
         var (factory, client) = await StartAsync();
         await using var _ = factory;
+        const string typedUser = "distinctive.typed.name";
         const string typedPassword = "Typed-Secret-Password-987";
+        var created = await WithUsersAsync(factory, users => users.CreateAsync(new IdentityUser(typedUser), "Another-Password-67890"));
+        Assert.True(created.Succeeded);
 
         for (var i = 0; i < 5; i++)
         {
-            await client.LoginAsync("admin", typedPassword);
+            await client.LoginAsync(typedUser, typedPassword);
         }
 
         var lines = factory.Logs.ToArray();
@@ -226,6 +245,37 @@ public class SessionSecurityTests(PostgresFixture postgres)
         Assert.Single(lockLines);
         Assert.Contains("locked out", lockLines[0], StringComparison.Ordinal);
         Assert.DoesNotContain(lines, l => l.Contains(typedPassword, StringComparison.Ordinal));
-        Assert.DoesNotContain("admin", lockLines[0], StringComparison.Ordinal);
+        Assert.DoesNotContain(lines, l => l.Contains(typedUser, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task An_Account_With_Lockout_Switched_Off_Is_Locked_By_The_Policy_Too()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        await WithUsersAsync(factory, async users => await users.SetLockoutEnabledAsync((await users.FindByNameAsync("admin"))!, false));
+
+        await WrongAttemptsAsync(client, 5);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task Parallel_Sign_Outs_With_The_Same_Cookie_All_Succeed_And_The_Cookie_Is_Revoked()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var copy = SessionCookie(await client.LoginAsync());
+
+        var outs = Enumerable.Range(0, 10).Select(_ => Task.Run(async () =>
+        {
+            // A separate browser holding a copy of the session: its own antiforgery cookie, the copied session cookie.
+            using var http = factory.CreateClient();
+            http.DefaultRequestHeaders.Add("Cookie", copy);
+            return (await new ApiClient(http).PostAsync("/api/auth/logout", null)).StatusCode;
+        }));
+
+        Assert.All(await Task.WhenAll(outs), status => Assert.Equal(HttpStatusCode.NoContent, status));
+        Assert.Equal(HttpStatusCode.Unauthorized, await ReplayAsync(factory, copy, "/api/auth/me"));
     }
 }
