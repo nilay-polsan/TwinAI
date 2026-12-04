@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Twin.Application;
+using Twin.Simulation;
 
 namespace Twin.Web.Api;
 
@@ -45,6 +46,18 @@ internal static class ApiEndpoints
         api.MapGet("/scenarios", async (ScenarioQueries queries, CancellationToken ct) =>
             (await queries.ListAsync(ct)).Select(s => new ScenarioSummaryDto(s.Id, s.Name, s.CreatedUtc)).ToList());
 
+        api.MapGet("/scenarios/compare", async (string? ids, string? reference, CompareScenariosUseCase useCase, CancellationToken ct) =>
+        {
+            var parsed = ParseSelection(ids, reference);
+            if (parsed.Errors.Count > 0)
+            {
+                return ErrorMessages.Validation(parsed.Errors);
+            }
+
+            var result = await useCase.ExecuteAsync(parsed.Ids, parsed.Reference, ct);
+            return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : ErrorMessages.Validation(result.Errors);
+        });
+
         api.MapGet("/scenarios/{id:guid}", async (Guid id, ScenarioQueries queries, CancellationToken ct) =>
         {
             var result = await queries.OpenAsync(id, ct);
@@ -52,6 +65,48 @@ internal static class ApiEndpoints
                 ? Results.Ok(Mapping.ToDto(result.Value!))
                 : Results.Problem(title: ErrorMessages.For("id", InputErrorCodes.NotFound), statusCode: StatusCodes.Status404NotFound);
         });
+    }
+
+    /// <summary>Reads <c>ids</c> (comma-separated GUIDs) and the optional <c>reference</c>; the count is bounded before any parsing.</summary>
+    private static (List<Guid> Ids, Guid? Reference, List<ValidationError> Errors) ParseSelection(string? ids, string? reference)
+    {
+        var errors = new List<ValidationError>();
+        var parsed = new List<Guid>();
+        var parts = string.IsNullOrWhiteSpace(ids) ? [] : ids.Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length > CompareScenariosUseCase.MaxScenarios)
+        {
+            errors.Add(new ValidationError("ids", InputErrorCodes.ComparisonTooMany));
+        }
+        else
+        {
+            foreach (var part in parts)
+            {
+                if (Guid.TryParse(part, out var id))
+                {
+                    parsed.Add(id);
+                }
+                else
+                {
+                    errors.Add(new ValidationError("ids", InputErrorCodes.ComparisonInvalidId));
+                    break;
+                }
+            }
+        }
+
+        Guid? referenceId = null;
+        if (!string.IsNullOrWhiteSpace(reference))
+        {
+            if (Guid.TryParse(reference, out var r))
+            {
+                referenceId = r;
+            }
+            else
+            {
+                errors.Add(new ValidationError("reference", InputErrorCodes.ComparisonInvalidId));
+            }
+        }
+
+        return (parsed, referenceId, errors);
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, UserManager<IdentityUser> users, HttpContext context)

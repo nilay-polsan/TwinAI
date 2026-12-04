@@ -24,6 +24,11 @@ internal static class ErrorMessages
         (InputErrorCodes.NameTooLong, _) => "Senaryo adı en çok 100 karakter olabilir.",
         (InputErrorCodes.NameTaken, _) => "Bu ada sahip bir senaryo zaten kayıtlı; başka bir ad girin.",
         (InputErrorCodes.NotFound, _) => "Senaryo bulunamadı.",
+        (InputErrorCodes.ComparisonTooFew, _) => "Karşılaştırmak için en az 2 senaryo seçin.",
+        (InputErrorCodes.ComparisonTooMany, _) => "En çok 5 senaryo karşılaştırılabilir.",
+        (InputErrorCodes.ComparisonDuplicate, _) => "Aynı senaryo bir kereden fazla seçilemez.",
+        (InputErrorCodes.ComparisonInvalidId, _) => "Senaryo kimliği geçersiz.",
+        (InputErrorCodes.ReferenceNotSelected, _) => "Referans senaryo seçilen senaryolardan biri olmalıdır.",
         _ => "Geçersiz değer.",
     };
 

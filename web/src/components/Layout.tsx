@@ -33,7 +33,7 @@ export function Layout() {
           </NavLink>
         </nav>
       </aside>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <header className="flex items-center justify-end gap-4 border-b border-slate-300 bg-white px-6 py-3">
           <span>{state.username}</span>
           <button

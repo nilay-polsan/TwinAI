@@ -12,6 +12,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SimulateUseCase>();
 builder.Services.AddScoped<SaveScenarioUseCase>();
 builder.Services.AddScoped<ScenarioQueries>();
+builder.Services.AddScoped<CompareScenariosUseCase>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();

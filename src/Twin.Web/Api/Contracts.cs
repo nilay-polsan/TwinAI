@@ -26,6 +26,13 @@ public sealed record ScenarioDto(
 
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
+public sealed record DifferencePointDto(int Years, string DifferenceTry);
+
+/// <summary><see cref="DifferenceToReference"/> is null for the reference itself.</summary>
+public sealed record ComparedScenarioDto(ScenarioDto Scenario, IReadOnlyList<DifferencePointDto>? DifferenceToReference);
+
+public sealed record ComparisonDto(Guid ReferenceId, IReadOnlyList<ComparedScenarioDto> Scenarios);
+
 internal static class Mapping
 {
     /// <summary>Canonical text: trailing zeros are dropped, so a value reads the same before and after a database round trip.</summary>
@@ -35,6 +42,14 @@ internal static class Mapping
         new(p.Years, Text(p.BaseFundSizeTry), Text(p.ScenarioFundSizeTry), Text(p.DifferenceTry));
 
     public static SimulationDto ToDto(SimulationResponse r) => new(r.Source.ToString(), r.Points.Select(ToDto).ToList());
+
+    public static ComparisonDto ToDto(ComparisonResult r) => new(
+        r.ReferenceId,
+        r.Scenarios
+            .Select(c => new ComparedScenarioDto(
+                ToDto(c.Scenario),
+                c.DifferenceToReference?.Select(d => new DifferencePointDto(d.Years, Text(d.DifferenceTry))).ToList()))
+            .ToList());
 
     public static ScenarioDto ToDto(ScenarioDetails s) => new(
         s.Id,

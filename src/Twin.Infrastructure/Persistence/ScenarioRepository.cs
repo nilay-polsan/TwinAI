@@ -52,17 +52,25 @@ internal sealed class ScenarioRepository(TwinDbContext db) : IScenarioRepository
     public async Task<Scenario?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var r = await db.Scenarios.AsNoTracking().Include(s => s.Points).SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
-        return r is null
-            ? null
-            : new Scenario(
-                r.Id,
-                r.Name,
-                DateTime.SpecifyKind(r.CreatedUtc, DateTimeKind.Utc),
-                r.Source,
-                r.InitialFundTry,
-                r.MemberCount,
-                r.MonthlyDuesTry,
-                r.DuesIncreaseRate,
-                r.Points.OrderBy(p => p.Years).Select(p => new ScenarioPoint(p.Years, p.BaseFundSizeTry, p.ScenarioFundSizeTry, p.DifferenceTry)).ToList());
+        return r is null ? null : ToScenario(r);
     }
+
+    public async Task<IReadOnlyList<Scenario>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.ToArray();
+        var records = await db.Scenarios.AsNoTracking().Include(s => s.Points).Where(s => wanted.Contains(s.Id)).ToListAsync(cancellationToken);
+        return records.Select(ToScenario).ToList();
+    }
+
+    private static Scenario ToScenario(ScenarioRecord r) =>
+        new(
+            r.Id,
+            r.Name,
+            DateTime.SpecifyKind(r.CreatedUtc, DateTimeKind.Utc),
+            r.Source,
+            r.InitialFundTry,
+            r.MemberCount,
+            r.MonthlyDuesTry,
+            r.DuesIncreaseRate,
+            r.Points.OrderBy(p => p.Years).Select(p => new ScenarioPoint(p.Years, p.BaseFundSizeTry, p.ScenarioFundSizeTry, p.DifferenceTry)).ToList());
 }

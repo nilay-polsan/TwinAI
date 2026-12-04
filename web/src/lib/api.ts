@@ -31,6 +31,22 @@ export interface Scenario {
   points: Point[];
 }
 
+export interface DifferencePoint {
+  years: number;
+  differenceTry: string;
+}
+
+/** `differenceToReference` is null for the reference itself. */
+export interface ComparedScenario {
+  scenario: Scenario;
+  differenceToReference: DifferencePoint[] | null;
+}
+
+export interface Comparison {
+  referenceId: string;
+  scenarios: ComparedScenario[];
+}
+
 export interface ScenarioSummary {
   id: string;
   name: string;
@@ -112,4 +128,10 @@ export const api = {
     request<Scenario>('POST', '/api/scenarios', { name, input }),
   listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
   openScenario: (id: string) => request<Scenario>('GET', `/api/scenarios/${id}`),
+  compare: (ids: string[], reference?: string) =>
+    request<Comparison>(
+      'GET',
+      `/api/scenarios/compare?ids=${ids.map(encodeURIComponent).join(',')}` +
+        (reference ? `&reference=${encodeURIComponent(reference)}` : ''),
+    ),
 };
