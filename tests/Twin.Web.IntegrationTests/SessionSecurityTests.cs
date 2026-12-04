@@ -35,6 +35,68 @@ public class SessionSecurityTests(PostgresFixture postgres)
         return await action(scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>());
     }
 
+    // --- AC-8, AC-9, AC-10: server-side revocation ------------------------------------------------------------
+
+    /// <summary>The session cookie of a sign-in, as a copy an attacker could replay (a client that keeps no cookies of its own).</summary>
+    private static string SessionCookie(HttpResponseMessage login) =>
+        login.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("twin.session=", StringComparison.Ordinal)).Split(';')[0];
+
+    private static async Task<HttpStatusCode> ReplayAsync(TwinFactory factory, string cookie, string url)
+    {
+        using var http = factory.CreateClient(new() { HandleCookies = false });
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Cookie", cookie);
+        return (await http.SendAsync(request)).StatusCode;
+    }
+
+    [Fact]
+    public async Task After_Sign_Out_The_Old_Session_Cookie_Is_Refused_Everywhere()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var login = await client.LoginAsync();
+        var copy = SessionCookie(login);
+        Assert.Equal(HttpStatusCode.OK, await ReplayAsync(factory, copy, "/api/auth/me"));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/auth/logout", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await ReplayAsync(factory, copy, "/api/auth/me"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await ReplayAsync(factory, copy, "/api/scenarios"));
+    }
+
+    [Fact]
+    public async Task After_A_Password_Change_Earlier_Cookies_Are_Refused_And_A_New_Sign_In_Works()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        const string newPassword = "Another-Password-67890";
+        var copy = SessionCookie(await client.LoginAsync());
+        Assert.Equal(HttpStatusCode.OK, await ReplayAsync(factory, copy, "/api/auth/me"));
+
+        var changed = await WithUsersAsync(factory, async users =>
+            await users.ChangePasswordAsync((await users.FindByNameAsync("admin"))!, TwinFactory.AdminPassword, newPassword));
+        Assert.True(changed.Succeeded);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await ReplayAsync(factory, copy, "/api/auth/me"));
+        var fresh = await client.LoginAsync("admin", newPassword);
+        Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, await ReplayAsync(factory, SessionCookie(fresh), "/api/auth/me"));
+    }
+
+    [Fact]
+    public async Task A_Valid_Session_Keeps_Working_Across_Requests()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync()).StatusCode);
+
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/scenarios")).StatusCode);
+        }
+    }
+
     // --- AC-7: Secure cookies ---------------------------------------------------------------------------------
 
     [Fact]

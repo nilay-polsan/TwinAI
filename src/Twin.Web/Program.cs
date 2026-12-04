@@ -40,6 +40,9 @@ builder.Services
         o.ExpireTimeSpan = TimeSpan.FromMinutes(builder.Configuration.GetValue("Auth:SessionMinutes", 60));
         o.SlidingExpiration = true;
 
+        // Every request checks the cookie's security stamp: sign-out and password changes revoke it server-side (spec 0005).
+        o.Events.OnValidatePrincipal = SessionValidation.ValidateAsync;
+
         // An API never redirects: an expired or missing session is a plain 401 (the SPA shows the login screen).
         o.Events.OnRedirectToLogin = context =>
         {

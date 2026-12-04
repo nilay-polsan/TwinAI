@@ -22,8 +22,15 @@ internal static class ApiEndpoints
             .AllowAnonymous();
 
         api.MapPost("/auth/login", LoginAsync).AllowAnonymous();
-        api.MapPost("/auth/logout", async (HttpContext context) =>
+        api.MapPost("/auth/logout", async (HttpContext context, UserManager<IdentityUser> users) =>
         {
+            // The cookie was validated against the stored stamp; renewing it revokes every copy of the session (all devices).
+            var signedIn = context.User.Identity?.IsAuthenticated == true ? await users.GetUserAsync(context.User) : null;
+            if (signedIn is not null)
+            {
+                await users.UpdateSecurityStampAsync(signedIn);
+            }
+
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         }).AllowAnonymous();
@@ -145,7 +152,8 @@ internal static class ApiEndpoints
         }
 
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!), new Claim(ClaimTypes.Role, AdminRole)],
+            [new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.UserName!), new Claim(ClaimTypes.Role, AdminRole),
+             new Claim(SessionValidation.StampClaimType, await users.GetSecurityStampAsync(user))],
             CookieAuthenticationDefaults.AuthenticationScheme);
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
         return Results.Ok(new UserDto(user.UserName!));
