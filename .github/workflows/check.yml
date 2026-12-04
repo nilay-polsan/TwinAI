@@ -14,6 +14,76 @@ jobs:
         run: ./scripts/doctor --strict
       - name: Self-test (scripts/check, doctor and residue behave as documented)
         run: ./scripts/selftest
+      - name: Self-test (scripts/audit reports, thresholds and failures as documented)
+        run: ./scripts/audit-selftest
+
+  # Dependency audit (spec 0003, docs/security.md): High/Critical advisories fail the run; an audit
+  # that could not run fails it too ("denetim yapılamadı"). Not part of scripts/check on purpose:
+  # it needs the network and its answer changes with the advisory database, not with the code.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install frontend dependencies (locked)
+        run: npm ci --prefix web
+      # Restore only has to produce the assets file the audit reads; its own audit warnings (NU190x)
+      # must not stop it, scripts/audit applies the threshold.
+      - name: Restore .NET packages
+        run: dotnet restore TwinAI.sln -p:TreatWarningsAsErrors=false
+      - name: Dependency audit
+        run: ./scripts/audit
+
+  # Residue test (docs/testing.md, Resource hygiene): only for a PR that changes scripts/check.conf,
+  # on a fresh runner. Other PRs skip every step after the detection.
+  residue:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the diff against the base branch needs its history
+      - name: Did scripts/check.conf change in this PR?
+        id: conf
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --name-only "origin/${BASE_REF}...HEAD" | grep -qx 'scripts/check.conf'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "scripts/check.conf changed: the residue test runs."
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "scripts/check.conf unchanged: the residue test is skipped."
+          fi
+      - uses: actions/setup-dotnet@v4
+        if: steps.conf.outputs.changed == 'true'
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        if: steps.conf.outputs.changed == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install frontend dependencies (locked)
+        if: steps.conf.outputs.changed == 'true'
+        run: npm ci --prefix web
+      - name: Restore local tools (dotnet-ef)
+        if: steps.conf.outputs.changed == 'true'
+        run: dotnet tool restore
+      - name: Residue test, fast profile
+        if: steps.conf.outputs.changed == 'true'
+        run: ./scripts/residue --fast
+      - name: Residue test, full profile
+        if: steps.conf.outputs.changed == 'true'
+        run: ./scripts/residue
 
   check:
     runs-on: ubuntu-latest
