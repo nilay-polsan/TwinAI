@@ -56,7 +56,7 @@ export function ComparisonTable({
               <th
                 key={c.scenario.id}
                 scope="col"
-                className="max-w-64 min-w-40 px-3 py-2 text-right align-bottom font-semibold break-words"
+                className="max-w-64 min-w-40 px-3 py-2 text-right align-bottom font-semibold [overflow-wrap:anywhere]"
               >
                 {c.scenario.name}
                 {c.scenario.id === referenceId && (
