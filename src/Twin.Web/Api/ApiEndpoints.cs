@@ -109,14 +109,36 @@ internal static class ApiEndpoints
         return (parsed, referenceId, errors);
     }
 
-    private static async Task<IResult> LoginAsync(LoginRequest request, UserManager<IdentityUser> users, HttpContext context)
+    private static async Task<IResult> LoginAsync(
+        LoginRequest request, UserManager<IdentityUser> users, HttpContext context, ILoggerFactory loggers)
     {
-        // One answer for "no such user" and "wrong password": the response never says which part was wrong (AC-2).
+        // One answer for "no such user", "wrong password" and "locked": the response never says which (AC-2, spec 0005 R-3).
         var user = string.IsNullOrWhiteSpace(request.Username) ? null : await users.FindByNameAsync(request.Username.Trim());
         var password = request.Password ?? "";
-        var valid = user is null
-            ? DummyHashCheck.Run(users, password)
-            : await users.CheckPasswordAsync(user, password);
+        var valid = false;
+        if (user is null || await users.IsLockedOutAsync(user))
+        {
+            // A locked account spends the same hashing time and never checks the password.
+            DummyHashCheck.Run(users, password);
+        }
+        else
+        {
+            valid = await users.CheckPasswordAsync(user, password);
+            if (valid)
+            {
+                await users.ResetAccessFailedCountAsync(user);
+            }
+            else
+            {
+                await users.AccessFailedAsync(user);
+                if (await users.IsLockedOutAsync(user))
+                {
+                    // The account id only: neither the password nor the typed user name is logged.
+                    loggers.CreateLogger("Twin.Web.Auth").LogWarning("Account {UserId} locked out after repeated failed sign-ins.", user.Id);
+                }
+            }
+        }
+
         if (user is null || !valid)
         {
             return Results.Problem(title: "Kullanıcı adı veya parola hatalı.", statusCode: StatusCodes.Status401Unauthorized);

@@ -1,19 +1,25 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 
 namespace Twin.Web.IntegrationTests;
 
 /// <summary>The real application (all layers) against a real PostgreSQL database.</summary>
-public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null)
+public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null, string environment = "Development")
     : WebApplicationFactory<Program>
 {
     public const string AdminPassword = "Seed-Password-12345";
 
+    /// <summary>Every log line the application wrote: category, level and rendered message.</summary>
+    public ConcurrentQueue<string> Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(environment);
+        builder.ConfigureLogging(logging => logging.AddProvider(new CaptureLoggerProvider(Logs)));
         builder.UseSetting("ConnectionStrings:TwinDb", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         if (webRoot is not null)
@@ -56,4 +62,23 @@ public sealed class ApiClient(HttpClient http)
 
     public static async Task<JsonDocument> Json(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+}
+
+internal sealed class CaptureLoggerProvider(ConcurrentQueue<string> sink) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new Capture(categoryName, sink);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Capture(string category, ConcurrentQueue<string> sink) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            sink.Enqueue($"{category}|{logLevel}|{formatter(state, exception)}");
+    }
 }

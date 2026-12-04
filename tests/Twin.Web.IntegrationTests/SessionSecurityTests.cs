@@ -1,0 +1,135 @@
+using System.Net;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Twin.Web.IntegrationTests;
+
+/// <summary>Spec 0005: lockout after repeated wrong passwords, secure cookies, server-side session revocation.</summary>
+[Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
+public class SessionSecurityTests(PostgresFixture postgres)
+{
+    private const string Wrong = "not-the-password";
+
+    private async Task<(TwinFactory Factory, ApiClient Client)> StartAsync()
+    {
+        var factory = new TwinFactory(await postgres.CreateDatabaseAsync());
+        return (factory, new ApiClient(factory.CreateClient()));
+    }
+
+    private static async Task WrongAttemptsAsync(ApiClient client, int count, string user = "admin")
+    {
+        for (var i = 0; i < count; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync(user, Wrong)).StatusCode);
+        }
+    }
+
+    private static async Task<T> WithUsersAsync<T>(TwinFactory factory, Func<UserManager<IdentityUser>, Task<T>> action)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>());
+    }
+
+    // --- AC-1 .. AC-6: lockout --------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Lockout_After_Five_Wrong_Passwords_Rejects_Even_The_Right_Password_And_Gives_No_Cookie()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        await WrongAttemptsAsync(client, 5);
+        var locked = await client.LoginAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
+        Assert.False(locked.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(c => c.StartsWith("twin.session", StringComparison.Ordinal)));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lockout_Lasts_Fifteen_Minutes_And_Lifts_By_Itself()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        await WrongAttemptsAsync(client, 5);
+
+        var end = await WithUsersAsync(factory, async users => await users.GetLockoutEndDateAsync((await users.FindByNameAsync("admin"))!));
+        Assert.NotNull(end);
+        Assert.InRange(end.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
+
+        // One minute still to go: still locked. At the end: the right password works again.
+        await WithUsersAsync(factory, async users =>
+            await users.SetLockoutEndDateAsync((await users.FindByNameAsync("admin"))!, DateTimeOffset.UtcNow.AddMinutes(1)));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync()).StatusCode);
+
+        await WithUsersAsync(factory, async users =>
+            await users.SetLockoutEndDateAsync((await users.FindByNameAsync("admin"))!, DateTimeOffset.UtcNow.AddSeconds(-1)));
+        Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_Successful_Sign_In_Resets_The_Failure_Count()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        await WrongAttemptsAsync(client, 4);
+        Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync()).StatusCode);
+        await WrongAttemptsAsync(client, 4);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_Locked_Account_Answers_Exactly_Like_A_Wrong_Password_And_An_Unknown_User()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var wrongPassword = await client.LoginAsync("admin", Wrong);
+        var unknown = await client.LoginAsync("nobody", Wrong);
+        await WrongAttemptsAsync(client, 4);
+        var locked = await client.LoginAsync("admin", TwinFactory.AdminPassword);
+
+        using var reference = await ApiClient.Json(wrongPassword);
+        foreach (var other in new[] { unknown, locked })
+        {
+            Assert.Equal(wrongPassword.StatusCode, other.StatusCode);
+            using var body = await ApiClient.Json(other);
+            Assert.Equal(reference.RootElement.GetProperty("title").GetString(), body.RootElement.GetProperty("title").GetString());
+            Assert.Equal(reference.RootElement.GetProperty("status").GetInt32(), body.RootElement.GetProperty("status").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task Attempts_With_An_Unknown_User_Name_Lock_Nobody_And_Create_No_Account()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        await WrongAttemptsAsync(client, 10, "nobody");
+
+        Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync()).StatusCode);
+        Assert.Null(await WithUsersAsync(factory, users => users.FindByNameAsync("nobody")));
+    }
+
+    [Fact]
+    public async Task A_Lockout_Is_Logged_Without_The_Password_Or_The_Typed_User_Name()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        const string typedPassword = "Typed-Secret-Password-987";
+
+        for (var i = 0; i < 5; i++)
+        {
+            await client.LoginAsync("admin", typedPassword);
+        }
+
+        var lines = factory.Logs.ToArray();
+        var lockLines = lines.Where(l => l.StartsWith("Twin.Web.Auth|", StringComparison.Ordinal)).ToArray();
+        Assert.Single(lockLines);
+        Assert.Contains("locked out", lockLines[0], StringComparison.Ordinal);
+        Assert.DoesNotContain(lines, l => l.Contains(typedPassword, StringComparison.Ordinal));
+        Assert.DoesNotContain("admin", lockLines[0], StringComparison.Ordinal);
+    }
+}

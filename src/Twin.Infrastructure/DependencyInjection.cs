@@ -26,7 +26,10 @@ public static class DependencyInjection
             {
                 o.Password.RequiredLength = 12;
                 o.Password.RequireNonAlphanumeric = false;
-                o.Lockout.AllowedForNewUsers = false;
+                // Spec 0005: 5 wrong passwords lock the account for 15 minutes (it then unlocks by itself).
+                o.Lockout.AllowedForNewUsers = true;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<TwinDbContext>();
         return services;
@@ -65,8 +68,15 @@ internal static class AdminSeeder
             return;
         }
 
-        if (await users.FindByNameAsync(username) is not null)
+        var existing = await users.FindByNameAsync(username);
+        if (existing is not null)
         {
+            // An account created before the lockout policy has lockout switched off; the policy covers it too.
+            if (!existing.LockoutEnabled)
+            {
+                await users.SetLockoutEnabledAsync(existing, true);
+            }
+
             return;
         }
 
