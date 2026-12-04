@@ -11,5 +11,9 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- resource hygiene: no shared Roslyn compiler server left behind -->
     <UseSharedCompilation>false</UseSharedCompilation>
+    <!-- Advisories are audited by scripts/audit in CI (docs/security.md, plan 0003 A-1). Left on, a
+         NuGet advisory (NU1901-NU1904) is an error under TreatWarningsAsErrors: build and local
+         check would depend on the network and on the day's advisory database. -->
+    <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 </Project>

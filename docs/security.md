@@ -33,7 +33,7 @@
 ## Dependencies
 - Yeni NuGet/npm paketi spec veya plan'da gerekçelendirilerek eklenir; insan plan onayında karar verir.
 - Ölçüt: **güncel kararlı sürüm, aktif bakım, kabul edilebilir lisans (MIT/Apache/BSD)**. Lisansı belirsiz veya bakımı bırakılmış paket kullanılmaz.
-- Sürümler kilitlenir. `scripts/audit` (npm ve .NET, geçişli paketler dahil) CI'da her push ve PR'da çalışır; High veya Critical açık ya da yapılamayan denetim ("denetim yapılamadı") CI'yı kırmızı yapar, düşük ve orta dereceler listelenir ama kırmaz. Denetim ağ gerektirdiği ve sonucu koddan bağımsız değiştiği için `scripts/check`'in parçası değildir.
+- Sürümler kilitlenir. `scripts/audit` (npm ve .NET, geçişli paketler dahil) CI'da her push ve PR'da çalışır; High veya Critical açık ya da yapılamayan denetim ("denetim yapılamadı") CI'yı kırmızı yapar, düşük ve orta dereceler listelenir ama kırmaz. Denetim ağ gerektirdiği ve sonucu koddan bağımsız değiştiği için `scripts/check`'in parçası değildir; aynı nedenle NuGet'in restore sırasındaki kendi denetimi `Directory.Build.props` içinde kapalıdır (`NuGetAudit=false`), açık eşiğini yalnızca `scripts/audit` uygular.
 
 ## Review lens
 Security is a mandatory dimension of every independent review (see `prompts/review.md`), not a
