@@ -103,7 +103,7 @@ exits 3 "dotnet source unreachable";                           has "denetim yap�
 audit npm-clean.json dn-nu1900.txt
 exits 3 "dotnet NU1900 (vulnerability data unavailable)";      has "AUDIT FAILED" "NU1900 is not a green"
 audit npm-empty.txt dn-clean.txt 127
-exits 3 "npm not installed (exit 127, no output)";              has "denetim yapılamadı" "a missing npm is not a green"
+exits 3 "npm exits 127 with empty output";                     has "denetim yapılamadı" "empty output with exit 127 is not a green (npm's exit code itself is not read)"
 audit npm-clean.json dn-empty.txt 0 127
 exits 3 "dotnet not installed (exit 127, no output)";          has "denetim yapılamadı" "a missing dotnet is not a green"
 audit npm-high.json dn-unreachable.txt 1 1
