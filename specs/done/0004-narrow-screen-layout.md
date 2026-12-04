@@ -1,6 +1,6 @@
 # Spec 0004 — Dar ekran düzeni
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -32,29 +32,30 @@ POLSAN yöneticileri uygulamayı telefonda veya dar bir pencerede de açabilmeli
 - Bölme: önerilmedi; tek spec (tek yetenek, 10 ölçüt) — Nilay Cezik, 2026-12-04.
 
 ## Acceptance criteria
-- [ ] AC-1 — 768 pikselin altında kenar çubuğu yoktur; ekranın üstünde uygulama adını ve "Finansal Simülasyon" bağlantısını içeren bir şerit görünür ve bağlantı çalışır.
-- [ ] AC-2 — 768 piksel ve üstünde kenar çubuğu bugünkü genişliği ve öğeleriyle görünür, üst şerit görünmez.
-- [ ] AC-3 — 360 ve 390 piksel genişlikte giriş sayfası yatay olarak kaydırılmaz (sayfanın yatay kaydırma genişliği görüntü alanını aşmaz).
-- [ ] AC-4 — 360 ve 390 piksel genişlikte ana sayfa (form, sonuç tablosu, kayıtlı senaryolar listesi) yatay olarak kaydırılmaz; sonuç tablosu ekrana sığmıyorsa kendi kapsayıcısında kaydırılır ve kapsayıcı klavye ile odaklanabilir ve erişilebilir adı vardır.
-- [ ] AC-5 — 360 ve 390 piksel genişlikte karşılaştırma sayfası yatay olarak kaydırılmaz; tablo kendi kapsayıcısında kaydırılır ve kaydırmadan etiket sütunu ile en az bir senaryo sütunu görünür.
-- [ ] AC-6 — 100 karakterlik boşluksuz bir senaryo adı, kayıtlı senaryolar listesinde ve karşılaştırma tablosunun başlığında 360 ve 390 piksel genişlikte taşmaz ve tamamı okunabilir.
-- [ ] AC-7 — Dar ekranda uzun bir kullanıcı adı (40 karakter) şeritte satıra sarılır; çıkış düğmesi görünür ve tıklanabilir kalır.
-- [ ] AC-8 — 1024 piksel ve üstünde kabuğun, ana sayfanın ve karşılaştırma sayfasının görünümü değişmemiştir (öncesi ve sonrası ekran görüntüleri aynı).
-- [ ] AC-9 — Mevcut ön yüz testleri değiştirilmeden (yalnızca `docs/testing.md` "Lists that grow" kuralının izin verdiği düzenlemelerle) geçer; hiçbir metin, sayı veya etiket değişmemiştir.
-- [ ] AC-10 — Dar ekranda menü bölgesinin adı bugünküyle aynıdır ("Ana menü"); Tab ile sırayla menü bağlantısı ve çıkış düğmesi odaklanır ve odak görünür.
+- [x] AC-1 — 768 pikselin altında kenar çubuğu yoktur; ekranın üstünde uygulama adını ve "Finansal Simülasyon" bağlantısını içeren bir şerit görünür ve bağlantı çalışır.
+- [x] AC-2 — 768 piksel ve üstünde kenar çubuğu bugünkü genişliği ve öğeleriyle görünür, üst şerit görünmez.
+- [x] AC-3 — 360 ve 390 piksel genişlikte giriş sayfası yatay olarak kaydırılmaz (sayfanın yatay kaydırma genişliği görüntü alanını aşmaz).
+- [x] AC-4 — 360 ve 390 piksel genişlikte ana sayfa (form, sonuç tablosu, kayıtlı senaryolar listesi) yatay olarak kaydırılmaz; sonuç tablosu ekrana sığmıyorsa kendi kapsayıcısında kaydırılır ve kapsayıcı klavye ile odaklanabilir ve erişilebilir adı vardır.
+- [x] AC-5 — 360 ve 390 piksel genişlikte karşılaştırma sayfası yatay olarak kaydırılmaz; tablo kendi kapsayıcısında kaydırılır ve kaydırmadan etiket sütunu ile en az bir senaryo sütunu görünür.
+- [x] AC-6 — 100 karakterlik boşluksuz bir senaryo adı, kayıtlı senaryolar listesinde ve karşılaştırma tablosunun başlığında 360 ve 390 piksel genişlikte taşmaz ve tamamı okunabilir.
+- [x] AC-7 — Dar ekranda uzun bir kullanıcı adı (40 karakter) şeritte satıra sarılır; çıkış düğmesi görünür ve tıklanabilir kalır.
+- [x] AC-8 — 1024 piksel ve üstünde kabuğun, ana sayfanın ve karşılaştırma sayfasının görünümü değişmemiştir (öncesi ve sonrası ekran görüntüleri aynı).
+- [x] AC-9 — Mevcut ön yüz testleri değiştirilmeden (yalnızca `docs/testing.md` "Lists that grow" kuralının izin verdiği düzenlemelerle) geçer; hiçbir metin, sayı veya etiket değişmemiştir.
+- [x] AC-10 — Dar ekranda menü bölgesinin adı bugünküyle aynıdır ("Ana menü"); Tab ile sırayla menü bağlantısı ve çıkış düğmesi odaklanır ve odak görünür.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası (clarify ve self-critique onaydan önce işlendi); plan amendment yok |
+| Fix rounds | 1 (tur 1: M-1) |
+| Review findings: real / noise / deferred | 1 / 2 / 0 (tur 1; tur 2 fix diff temiz; kayıt: plan `## Triage`) |
+| Regressions introduced | 0. Yakalanan kusur: build kanıtında 332/328 yanlış okundu ("kaydırılır"), bağımsız review M-1 ile buldu, fix-1 ile kapandı. |
+| Bugs escaped to production | 0 (henüz üretim yok) |
+| Kanıt notu | AC-8: öncesi/sonrası ekran görüntüleri repo dışında (docs/testing.md Evidence policy); 1280 px'te sütun genişlikleri ve `aside` ölçümle öncesiyle aynı. CI sonucu insan beyanıyla ("CI hepsi yeşil", PR 0004, 2026-12-04) işlendi, koşu bağlantısı girilmedi. |
