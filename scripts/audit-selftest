@@ -1,0 +1,109 @@
+#!/bin/sh
+# Selftest for scripts/audit (spec 0003). Fake `npm` and `dotnet` print canned reports from a
+# throwaway dir OUTSIDE the repo (docs/testing.md, Evidence policy); the real script runs against
+# them and the test asserts on its output and exit code. Runs in CI next to doctor.
+# Fixture origin: the npm High report and the dotnet top-level High table are real output
+# (lodash 4.17.15, Newtonsoft.Json 12.0.1, captured 2026-12-04); the transitive table, the
+# lower-severity variants and the failure outputs are derived from them (marked SYNTHETIC below).
+set -u
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+AUDIT="$ROOT/scripts/audit"
+passed=0
+failed=0
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/audit-selftest.XXXXXX") || { echo "audit-selftest: mktemp failed" >&2; exit 1; }
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+run()    { out=$("$@" 2>&1); rc=$?; }
+report() { if [ "$1" -eq 0 ]; then passed=$((passed + 1)); echo "ok    $2"
+           else failed=$((failed + 1)); echo "FAIL  $2"; printf '%s\n' "$out" | sed 's/^/      | /'; fi; }
+exits()  { [ "$rc" -eq "$1" ]; report $? "$2 (exit $1)"; }
+has()    { printf '%s\n' "$out" | grep -qF -- "$1"; report $? "$2"; }
+
+BIN="$TMP/bin"
+WEB="$TMP/web"
+mkdir -p "$BIN" "$WEB"
+printf '%s\n' '{"packages":{"node_modules/lodash":{"version":"4.17.15"}}}' > "$WEB/package-lock.json"
+
+cat > "$BIN/npm" <<'EOF'
+#!/bin/sh
+cat "$FAKE_NPM_OUT"
+exit "${FAKE_NPM_RC:-0}"
+EOF
+cat > "$BIN/dotnet" <<'EOF'
+#!/bin/sh
+cat "$FAKE_DOTNET_OUT"
+exit "${FAKE_DOTNET_RC:-0}"
+EOF
+chmod +x "$BIN/npm" "$BIN/dotnet"
+
+# --- npm fixtures ---
+npm_report() { # <severity> -> a report with one vulnerable package (real shape, severity varied)
+  cat <<EOF
+{"auditReportVersion":2,"vulnerabilities":{"lodash":{"name":"lodash","severity":"$1","isDirect":true,
+"via":[{"source":1106913,"name":"lodash","title":"Command Injection in lodash","url":"https://github.com/advisories/GHSA-35jh-r3h4-6jhm","severity":"$1","range":"<4.17.21"}],
+"effects":[],"range":"<=4.17.23","nodes":["node_modules/lodash"],"fixAvailable":true}},
+"metadata":{"vulnerabilities":{"info":0,"low":0,"moderate":0,"high":1,"critical":0,"total":1}}}
+EOF
+}
+npm_report high > "$TMP/npm-high.json"
+npm_report critical > "$TMP/npm-critical.json"
+npm_report moderate > "$TMP/npm-moderate.json"       # SYNTHETIC: severity varied
+npm_report low > "$TMP/npm-low.json"                 # SYNTHETIC: severity varied
+printf '%s\n' '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}' > "$TMP/npm-clean.json"
+printf '%s\n' '{"message":"request to https://registry.npmjs.org failed","error":{"code":"ENOTFOUND","summary":"audit endpoint unreachable"}}' > "$TMP/npm-unreachable.json"   # SYNTHETIC
+: > "$TMP/npm-empty.txt"
+
+# --- dotnet fixtures ---
+printf '%s\n' 'The following sources were used:' '   https://api.nuget.org/v3/index.json' '' \
+  'The given project `Twin.Web` has no vulnerable packages given the current sources.' > "$TMP/dn-clean.txt"
+dn_top() { # <severity> -> real top-level table, severity varied
+  printf '%s\n' 'The following sources were used:' '   https://api.nuget.org/v3/index.json' '' \
+    'Project `vuln-dn` has the following vulnerable packages' '   [net10.0]: ' \
+    '   Top-level Package      Requested   Resolved   Severity   Advisory URL' \
+    "   > Newtonsoft.Json      12.0.1      12.0.1     $1       https://github.com/advisories/GHSA-5crp-9r3c-p9vr"
+}
+dn_top High > "$TMP/dn-high.txt"
+dn_top Moderate > "$TMP/dn-moderate.txt"             # SYNTHETIC: severity varied
+dn_top Low > "$TMP/dn-low.txt"                       # SYNTHETIC: severity varied
+printf '%s\n' 'Project `Twin.Web` has the following vulnerable packages' '   [net10.0]: ' \
+  '   Transitive Package      Resolved   Severity   Advisory URL' \
+  '   > Newtonsoft.Json       12.0.1     Critical   https://github.com/advisories/GHSA-5crp-9r3c-p9vr' > "$TMP/dn-transitive.txt"   # SYNTHETIC: transitive table layout
+printf '%s\n' 'error: Unable to load the service index for source https://api.nuget.org/v3/index.json.' > "$TMP/dn-unreachable.txt"   # SYNTHETIC
+printf '%s\n' 'warn : NU1900: Error occurred while getting package vulnerability data' > "$TMP/dn-nu1900.txt"                        # SYNTHETIC
+
+audit() { # <npm fixture> <dotnet fixture> [npm rc] [dotnet rc]
+  run env PATH="$BIN:$PATH" AUDIT_WEB_DIR="$WEB" AUDIT_SLN="$TMP/x.sln" \
+    FAKE_NPM_OUT="$TMP/$1" FAKE_DOTNET_OUT="$TMP/$2" FAKE_NPM_RC="${3:-0}" FAKE_DOTNET_RC="${4:-0}" sh "$AUDIT"
+}
+
+echo "== scripts/audit =="
+audit npm-clean.json dn-clean.txt
+exits 0 "clean report on both sides";                          has "AUDIT OK" "clean is named"
+audit npm-high.json dn-clean.txt 1
+exits 1 "npm high finding exits 1";                            has "lodash 4.17.15 high" "npm finding names package, version and severity"
+audit npm-critical.json dn-clean.txt 1
+exits 1 "npm critical finding exits 1";                        has "AUDIT FOUND" "npm critical is named as found"
+audit npm-clean.json dn-high.txt
+exits 1 "dotnet top-level high finding exits 1";               has "Newtonsoft.Json 12.0.1 High" "dotnet finding names package, version and severity"
+audit npm-clean.json dn-transitive.txt
+exits 1 "dotnet transitive critical finding exits 1";          has "Newtonsoft.Json 12.0.1 Critical" "transitive finding names package, version and severity"
+audit npm-moderate.json dn-moderate.txt 1
+exits 0 "npm moderate and dotnet moderate only: not fatal";    has "lodash 4.17.15 moderate" "npm moderate is listed"
+has "Newtonsoft.Json 12.0.1 Moderate" "dotnet moderate is listed"
+audit npm-low.json dn-low.txt 1
+exits 0 "npm low and dotnet low only: not fatal";              has "lodash 4.17.15 low" "npm low is listed"
+has "Newtonsoft.Json 12.0.1 Low" "dotnet low is listed"
+audit npm-unreachable.json dn-clean.txt 1
+exits 3 "npm registry unreachable";                            has "denetim yapılamadı" "npm failure says denetim yapılamadı"
+audit npm-empty.txt dn-clean.txt 1
+exits 3 "npm gives no output";                                 has "AUDIT FAILED" "empty npm output is not a green"
+audit npm-clean.json dn-unreachable.txt 1 1
+exits 3 "dotnet source unreachable";                           has "denetim yapılamadı" "dotnet failure says denetim yapılamadı"
+audit npm-clean.json dn-nu1900.txt
+exits 3 "dotnet NU1900 (vulnerability data unavailable)";      has "AUDIT FAILED" "NU1900 is not a green"
+audit npm-high.json dn-unreachable.txt 1 1
+exits 1 "a finding is not masked by a failure on the other side"; has "AUDIT FOUND" "found wins over unable"
+
+echo
+echo "audit-selftest: $passed passed, $failed failed"
+[ "$failed" -eq 0 ]
