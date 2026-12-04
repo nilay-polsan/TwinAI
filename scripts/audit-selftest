@@ -51,6 +51,7 @@ npm_report moderate > "$TMP/npm-moderate.json"       # SYNTHETIC: severity varie
 npm_report low > "$TMP/npm-low.json"                 # SYNTHETIC: severity varied
 printf '%s\n' '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}' > "$TMP/npm-clean.json"
 printf '%s\n' '{"message":"request to https://registry.npmjs.org failed","error":{"code":"ENOTFOUND","summary":"audit endpoint unreachable"}}' > "$TMP/npm-unreachable.json"   # SYNTHETIC
+printf '%s\n' '{"error":{"code":"ENOTFOUND"},"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}' > "$TMP/npm-error-only.json"   # SYNTHETIC: only the error field marks it unusable
 : > "$TMP/npm-empty.txt"                                # SYNTHETIC: what a missing or crashed npm prints
 : > "$TMP/dn-empty.txt"                                 # SYNTHETIC: what a missing or crashed dotnet prints
 
@@ -66,7 +67,8 @@ dn_top() { # <severity> -> real top-level table, severity varied
 dn_top High > "$TMP/dn-high.txt"
 dn_top Moderate > "$TMP/dn-moderate.txt"             # SYNTHETIC: severity varied
 dn_top Low > "$TMP/dn-low.txt"                       # SYNTHETIC: severity varied
-printf '%s\n' 'Project `Twin.Web` has the following vulnerable packages' '   [net10.0]: ' \
+printf '%s\n' 'The following sources were used:' '   https://api.nuget.org/v3/index.json' '' \
+  'Project `Twin.Web` has the following vulnerable packages' '   [net10.0]: ' \
   '   Transitive Package      Resolved   Severity   Advisory URL' \
   '   > Newtonsoft.Json       12.0.1     Critical   https://github.com/advisories/GHSA-5crp-9r3c-p9vr' > "$TMP/dn-transitive.txt"   # SYNTHETIC: transitive table layout
 printf '%s\n' 'error: Unable to load the service index for source https://api.nuget.org/v3/index.json.' > "$TMP/dn-unreachable.txt"   # SYNTHETIC
@@ -102,6 +104,10 @@ audit npm-clean.json dn-unreachable.txt 1 1
 exits 3 "dotnet source unreachable";                           has "denetim yapılamadı" "dotnet failure says denetim yapılamadı"
 audit npm-clean.json dn-nu1900.txt
 exits 3 "dotnet NU1900 (vulnerability data unavailable)";      has "AUDIT FAILED" "NU1900 is not a green"
+audit npm-error-only.json dn-clean.txt
+exits 3 "npm report with an error field and otherwise valid shape"; has "denetim yapılamadı" "the error field alone makes the report unusable"
+audit npm-clean.json dn-empty.txt 0 0
+exits 3 "dotnet exit 0 with empty output";                     has "denetim yapılamadı" "an empty dotnet report is not a green"
 audit npm-empty.txt dn-clean.txt 127
 exits 3 "npm exits 127 with empty output";                     has "denetim yapılamadı" "empty output with exit 127 is not a green (npm's exit code itself is not read)"
 audit npm-clean.json dn-empty.txt 0 127
