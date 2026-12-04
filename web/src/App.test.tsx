@@ -142,6 +142,21 @@ describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('puts the results table in a named, keyboard-focusable scroll region (spec 0004 AC-4)', async () => {
+    const user = userEvent.setup();
+    await openSimulation(user);
+
+    await user.click(screen.getByRole('button', { name: 'Hesapla' }));
+
+    const region = await screen.findByRole('region', {
+      name: 'Sonuç tablosu (yatay kaydırılabilir)',
+    });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(within(region).getByRole('table')).toBeInTheDocument();
+    expect(region.className).toContain('overflow-x-auto');
+    expect(region.className).toContain('focus-visible:outline-2');
+  });
+
   it('sends the typed values as invariant text with the rate as a ratio', async () => {
     const user = userEvent.setup();
     await openSimulation(user);
