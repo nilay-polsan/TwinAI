@@ -322,7 +322,7 @@ export function SimulationPage() {
           <ul className="flex flex-col gap-2">
             {list.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2">
+                <label className="flex min-w-0 items-center gap-2">
                   <input
                     type="checkbox"
                     checked={selected.includes(item.id)}
@@ -331,7 +331,7 @@ export function SimulationPage() {
                     }}
                     className="size-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   />
-                  <span className="break-words">{item.name}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
                 </label>
                 <button
                   type="button"

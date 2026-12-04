@@ -36,6 +36,7 @@ export const tr = {
     calculating: 'Hesaplanıyor…',
     empty: 'Henüz sonuç yok. Değerleri girip "Hesapla" düğmesine basın.',
     resultsTitle: 'Sonuç',
+    scrollRegion: 'Sonuç tablosu (yatay kaydırılabilir)',
     columns: {
       year: 'Yıl',
       base: 'Baz (TRY)',

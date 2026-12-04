@@ -92,6 +92,22 @@ describe('sign-in (AC-1, AC-2, AC-3)', () => {
     );
     expect(screen.getByText('admin')).toBeInTheDocument();
   });
+
+  it('keeps the menu link before the sign-out button in the tab order, with a visible focus ring (spec 0004 AC-10)', async () => {
+    const user = userEvent.setup();
+    await openSimulation(user);
+
+    const nav = screen.getByRole('navigation', { name: 'Ana menü' });
+    const link = within(nav).getByRole('link', { name: 'Finansal Simülasyon' });
+    const signOut = screen.getByRole('button', { name: 'Çıkış' });
+
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.tab();
+    expect(signOut).toHaveFocus();
+    expect(link.className).toContain('focus-visible:outline-2');
+    expect(signOut.className).toContain('focus-visible:outline-2');
+  });
 });
 
 describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
@@ -124,6 +140,21 @@ describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
     ]);
     expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('puts the results table in a named, keyboard-focusable scroll region (spec 0004 AC-4)', async () => {
+    const user = userEvent.setup();
+    await openSimulation(user);
+
+    await user.click(screen.getByRole('button', { name: 'Hesapla' }));
+
+    const region = await screen.findByRole('region', {
+      name: 'Sonuç tablosu (yatay kaydırılabilir)',
+    });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(within(region).getByRole('table')).toBeInTheDocument();
+    expect(region.className).toContain('overflow-x-auto');
+    expect(region.className).toContain('focus-visible:outline-2');
   });
 
   it('sends the typed values as invariant text with the rate as a ratio', async () => {
