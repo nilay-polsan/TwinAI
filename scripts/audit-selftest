@@ -22,7 +22,7 @@ has()    { printf '%s\n' "$out" | grep -qF -- "$1"; report $? "$2"; }
 BIN="$TMP/bin"
 WEB="$TMP/web"
 mkdir -p "$BIN" "$WEB"
-printf '%s\n' '{"packages":{"node_modules/lodash":{"version":"4.17.15"}}}' > "$WEB/package-lock.json"
+printf '%s\n' '{"packages":{"node_modules/lodash":{"version":"4.17.15"}}}' > "$WEB/package-lock.json"   # SYNTHETIC: minimal lockfile stub
 
 cat > "$BIN/npm" <<'EOF'
 #!/bin/sh
@@ -46,7 +46,7 @@ npm_report() { # <severity> -> a report with one vulnerable package (real shape,
 EOF
 }
 npm_report high > "$TMP/npm-high.json"
-npm_report critical > "$TMP/npm-critical.json"
+npm_report critical > "$TMP/npm-critical.json"       # SYNTHETIC: severity varied
 npm_report moderate > "$TMP/npm-moderate.json"       # SYNTHETIC: severity varied
 npm_report low > "$TMP/npm-low.json"                 # SYNTHETIC: severity varied
 printf '%s\n' '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}' > "$TMP/npm-clean.json"
@@ -56,7 +56,7 @@ printf '%s\n' '{"message":"request to https://registry.npmjs.org failed","error"
 
 # --- dotnet fixtures ---
 printf '%s\n' 'The following sources were used:' '   https://api.nuget.org/v3/index.json' '' \
-  'The given project `Twin.Web` has no vulnerable packages given the current sources.' > "$TMP/dn-clean.txt"
+  'The given project `Twin.Web` has no vulnerable packages given the current sources.' > "$TMP/dn-clean.txt"   # real wording, cut to one project
 dn_top() { # <severity> -> real top-level table, severity varied
   printf '%s\n' 'The following sources were used:' '   https://api.nuget.org/v3/index.json' '' \
     'Project `vuln-dn` has the following vulnerable packages' '   [net10.0]: ' \
