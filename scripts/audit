@@ -1,0 +1,81 @@
+#!/bin/sh
+# Dependency audit — spec 0003, docs/security.md. Runs in CI (not in scripts/check: it needs the
+# network and its answer changes day to day, so the local contract must not depend on it).
+#   ./scripts/audit
+# Checks the npm packages of web/ and the .NET packages (transitive included) of the solution.
+# Exit 0 = nothing at High or Critical (lower severities are listed, never fatal).
+# Exit 1 = a High or Critical advisory was found (package, version and severity are printed).
+# Exit 3 = the audit could not be done (registry unreachable, tool error): never a silent green.
+# Prerequisites: packages restored (npm ci, dotnet restore). Tunables for tests:
+#   AUDIT_WEB_DIR (default web), AUDIT_SLN (default TwinAI.sln).
+set -u
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WEB=${AUDIT_WEB_DIR:-$ROOT/web}
+SLN=${AUDIT_SLN:-$ROOT/TwinAI.sln}
+found=0
+unable=0
+
+# Reads `npm audit --json` on stdin. Prints one "name version severity" line per vulnerable
+# package. Exit 0 = none at High/Critical, 1 = some, 3 = the report is not a usable audit.
+NPM_PARSE='
+const fs = require("fs");
+let report;
+try { report = JSON.parse(fs.readFileSync(0, "utf8")); } catch (e) { process.exit(3); }
+if (!report || report.error || typeof report.vulnerabilities !== "object" || !report.metadata) process.exit(3);
+let lock = {};
+try { lock = JSON.parse(fs.readFileSync(process.argv[1] + "/package-lock.json", "utf8")).packages || {}; } catch (e) {}
+let severe = false;
+for (const [name, v] of Object.entries(report.vulnerabilities)) {
+  const node = (v.nodes || [])[0];
+  const version = (node && lock[node] && lock[node].version) || "unknown-version";
+  console.log(name + " " + version + " " + v.severity);
+  if (v.severity === "high" || v.severity === "critical") severe = true;
+}
+process.exit(severe ? 1 : 0);
+'
+
+audit_npm() {
+  out=$(npm --prefix "$WEB" audit --json 2>/dev/null)
+  rows=$(printf '%s' "$out" | node -e "$NPM_PARSE" "$WEB")
+  rc=$?
+  [ -n "$rows" ] && printf '%s\n' "$rows" | sed 's/^/  npm     /'
+  case "$rc" in
+    0) echo "npm: ok (nothing at High or Critical)" ;;
+    1) echo "npm: FOUND High or Critical advisory"; found=1 ;;
+    *) echo "npm: denetim yapılamadı (npm audit gave no usable report)"; unable=1 ;;
+  esac
+}
+
+audit_dotnet() {
+  out=$(dotnet list "$SLN" package --vulnerable --include-transitive 2>&1)
+  rc=$?
+  if [ "$rc" -ne 0 ] || printf '%s\n' "$out" | grep -q -E 'NU1301|NU1900|Unable to load the service index|^error:|: error '; then
+    echo "dotnet: denetim yapılamadı (dotnet list package failed or the source was unreachable)"
+    unable=1
+    return
+  fi
+  # Package rows start with ">": top-level rows end "Requested Resolved Severity URL", transitive
+  # rows "Resolved Severity URL", so the fields are counted from the end.
+  rows=$(printf '%s\n' "$out" | awk '$1 == ">" && NF >= 4 { print $2, $(NF-2), $(NF-1) }')
+  [ -n "$rows" ] && printf '%s\n' "$rows" | sed 's/^/  dotnet  /'
+  if printf '%s\n' "$rows" | awk 'tolower($3) == "high" || tolower($3) == "critical" { hit = 1 } END { exit hit ? 0 : 1 }'; then
+    echo "dotnet: FOUND High or Critical advisory"
+    found=1
+  else
+    echo "dotnet: ok (nothing at High or Critical)"
+  fi
+}
+
+audit_npm
+audit_dotnet
+
+if [ "$found" -eq 1 ]; then
+  echo "AUDIT FOUND: fix or replace the packages above"
+  exit 1
+fi
+if [ "$unable" -eq 1 ]; then
+  echo "AUDIT FAILED: denetim yapılamadı — the audit did not run to the end, so nothing is proven"
+  exit 3
+fi
+echo "AUDIT OK"
+exit 0
