@@ -20,6 +20,9 @@
 - Rol modeli baştan **rol bazlı** (`Executive`, `Finance`, `Admin`); ilk sürümde yalnızca bir rol aktif. Varsayılan: **reddet (default-deny)**.
 - Yetki kontrolü sunucuda uygulanır; frontend gizlemesi güvenlik sayılmaz.
 - Kurumsal SSO ve gerçek veri erişimi kararı gerçek veri entegrasyonuna ertelendi (ADR gerekir).
+- **Hatalı giriş sınırı:** aynı kullanıcı adıyla art arda 5 hatalı parola hesabı 15 dakika kilitler; süre dolunca kilit kendiliğinden kalkar, elle açma yoktur. Kilitliyken doğru parola da reddedilir; yanıt, hatalı parola ve var olmayan kullanıcıyla aynıdır (aynı durum kodu ve metin). Başarılı giriş sayacı sıfırlar. Kilit olayı günlüğe hesap kimliğiyle yazılır; parola ve girilen kullanıcı adı yazılmaz. Sınır kullanıcı adı başınadır; IP başına sınır yoktur.
+- **Çerezler:** oturum (`twin.session`) ve CSRF (`twin.csrf`) çerezleri `HttpOnly`, `SameSite=Strict`; geliştirme dışında her zaman `Secure` (TLS'i sonlandıran proxy arkasında da). Dağıtım notu: proxy arkasında `UseHttpsRedirection` için `X-Forwarded-Proto` yapılandırılmadıkça yönlendirme döngüsü olabilir; bu henüz yapılandırılmadı (dağıtım kararı).
+- **Sunucu tarafı oturum iptali:** çerez kullanıcının güvenlik damgasını (security stamp) taşır ve her istekte kayıtlı damgayla karşılaştırılır. Çıkış ve parola değişimi damgayı yeniler: kopyalanmış eski çerez hemen 401 olur. Damga kullanıcı başınadır, yani bir cihazdan çıkış aynı kullanıcının diğer cihazlardaki oturumlarını da düşürür (tek oturumu iptal etmek oturum tablosu ister, kapsam dışı). Damgasız eski çerezler reddedilir.
 
 ## Veri ve gizlilik
 - Sentetik aşamada kişisel veri yok, yalnızca toplu veri. Gerçek veri geldiğinde KVKK uyumu ayrı spec ve ADR ister.
