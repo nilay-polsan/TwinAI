@@ -1,6 +1,10 @@
 using System.Net;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Twin.Web.IntegrationTests;
 
@@ -29,6 +33,36 @@ public class SessionSecurityTests(PostgresFixture postgres)
     {
         using var scope = factory.Services.CreateScope();
         return await action(scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>());
+    }
+
+    // --- AC-7: Secure cookies ---------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Outside_Development_The_Session_And_Csrf_Cookies_Are_Always_Secure()
+    {
+        await using var factory = new TwinFactory(await postgres.CreateDatabaseAsync(), environment: "Production");
+
+        var session = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(CookieAuthenticationDefaults.AuthenticationScheme);
+        var csrf = factory.Services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value;
+
+        Assert.Equal(CookieSecurePolicy.Always, session.Cookie.SecurePolicy);
+        Assert.Equal(CookieSecurePolicy.Always, csrf.Cookie.SecurePolicy);
+    }
+
+    [Fact]
+    public async Task In_Development_A_Plain_Http_Sign_In_Still_Works_And_Its_Cookies_Are_Not_Secure()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        var login = await client.LoginAsync();
+        var csrf = await client.GetAsync("/api/csrf");
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var cookies = login.Headers.GetValues("Set-Cookie").Concat(csrf.Headers.TryGetValues("Set-Cookie", out var more) ? more : []).ToArray();
+        Assert.Contains(cookies, c => c.StartsWith("twin.session=", StringComparison.Ordinal));
+        Assert.DoesNotContain(cookies, c => c.Contains("secure", StringComparison.OrdinalIgnoreCase));
     }
 
     // --- AC-1 .. AC-6: lockout --------------------------------------------------------------------------------

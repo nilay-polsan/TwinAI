@@ -17,12 +17,16 @@ builder.Services.AddScoped<CompareScenariosUseCase>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 
+// Spec 0005: outside development the cookies are always Secure, also when a TLS-terminating proxy hands the app a plain-HTTP request.
+var cookieSecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+
 builder.Services.AddAntiforgery(o =>
 {
     o.HeaderName = "X-CSRF-TOKEN";
     o.Cookie.Name = "twin.csrf";
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Strict;
+    o.Cookie.SecurePolicy = cookieSecurePolicy;
 });
 
 builder.Services
@@ -32,7 +36,7 @@ builder.Services
         o.Cookie.Name = "twin.session";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Strict;
-        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        o.Cookie.SecurePolicy = cookieSecurePolicy;
         o.ExpireTimeSpan = TimeSpan.FromMinutes(builder.Configuration.GetValue("Auth:SessionMinutes", 60));
         o.SlidingExpiration = true;
 
