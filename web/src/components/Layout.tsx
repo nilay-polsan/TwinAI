@@ -20,9 +20,10 @@ export function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className="w-56 shrink-0 bg-slate-900 p-4 text-white">
-        <p className="mb-6 text-lg font-semibold">{tr.appName}</p>
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:flex-row">
+      {/* Below 768 px a strip across the top (name + the one menu item); from 768 px the sidebar. */}
+      <aside className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-slate-900 px-4 py-3 text-white md:block md:w-56 md:shrink-0 md:p-4">
+        <p className="text-lg font-semibold md:mb-6">{tr.appName}</p>
         <nav aria-label={tr.nav.label}>
           <NavLink
             to="/"
@@ -34,8 +35,8 @@ export function Layout() {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-end gap-4 border-b border-slate-300 bg-white px-6 py-3">
-          <span>{state.username}</span>
+        <header className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-b border-slate-300 bg-white px-4 py-3 md:px-6">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{state.username}</span>
           <button
             type="button"
             onClick={() => {
@@ -50,11 +51,11 @@ export function Layout() {
           </button>
         </header>
         {logoutFailed && (
-          <p role="alert" className="px-6 pt-2 font-medium text-red-800">
+          <p role="alert" className="px-4 pt-2 font-medium text-red-800 md:px-6">
             {tr.logoutFailed}
           </p>
         )}
-        <main className="p-6">
+        <main className="p-4 md:p-6">
           <Outlet />
         </main>
       </div>
