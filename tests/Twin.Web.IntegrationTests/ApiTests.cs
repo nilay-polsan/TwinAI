@@ -425,4 +425,72 @@ public class ApiTests(PostgresFixture postgres)
             Directory.Delete(webRoot, recursive: true);
         }
     }
+
+    // B-9: a path that names a file (a dot in its last segment) but has no file never answers with the app's HTML:
+    // a browser holding an old hashed bundle name would otherwise receive HTML where it expected a script.
+    // Signed in it is 404; anonymous it stays 401 (default-deny: no endpoint matches, the fallback policy applies).
+    [Theory]
+    [InlineData("/assets/missing.js")]
+    [InlineData("/favicon.ico")]
+    [InlineData("/assets/old-1a2b3c.css")]
+    [InlineData("/.well-known/security.txt")]
+    [InlineData("/api/yok")]
+    public async Task Web_Answers_404_For_A_Missing_File_Or_Api_Path_Instead_Of_The_App(string path)
+    {
+        var webRoot = await CreateWebRootAsync();
+        try
+        {
+            await using var factory = new TwinFactory(await postgres.CreateDatabaseAsync(), webRoot: webRoot);
+            var signedIn = new ApiClient(factory.CreateClient());
+            Assert.Equal(HttpStatusCode.OK, (await signedIn.LoginAsync()).StatusCode);
+            using var anonymous = factory.CreateClient();
+
+            var known = await signedIn.GetAsync(path);
+            var unknown = await anonymous.GetAsync(path);
+
+            Assert.Equal(HttpStatusCode.NotFound, known.StatusCode);
+            Assert.DoesNotContain("<!doctype html>", await known.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+            Assert.DoesNotContain("<!doctype html>", await unknown.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/login")]
+    [InlineData("/compare")]
+    [InlineData("/unknown-page")]
+    [InlineData("/a.b/c")]
+    public async Task Web_Still_Serves_The_App_For_Page_Routes(string path)
+    {
+        var webRoot = await CreateWebRootAsync();
+        try
+        {
+            await using var factory = new TwinFactory(await postgres.CreateDatabaseAsync(), webRoot: webRoot);
+            using var http = factory.CreateClient();
+
+            var page = await http.GetAsync(path);
+
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            Assert.Equal("text/html", page.Content.Headers.ContentType!.MediaType);
+            Assert.Contains("<!doctype html>", await page.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
+    }
+
+    private static async Task<string> CreateWebRootAsync()
+    {
+        var webRoot = Path.Combine(Path.GetTempPath(), "twin-webroot-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(webRoot, "assets"));
+        await File.WriteAllTextAsync(Path.Combine(webRoot, "index.html"), "<!doctype html><title>spa</title>");
+        await File.WriteAllTextAsync(Path.Combine(webRoot, "assets", "index-abc123.js"), "console.log('bundle');");
+        return webRoot;
+    }
 }
