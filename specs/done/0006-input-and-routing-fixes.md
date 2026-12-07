@@ -1,6 +1,6 @@
 # Spec 0006 — Girdi ve yönlendirme düzeltmeleri
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -36,29 +36,31 @@ Erişilebilirlik: değişiklik yok.
 - Kapsam dışı: HTTP önbellek başlıkları, eski bundle'ların saklanması, dağıtım düzeni.
 
 ## Acceptance criteria
-- [ ] AC-1 — `+20` yüzde girişi `0.20` oranına çevrilir.
-- [ ] AC-2 — `+,5` ve `+0.5` yüzde girişi `0.005` oranına çevrilir (virgül ve nokta; baştaki sıfırsız hali dahil `+.5`).
-- [ ] AC-3 — `20`, `12,5`, `-5` girişlerinin sonucu değişmez (`0.20`, `0.125`, `-0.05`); `+` işaretli ve işaretsiz aynı
+- [x] AC-1 — `+20` yüzde girişi `0.20` oranına çevrilir.
+- [x] AC-2 — `+,5` ve `+0.5` yüzde girişi `0.005` oranına çevrilir (virgül ve nokta; baştaki sıfırsız hali dahil `+.5`).
+- [x] AC-3 — `20`, `12,5`, `-5` girişlerinin sonucu değişmez (`0.20`, `0.125`, `-0.05`); `+` işaretli ve işaretsiz aynı
   değerler aynı sonucu verir.
-- [ ] AC-4 — Geçersiz metin (`+`, `+-5`, `abc`, boş) olduğu gibi döner ve sunucu hatayı bildirir (davranış değişmez).
-- [ ] AC-5 — Oran → yüzde gösterimi sabitlenir: `0.2` → `20`, `0.125` → `12,5`, `-0.05` → `-5`, `0` → `0`.
-- [ ] AC-6 — Olmayan dosya yolu (`/assets/missing.js`, `/favicon.ico`): oturum açıkken 404, anonim istekte 401 (varsayılan-reddet); ikisinde de yanıt gövdesi ana sayfa HTML'i değildir.
-- [ ] AC-7 — Sayfa yolları (`/`, `/login`, `/compare`, bilinmeyen noktasız yollar) 200 ve ana sayfa HTML'i döner.
-- [ ] AC-8 — Var olan statik dosya (`/assets/` altındaki gerçek bir dosya) 200 ve kendi içeriğiyle döner.
-- [ ] AC-9 — `/api/...` yolları değişmeden çalışır: bilinmeyen `/api/yok` oturum açıkken 404, anonim istekte 401 döner; ana sayfa HTML'i dönmez.
+- [x] AC-4 — Geçersiz metin (`+`, `+-5`, `abc`, boş) olduğu gibi döner ve sunucu hatayı bildirir (davranış değişmez).
+- [x] AC-5 — Oran → yüzde gösterimi sabitlenir: `0.2` → `20`, `0.125` → `12,5`, `-0.05` → `-5`, `0` → `0`.
+- [x] AC-6 — Olmayan dosya yolu (`/assets/missing.js`, `/favicon.ico`): oturum açıkken 404, anonim istekte 401 (varsayılan-reddet); ikisinde de yanıt gövdesi ana sayfa HTML'i değildir.
+- [x] AC-7 — Sayfa yolları (`/`, `/login`, `/compare`, bilinmeyen noktasız yollar) 200 ve ana sayfa HTML'i döner.
+- [x] AC-8 — Var olan statik dosya (`/assets/` altındaki gerçek bir dosya) 200 ve kendi içeriğiyle döner.
+- [x] AC-9 — `/api/...` yolları değişmeden çalışır: bilinmeyen `/api/yok` oturum açıkken 404, anonim istekte 401 döner; ana sayfa HTML'i dönmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 after approval (A-1: AC-6/AC-9 wording, anonymous 401 vs signed-in 404) |
+| Fix rounds | 1 (tests and names only) |
+| Review findings: real / noise / deferred | 3 / 3 / 0 (B-15 deferred from self-critique, not from review) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
+
+Evidence notes: AC-6 and AC-9 hold as amended (A-1). VERIFY broke the code on purpose five times in a copy outside the repo (sign regex, sign kept in output, old fallback pattern, any-dot exclusion, /api exclusion removed); each turned a test red. AC-3 unsigned part, AC-4, AC-5 and AC-8 were verified by reading the assert and the full green only.
