@@ -18,12 +18,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: AI asistan spec'inden önce sağlayıcıyı ve gönderilebilecek veriyi (hassas alan 5) ADR ile karara bağla — Deferred by: nilay.cezik, 2026-11-26, öncelik sırasında AI en sonda
 - **B-2** — Kurumsal SSO ve gerçek veri erişimi (kimlik doğrulama, yetki, denetim izi, KVKK) kararlaştırılmadı — Source: bootstrap 2026-11-26 — Severity: decision
   — Recommendation: Gerçek veri entegrasyonu spec'inden önce ADR ve güvenlik spec'i yaz (hassas alan 6) — Deferred by: nilay.cezik, 2026-11-26, şimdilik yalnızca sentetik veri
-- **B-3** — Hatalı giriş denemesi sınırlaması (brute-force koruması) yok — Source: spec 0001, self-critique 2026-11-30 — Severity: Medium
-  — Recommendation: gerçek veri öncesi zorunlu; kilitleme/gecikme politikasını güvenlik spec'inde tanımla — Deferred by: nilay.cezik, 2026-11-30, sentetik veri aşamasında kapsam dışı
-- **B-5** — Oturum ve antiforgery çerezleri `SecurePolicy.SameAsRequest`; TLS sonlandıran proxy arkasında `Secure` olmadan verilebilir — Source: spec 0001, review round 1 (src/Twin.Web/Program.cs:34, :19-25) — Severity: Low
-  — Recommendation: dağıtımdan önce `Always` yap veya ForwardedHeaders yapılandır — Deferred by: Nilay Cezik, 2026-12-02, dağıtım bu spec'in kapsamı dışında
-- **B-6** — Logout yalnızca tarayıcı çerezini siler; kopyalanmış çerez süre dolana kadar geçerli (sunucu tarafı oturum/security stamp yok) — Source: spec 0001, review round 1 (src/Twin.Web/Api/ApiEndpoints.cs:24-28) — Severity: Low
-  — Recommendation: gerçek veri öncesi sunucu tarafı oturum veya Identity security-stamp doğrulaması ekle (B-3 ile birlikte) — Deferred by: Nilay Cezik, 2026-12-02, sentetik veri aşamasında kapsam dışı
 - **B-7** — `percentToRatio` `+`-işaretli yüzdeyi (`+.5`, `+0,5`) kaydırmadan gönderiyor; sunucu 0.5 oran (%50) sayar — Source: spec 0001, review round 2 (web/src/lib/inputs.ts:2) — Severity: Low
   — Recommendation: regexe `[-+]?` ekle veya sunucuda `+` önekini reddet; `ratioToPercent` için de test ekle — Deferred by: Nilay Cezik, 2026-12-02, sessiz çıkış yalnızca bilerek `+` yazan kullanıcıda
 - **B-8** — Motor kaynak taramasında `float`/`double` yasağı yok; `decimal`→`float` ile toplama kuruş testini kırmızıya düşürmedi, NetArchTest tek başına tür referansını görmüyor — Source: spec 0001, VERIFY (ProjectionEngine.cs, ForbiddenDependencyTests.cs) — Severity: Info
@@ -32,3 +26,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: fallback'ten dosya uzantılı yolları dışla (`nonfile` kısıtı gibi) ve bunun için test ekle — Deferred by: Nilay Cezik, 2026-12-03, güvenlik etkisi yok, dağıtım kapsam dışı
 - **B-11** — Backend/Application testleri yalnızca `Synthetic` kaynakla koşuyor; kaynak etiketini sabitleyen bir bozma hiçbir testi kırmıyor (`Contracts.cs` `s.Source.ToString()`, `ScenarioQueries.ToDetails`) — Source: spec 0002, VERIFY F-3 — Severity: Low
   — Recommendation: `Real` kaynaklı bir senaryoyu doğrudan repo'ya yazıp karşılaştırmada `Real` etiketini doğrulayan Application/entegrasyon testi, gerçek veri spec'inden önce — Deferred by: Nilay Cezik, 2026-12-03, bugün tüm veri sentetik
+- **B-14** — Yanlış parola yolu ek veritabanı yazması yapıyor; yanıt süresi var olan kullanıcıyı var olmayandan milisaniye farkıyla ayırt ettirebilir — Source: spec 0005, review round 1 (src/Twin.Web/Api/LoginAttempts.cs) — Severity: Medium
+  — Recommendation: gerçek veri öncesi sabit süreli yanıt veya kayıt işini yanıttan sonraya taşı; B-2 ile birlikte ele al — Deferred by: Nilay Cezik, 2026-12-04, fark küçük ve gürültülü, sentetik veri aşamasında kapsam dışı
