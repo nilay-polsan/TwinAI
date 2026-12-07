@@ -1,6 +1,6 @@
 # Spec 0007 — Test eksikleri: kayan nokta yasağı ve Real etiketi
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
