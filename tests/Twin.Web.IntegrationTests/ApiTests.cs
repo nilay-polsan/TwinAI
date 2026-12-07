@@ -434,6 +434,8 @@ public class ApiTests(PostgresFixture postgres)
     [InlineData("/favicon.ico")]
     [InlineData("/assets/old-1a2b3c.css")]
     [InlineData("/.well-known/security.txt")]
+    [InlineData("/a/b.c")]
+    [InlineData("/login.")]
     [InlineData("/api/yok")]
     public async Task Web_Answers_404_For_A_Missing_File_Or_Api_Path_Instead_Of_The_App(string path)
     {
@@ -465,6 +467,7 @@ public class ApiTests(PostgresFixture postgres)
     [InlineData("/compare")]
     [InlineData("/unknown-page")]
     [InlineData("/a.b/c")]
+    [InlineData("/apix")]
     public async Task Web_Still_Serves_The_App_For_Page_Routes(string path)
     {
         var webRoot = await CreateWebRootAsync();
