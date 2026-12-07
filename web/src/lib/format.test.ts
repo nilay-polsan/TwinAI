@@ -62,6 +62,10 @@ describe('form text conversion', () => {
     expect(percentToRatio(percent)).toBe(ratio);
   });
 
+  it('trims around a plus-signed percent', () => {
+    expect(percentToRatio(' +5 ')).toBe('0.05');
+  });
+
   it('gives a plus-signed percent the same ratio as the unsigned one', () => {
     for (const percent of ['20', '12,5', '5', '0,01', '.5', '200']) {
       expect(percentToRatio('+' + percent)).toBe(percentToRatio(percent));
@@ -69,6 +73,7 @@ describe('form text conversion', () => {
   });
 
   it('passes text that is not a number through for the server to reject', () => {
+    expect(percentToRatio('+1e5')).toBe('+1e5');
     expect(percentToRatio('+')).toBe('+');
     expect(percentToRatio('+-5')).toBe('+-5');
     expect(percentToRatio('-+5')).toBe('-+5');
@@ -85,6 +90,7 @@ describe('form text conversion', () => {
     ['0.125', '12,5'],
     ['-0.5', '-50'],
     ['-0.05', '-5'],
+    ['+0.2', '20'], // the API never sends a plus; the conversion stays consistent with percentToRatio
     ['2', '200'],
     ['0', '0'],
     ['0.0001', '0,01'],
