@@ -28,3 +28,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: `Real` kaynaklı bir senaryoyu doğrudan repo'ya yazıp karşılaştırmada `Real` etiketini doğrulayan Application/entegrasyon testi, gerçek veri spec'inden önce — Deferred by: Nilay Cezik, 2026-12-03, bugün tüm veri sentetik
 - **B-14** — Yanlış parola yolu ek veritabanı yazması yapıyor; yanıt süresi var olan kullanıcıyı var olmayandan milisaniye farkıyla ayırt ettirebilir — Source: spec 0005, review round 1 (src/Twin.Web/Api/LoginAttempts.cs) — Severity: Medium
   — Recommendation: gerçek veri öncesi sabit süreli yanıt veya kayıt işini yanıttan sonraya taşı; B-2 ile birlikte ele al — Deferred by: Nilay Cezik, 2026-12-04, fark küçük ve gürültülü, sentetik veri aşamasında kapsam dışı
+- **B-15** — Sunucu (`InputParser`) `+` önekli sayıyı kabul ediyor (`AllowLeadingSign`); doğrudan API çağrısında `+20` oran 20 sayılır — Source: spec 0006, self-critique — Severity: Info
+  — Recommendation: gerçek veri / dış istemci öncesi sunucuda `+` önekini reddetmeyi veya açıkça belgelemeyi değerlendir — Deferred by: Nilay Cezik, 2026-12-07, tek istemci SPA ve o oran gönderir
