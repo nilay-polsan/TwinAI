@@ -1,5 +1,5 @@
-// Optional sign, then digits with an optional point; ".5" and "5." count, a lone "." or "-" does not.
-const DECIMAL_TEXT = /^(-?)(?=\.?\d)(\d*)(?:\.(\d*))?$/;
+// Optional sign (a plus means the same number), then digits with an optional point; ".5" and "5." count, a lone "." or "-" does not.
+const DECIMAL_TEXT = /^([-+]?)(?=\.?\d)(\d*)(?:\.(\d*))?$/;
 
 /** The user types "12,5" or "12.5"; the API wants invariant text with a dot. Anything else is left for the server to judge. */
 export function normalizeNumber(text: string): string {
@@ -12,7 +12,7 @@ export function percentToRatio(text: string): string {
   if (!match) {
     return normalizeNumber(text);
   }
-  const sign = match[1] ?? '';
+  const sign = match[1] === '-' ? '-' : '';
   const intPart = match[2] === '' || match[2] === undefined ? '0' : match[2];
   const digits = intPart + (match[3] ?? '');
   const point = intPart.length - 2;
@@ -29,7 +29,7 @@ export function ratioToPercent(ratio: string): string {
   if (!match) {
     return ratio;
   }
-  const sign = match[1] ?? '';
+  const sign = match[1] === '-' ? '-' : '';
   const frac = (match[3] ?? '').padEnd(2, '0');
   const whole = ((match[2] ?? '0') + frac.slice(0, 2)).replace(/^0+(?=\d)/, '');
   const decimals = frac.slice(2).replace(/0+$/, '');
