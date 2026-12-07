@@ -1,6 +1,6 @@
 # Spec 0007 — Test eksikleri: kayan nokta yasağı ve Real etiketi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
@@ -36,29 +36,31 @@ none — no user interface.
   ve hata ayrı bir iş olarak ele alınır.
 
 ## Acceptance criteria
-- [ ] AC-1 — Simulation, Domain ve Application kaynağında `float` veya `double` türü, `Single`/`Double` adı ya da `f`/`d`
+- [x] AC-1 — Simulation, Domain ve Application kaynağında `float` veya `double` türü, `Single`/`Double` adı ya da `f`/`d`
   sonekli sayı sabiti varsa mimari testi kırılır ve çıktı dosya:satır içerir.
-- [ ] AC-2 — `doubled`, `floating`, `Doublet` gibi sözcükler ve `//` yorum satırı içindeki `double` taramayı kırmızıya düşürmez.
-- [ ] AC-3 — Bugünkü kaynakta tarama temizdir (yeşil); tarama üç katmanın da dosyalarını gerçekten okur (boş küme yeşil sayılmaz).
-- [ ] AC-4 — Application: `Real` kaynaklı kayıtlı senaryo `ScenarioQueries` ile açıldığında `Source` `Real` döner.
-- [ ] AC-5 — Application: `Real` ve `Synthetic` senaryoyu birlikte karşılaştırınca her senaryo kendi etiketiyle döner.
-- [ ] AC-6 — Kalıcılık: `Real` senaryo veritabanına yazılıp yeniden okununca `Real` kalır; `Synthetic` de `Synthetic` kalır.
-- [ ] AC-7 — API: `Real` senaryoyu açan yanıt `"source": "Real"` döner.
-- [ ] AC-8 — API: karşılaştırma yanıtında `Real` senaryo `"Real"`, `Synthetic` olan `"Synthetic"` etiketiyle gelir.
-- [ ] AC-9 — Mevcut `Synthetic` testlerinin hiçbiri değiştirilmeden yeşil kalır (üretim davranışı aynı).
+- [x] AC-2 — `doubled`, `floating`, `Doublet` gibi sözcükler ve `//` yorum satırı içindeki `double` taramayı kırmızıya düşürmez.
+- [x] AC-3 — Bugünkü kaynakta tarama temizdir (yeşil); tarama üç katmanın da dosyalarını gerçekten okur (boş küme yeşil sayılmaz).
+- [x] AC-4 — Application: `Real` kaynaklı kayıtlı senaryo `ScenarioQueries` ile açıldığında `Source` `Real` döner.
+- [x] AC-5 — Application: `Real` ve `Synthetic` senaryoyu birlikte karşılaştırınca her senaryo kendi etiketiyle döner.
+- [x] AC-6 — Kalıcılık: `Real` senaryo veritabanına yazılıp yeniden okununca `Real` kalır; `Synthetic` de `Synthetic` kalır.
+- [x] AC-7 — API: `Real` senaryoyu açan yanıt `"source": "Real"` döner.
+- [x] AC-8 — API: karşılaştırma yanıtında `Real` senaryo `"Real"`, `Synthetic` olan `"Synthetic"` etiketiyle gelir.
+- [x] AC-9 — Mevcut `Synthetic` testlerinin hiçbiri değiştirilmeden yeşil kalır (üretim davranışı aynı).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 after approval |
+| Fix rounds | 1 (test samples only) |
+| Review findings: real / noise / deferred | 1 / 2 / 1 (B-16) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
+
+Evidence notes: the spec adds tests only (src/ unchanged), so VERIFY broke production code on purpose in a copy outside the repo: a double planted in each of the three layers, an empty file scan, the Real label pinned to Synthetic in ScenarioQueries, in the compare path, in repository write, in repository read and in the API contract; every break turned the matching test red. AC-2 is a pure-function test proven by its sample lines. The scan misses unsuffixed literals and Convert.ToDouble (B-16).
