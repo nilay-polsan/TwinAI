@@ -42,10 +42,10 @@ Erişilebilirlik: değişiklik yok.
   değerler aynı sonucu verir.
 - [ ] AC-4 — Geçersiz metin (`+`, `+-5`, `abc`, boş) olduğu gibi döner ve sunucu hatayı bildirir (davranış değişmez).
 - [ ] AC-5 — Oran → yüzde gösterimi sabitlenir: `0.2` → `20`, `0.125` → `12,5`, `-0.05` → `-5`, `0` → `0`.
-- [ ] AC-6 — Olmayan dosya yolu (`/assets/missing.js`, `/favicon.ico`) 404 döner ve yanıt gövdesi ana sayfa HTML'i değildir.
+- [ ] AC-6 — Olmayan dosya yolu (`/assets/missing.js`, `/favicon.ico`): oturum açıkken 404, anonim istekte 401 (varsayılan-reddet); ikisinde de yanıt gövdesi ana sayfa HTML'i değildir.
 - [ ] AC-7 — Sayfa yolları (`/`, `/login`, `/compare`, bilinmeyen noktasız yollar) 200 ve ana sayfa HTML'i döner.
 - [ ] AC-8 — Var olan statik dosya (`/assets/` altındaki gerçek bir dosya) 200 ve kendi içeriğiyle döner.
-- [ ] AC-9 — `/api/...` yolları değişmeden çalışır: bilinmeyen `/api/yok` 404 döner, ana sayfa HTML'i dönmez.
+- [ ] AC-9 — `/api/...` yolları değişmeden çalışır: bilinmeyen `/api/yok` oturum açıkken 404, anonim istekte 401 döner; ana sayfa HTML'i dönmez.
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
