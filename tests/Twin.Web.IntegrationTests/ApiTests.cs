@@ -447,13 +447,13 @@ public class ApiTests(PostgresFixture postgres)
             Assert.Equal(HttpStatusCode.OK, (await signedIn.LoginAsync()).StatusCode);
             using var anonymous = factory.CreateClient();
 
-            var known = await signedIn.GetAsync(path);
-            var unknown = await anonymous.GetAsync(path);
+            var signedInResponse = await signedIn.GetAsync(path);
+            var anonymousResponse = await anonymous.GetAsync(path);
 
-            Assert.Equal(HttpStatusCode.NotFound, known.StatusCode);
-            Assert.DoesNotContain("<!doctype html>", await known.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
-            Assert.DoesNotContain("<!doctype html>", await unknown.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(HttpStatusCode.NotFound, signedInResponse.StatusCode);
+            Assert.DoesNotContain("<!doctype html>", await signedInResponse.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
+            Assert.DoesNotContain("<!doctype html>", await anonymousResponse.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
