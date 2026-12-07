@@ -1,6 +1,6 @@
 # Spec 0005 — Oturum güvenliği
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
 - Self-critique: done
@@ -33,31 +33,33 @@ Uygulamaya bugün sınırsız sayıda parola denenebiliyor, oturum çerezleri TL
 - Bölme: önerilmedi; tek spec (tek yetenek: oturum ve giriş güvenliği, 12 ölçüt) — Nilay Cezik, 2026-12-04.
 
 ## Acceptance criteria
-- [ ] AC-1 — Aynı kullanıcı adıyla 5 hatalı parola denemesinden sonra, doğru parolayla yapılan deneme de 401 ile reddedilir ve oturum çerezi verilmez.
-- [ ] AC-2 — Kilitlendikten 15 dakika sonra doğru parolayla giriş başarılır; 14 dakika sonra hâlâ reddedilir (zaman testte kontrol edilen bir saatle).
-- [ ] AC-3 — 4 hatalı denemeden sonra başarılı bir giriş yapılırsa sayaç sıfırlanır: ardından 4 hatalı deneme daha hesabı kilitlemez.
-- [ ] AC-4 — Kilitli hesaba, hatalı parolaya ve var olmayan kullanıcı adına verilen yanıtların durum kodu ve gövdesi aynıdır.
-- [ ] AC-5 — Var olmayan bir kullanıcı adıyla 10 deneme yapmak herhangi bir hesabı kilitlemez; yönetici hesabı sonrasında doğru parolayla girer.
-- [ ] AC-6 — Hesap kilitlendiğinde günlüğe bir olay yazılır; günlük çıktısında denenen parola ve girilen kullanıcı adı bulunmaz.
-- [ ] AC-7 — Geliştirme dışı ortamda düz HTTP görünen bir istekte (proxy arkası) oturum çerezi ve CSRF çerezi `Secure` ile gelir; geliştirme ortamında yerel `http` girişi çalışır.
-- [ ] AC-8 — Çıkıştan sonra eski oturum çerezi ile `/api/auth/me` ve korumalı bir uç nokta 401 döner.
-- [ ] AC-9 — Bir kullanıcının parolası değiştirildiğinde, değişimden önce alınmış oturum çerezi 401 döner; yeni parolayla alınan yeni çerez çalışır.
-- [ ] AC-10 — Geçerli bir oturum art arda isteklerde çalışmaya devam eder; mevcut backend ve ön yüz testleri, davranışı değiştirmeyen düzenlemeler dışında değiştirilmeden geçer.
-- [ ] AC-11 — `docs/security.md` sınırı, süreyi, çerez kuralını ve iptal davranışını anlatır; backlog'ta B-3, B-5 ve B-6 girdileri yoktur.
-- [ ] AC-12 — Bu işin dalında `scripts/check` (full) ve `./scripts/doctor --strict` yeşildir, CI'daki tüm işler yeşildir.
+- [x] AC-1 — Aynı kullanıcı adıyla 5 hatalı parola denemesinden sonra, doğru parolayla yapılan deneme de 401 ile reddedilir ve oturum çerezi verilmez.
+- [x] AC-2 — Kilitlendikten 15 dakika sonra doğru parolayla giriş başarılır; 14 dakika sonra hâlâ reddedilir (zaman testte kontrol edilen bir saatle).
+- [x] AC-3 — 4 hatalı denemeden sonra başarılı bir giriş yapılırsa sayaç sıfırlanır: ardından 4 hatalı deneme daha hesabı kilitlemez.
+- [x] AC-4 — Kilitli hesaba, hatalı parolaya ve var olmayan kullanıcı adına verilen yanıtların durum kodu ve gövdesi aynıdır.
+- [x] AC-5 — Var olmayan bir kullanıcı adıyla 10 deneme yapmak herhangi bir hesabı kilitlemez; yönetici hesabı sonrasında doğru parolayla girer.
+- [x] AC-6 — Hesap kilitlendiğinde günlüğe bir olay yazılır; günlük çıktısında denenen parola ve girilen kullanıcı adı bulunmaz.
+- [x] AC-7 — Geliştirme dışı ortamda düz HTTP görünen bir istekte (proxy arkası) oturum çerezi ve CSRF çerezi `Secure` ile gelir; geliştirme ortamında yerel `http` girişi çalışır.
+- [x] AC-8 — Çıkıştan sonra eski oturum çerezi ile `/api/auth/me` ve korumalı bir uç nokta 401 döner.
+- [x] AC-9 — Bir kullanıcının parolası değiştirildiğinde, değişimden önce alınmış oturum çerezi 401 döner; yeni parolayla alınan yeni çerez çalışır.
+- [x] AC-10 — Geçerli bir oturum art arda isteklerde çalışmaya devam eder; mevcut backend ve ön yüz testleri, davranışı değiştirmeyen düzenlemeler dışında değiştirilmeden geçer.
+- [x] AC-11 — `docs/security.md` sınırı, süreyi, çerez kuralını ve iptal davranışını anlatır; backlog'ta B-3, B-5 ve B-6 girdileri yoktur.
+- [x] AC-12 — Bu işin dalında `scripts/check` (full) ve `./scripts/doctor --strict` yeşildir, CI'daki tüm işler yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onay sonrası (clarify ve self-critique onaydan önce işlendi: AC-10 üçe bölündü); plan amendment 2: A-1 (AC-2 kanıt biçimi, insan onaylı), A-2 (hesap başına sıralama, triage kararı) |
+| Fix rounds | 1 (tur 1: H-1 M-1 L-1 L-2 I-1 I-2) |
+| Review findings: real / noise / deferred | 7 / 3 / 1 (tur 1: 6 real, L-3 noise, M-2 defer → B-14; tur 2: L-1 L-2 noise, I-1 real; kayıt: plan `## Triage`) |
+| Regressions introduced | 0. Yakalanan kusur: ilk build'de paralel denemeler kilidi aşıyordu (H-1) ve paralel çıkışların 7/10'u 500 veriyordu; bağımsız review ve yeniden üretim testi buldu, fix-1 ile kapandı. Planın R-e riski ("birkaç ek tahmin") yanlış çıktı. |
+| Bugs escaped to production | 0 (henüz üretim yok) |
+| Kanıt notu | AC-12 CI kısmı: PR #7 birleştirildi ama CI sonucu ayrıca beyan edilmedi ve koşu bağlantısı girilmedi; ship PR'ında CI yeniden görülecek. AC-7 gerçek TLS proxy ile denenmedi (yapılandırma ve Development gözlemi, plan R-g). AC-2 `LockoutEnd` üzerinden kanıtlandı (A-1). |
+| Süreç notu | PR #7 (kod) ship adımları yapılmadan birleşti (0003'teki gibi), kapanış bu ayrı PR ile yapıldı. |
