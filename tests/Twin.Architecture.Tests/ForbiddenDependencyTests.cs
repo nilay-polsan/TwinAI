@@ -126,6 +126,11 @@ public class ForbiddenDependencyTests
     [InlineData("var r = .5f;")]
     [InlineData("var r = 1e3f;")]
     [InlineData("var r = 100_000d;")]
+    [InlineData("float[] values;")]
+    [InlineData("double? maybe = null;")]
+    [InlineData("var list = new List<double>();")]
+    [InlineData("var r = 1.0e5d;")]
+    [InlineData("var r = 1F;")]
     public void Architecture_Money_Layers_Floating_Point_Scan_Flags_Float_And_Double(string line)
     {
         Assert.Single(FloatingPointScan.Offences([line]));
