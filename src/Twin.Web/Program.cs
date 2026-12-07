@@ -94,7 +94,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapApi();
-app.MapFallbackToFile("{*path:regex(^(?!api(/|$)).*$)}", "index.html").AllowAnonymous();
+// Neither /api/... nor a path that names a file (a dot in its last segment) falls back to the app: a missing
+// /assets/old-hash.js must answer 404, not HTML (spec 0006, B-9).
+app.MapFallbackToFile("{*path:regex(^(?!api(/|$))(?!.*\\.(?!.*/)).*$)}", "index.html").AllowAnonymous();
 
 await app.Services.InitializeDatabaseAsync();
 app.Run();
