@@ -131,6 +131,22 @@ public class ForbiddenDependencyTests
     [InlineData("var list = new List<double>();")]
     [InlineData("var r = 1.0e5d;")]
     [InlineData("var r = 1F;")]
+    // spec 0008 (B-16): bare literals, conversions, double-only Math members, literals inside an interpolation hole
+    [InlineData("var r = 0.5;")]
+    [InlineData("var r = 2.0;")]
+    [InlineData("var r = .5;")]
+    [InlineData("var r = 1e5;")]
+    [InlineData("var r = 1E-3;")]
+    [InlineData("var r = 1_000.5;")]
+    [InlineData("var x = Convert.ToDouble(a);")]
+    [InlineData("var x = Convert.ToSingle(a);")]
+    [InlineData("var x = Math.Pow(a, 2);")]
+    [InlineData("var x = Math.Sqrt(a);")]
+    [InlineData("var x = Math.Log(a);")]
+    [InlineData("var x = Math.PI;")]
+    [InlineData("var s = $\"{x * 0.5}\";")]
+    [InlineData("var s = $\"{(double)x}\";")]
+    [InlineData("/* note */ var d = 0.5;")]
     public void Architecture_Money_Layers_Floating_Point_Scan_Flags_Float_And_Double(string line)
     {
         Assert.Single(FloatingPointScan.Offences([line]));
@@ -147,6 +163,25 @@ public class ForbiddenDependencyTests
     [InlineData("var id = x1f;")]
     [InlineData("decimal rate = 0.2m;")]
     [InlineData("var m = 12m;")]
+    // spec 0008 (B-16): decimal and integer literals, block comments, strings, decimal-safe Math and Convert members
+    [InlineData("var r = 0.5m;")]
+    [InlineData("var r = 12M;")]
+    [InlineData("var r = 12;")]
+    [InlineData("var n = 0x1F;")]
+    [InlineData("/* double 0.5 */")]
+    [InlineData("var s = \"double check\";")]
+    [InlineData("var s = \"0.5\";")]
+    [InlineData("var s = $\"total {x}\";")]
+    [InlineData("var x = Math.Round(a, 2);")]
+    [InlineData("var x = Math.Abs(a);")]
+    [InlineData("var x = Math.Min(a, b);")]
+    [InlineData("var x = Math.Max(a, b);")]
+    [InlineData("var x = Math.Floor(a);")]
+    [InlineData("var x = Math.Ceiling(a);")]
+    [InlineData("var x = Math.Truncate(a);")]
+    [InlineData("var x = Math.Sign(a);")]
+    [InlineData("var x = Convert.ToDecimal(a);")]
+    [InlineData("var x = Convert.ToInt32(a);")]
     public void Architecture_Money_Layers_Floating_Point_Scan_Ignores_Words_Comments_And_Linq(string line)
     {
         Assert.Empty(FloatingPointScan.Offences([line]));
@@ -156,6 +191,21 @@ public class ForbiddenDependencyTests
     public void Architecture_Money_Layers_Floating_Point_Scan_Reports_The_Line_Number()
     {
         Assert.Equal(["3: double x;"], FloatingPointScan.Offences(["a", "b", "double x;"]));
+    }
+
+    // A block comment or a verbatim string that spans lines hides its content; the line number still counts every line.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_Multi_Line_Comments_And_Strings_As_Text()
+    {
+        string[] lines = ["/*", "double x = 0.5;", "*/", "var t = @\"", "float y", "\";", "float z;"];
+
+        Assert.Equal(["7: float z;"], FloatingPointScan.Offences(lines));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_One_Entry_Per_Offending_Line()
+    {
+        Assert.Equal(["1: var x = (decimal)Math.Sqrt((double)a * 0.5);"], FloatingPointScan.Offences(["var x = (decimal)Math.Sqrt((double)a * 0.5);"]));
     }
 
     [Theory]
