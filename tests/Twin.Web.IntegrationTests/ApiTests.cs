@@ -207,6 +207,40 @@ public class ApiTests(PostgresFixture postgres)
         Assert.False(doc.RootElement.TryGetProperty("points", out var points), points.ToString());
     }
 
+    // Spec 0008 (B-15): a plus-signed number is refused on a direct call, for simulate and for save; save stores nothing.
+    [Theory]
+    [InlineData("initialFundTry", "+100000000")]
+    [InlineData("memberCount", "+50000")]
+    [InlineData("monthlyDuesTry", "+200")]
+    [InlineData("duesIncreaseRate", "+0.20")]
+    public async Task Api_Rejects_A_Plus_Signed_Number_On_Simulate_And_Save_And_Stores_Nothing(string property, string value)
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+        var input = new Dictionary<string, string>
+        {
+            ["initialFundTry"] = "100000000",
+            ["memberCount"] = "50000",
+            ["monthlyDuesTry"] = "200",
+            ["duesIncreaseRate"] = "0.20",
+        };
+        input[property] = value;
+        var field = property switch { "initialFundTry" => "initialFund", "monthlyDuesTry" => "monthlyDues", _ => property };
+
+        var simulate = await client.PostAsync("/api/simulate", input);
+        var save = await client.PostAsync("/api/scenarios", new { name = "Artı", input });
+
+        foreach (var response in new[] { simulate, save })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            using var doc = await ApiClient.Json(response);
+            Assert.Equal("notANumber", doc.RootElement.GetProperty("codes").GetProperty(field)[0].GetString());
+        }
+
+        using var list = await ApiClient.Json(await client.GetAsync("/api/scenarios"));
+        Assert.Equal(0, list.RootElement.GetArrayLength());
+    }
+
     // --- AC-10, AC-11, AC-15: save, list, open, restart ----------------------------------------------------------
 
     [Fact]
