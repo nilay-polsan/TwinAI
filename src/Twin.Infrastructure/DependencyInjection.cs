@@ -21,6 +21,8 @@ public static class DependencyInjection
 
         services.AddDbContext<TwinDbContext>(o => o.UseNpgsql(connectionString));
         services.AddScoped<IScenarioRepository, ScenarioRepository>();
+        // Spec 0009: no real provider is chosen yet (ADR 0003), so the offline fake answers.
+        services.AddSingleton<IAssistantClient, Assistant.FakeAssistantClient>();
         services
             .AddIdentityCore<IdentityUser>(o =>
             {

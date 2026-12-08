@@ -9,6 +9,10 @@ internal static class ErrorMessages
 {
     public static string For(string field, string code) => (code, field) switch
     {
+        (InputErrorCodes.Required, "question") => "Soru boş bırakılamaz.",
+        (InputErrorCodes.QuestionTooLong, _) => "Soru en çok 500 karakter olabilir.",
+        (InputErrorCodes.AssistantRealData, _) => "Asistan gerçek veri için henüz kullanılamaz.",
+        (InputErrorCodes.AssistantUnavailable, _) => "Asistan şu an yanıt veremiyor; daha sonra tekrar deneyin.",
         (InputErrorCodes.Required, _) => "Bu alan boş bırakılamaz.",
         (InputErrorCodes.NotANumber, _) => "Geçerli bir sayı girin.",
         (InputErrorCodes.TooManyDigits, _) => "Değer çok fazla basamak içeriyor; daha kısa girin.",

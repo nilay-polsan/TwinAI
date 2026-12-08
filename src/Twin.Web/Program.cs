@@ -13,6 +13,8 @@ builder.Services.AddSingleton<SimulateUseCase>();
 builder.Services.AddScoped<SaveScenarioUseCase>();
 builder.Services.AddScoped<ScenarioQueries>();
 builder.Services.AddScoped<CompareScenariosUseCase>();
+builder.Services.AddSingleton(new AssistantOptions(TimeSpan.FromSeconds(builder.Configuration.GetValue("Assistant:TimeoutSeconds", 10))));
+builder.Services.AddScoped<AskAssistantUseCase>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
