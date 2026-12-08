@@ -114,6 +114,66 @@ public class ForbiddenDependencyTests
         Assert.True(result.IsSuccessful, Describe(result));
     }
 
+    // BR-1 / spec 0007: money is decimal in the layers that compute and carry it; a float or double slipping in must turn a test red.
+    [Theory]
+    [InlineData("double x = 1;")]
+    [InlineData("float y;")]
+    [InlineData("var s = Single.MaxValue;")]
+    [InlineData("var d = Double.Parse(text);")]
+    [InlineData("var total = (decimal)(double)amount;")]
+    [InlineData("var r = 0.1f;")]
+    [InlineData("var r = 1.5d;")]
+    [InlineData("var r = .5f;")]
+    [InlineData("var r = 1e3f;")]
+    [InlineData("var r = 100_000d;")]
+    [InlineData("float[] values;")]
+    [InlineData("double? maybe = null;")]
+    [InlineData("var list = new List<double>();")]
+    [InlineData("var r = 1.0e5d;")]
+    [InlineData("var r = 1F;")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Flags_Float_And_Double(string line)
+    {
+        Assert.Single(FloatingPointScan.Offences([line]));
+    }
+
+    [Theory]
+    [InlineData("var doubled = 1;")]
+    [InlineData("int floating = 2;")]
+    [InlineData("class Doublet { }")]
+    [InlineData("// double is not allowed here")]
+    [InlineData("var x = 1; // double trick")]
+    [InlineData("var one = items.Single();")]
+    [InlineData("var n = 0xFD;")]
+    [InlineData("var id = x1f;")]
+    [InlineData("decimal rate = 0.2m;")]
+    [InlineData("var m = 12m;")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Ignores_Words_Comments_And_Linq(string line)
+    {
+        Assert.Empty(FloatingPointScan.Offences([line]));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_The_Line_Number()
+    {
+        Assert.Equal(["3: double x;"], FloatingPointScan.Offences(["a", "b", "double x;"]));
+    }
+
+    [Theory]
+    [InlineData("Twin.Simulation")]
+    [InlineData("Twin.Domain")]
+    [InlineData("Twin.Application")]
+    public void Architecture_Money_Layers_Source_Has_No_Float_Or_Double(string project)
+    {
+        var files = RepoLayout.SourceFiles(project).ToList();
+        Assert.NotEmpty(files); // an empty scan must not count as green
+
+        var offences = files
+            .SelectMany(file => FloatingPointScan.Offences(File.ReadLines(file)).Select(o => $"{Path.GetFileName(file)}:{o}"))
+            .ToList();
+
+        Assert.True(offences.Count == 0, $"float/double in {project}: " + string.Join(" | ", offences));
+    }
+
     private static string Describe(TestResult result) =>
         "Forbidden dependency in: " + string.Join(", ", result.FailingTypeNames ?? []);
 }
