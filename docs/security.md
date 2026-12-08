@@ -31,7 +31,7 @@
 ## AI asistan
 - LLM'e yalnızca simülasyon çıktıları ve senaryo parametreleri gider; kişisel veri hiçbir zaman.
 - Kullanıcı metni asla talimat olarak yorumlanmaz (prompt injection varsayımı); asistanın araç erişimi **salt okunurdur** (motoru çalıştırır, sonucu okur).
-- Sağlayıcı seçilene kadar sahte (fake) istemci kullanılır; sağlayıcı seçimi ADR ile yapılır.
+- Asistan bir port arkasındadır; testlerde sahte (fake) istemci kullanılır. LLM'e yalnızca `Synthetic` etiketli veri gider, `Real` etiketli veri hiçbir sağlayıcıya gitmez ([ADR 0003](decisions/0003-llm-provider-and-data-sent.md)). Sağlayıcı ürünü henüz seçilmedi; gerçek veriyi göndermek ayrı ADR ve POLSAN onayı ister.
 
 ## Dependencies
 - Yeni NuGet/npm paketi spec veya plan'da gerekçelendirilerek eklenir; insan plan onayında karar verir.
