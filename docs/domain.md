@@ -40,5 +40,5 @@ Bir spec bunlara dokunuyorsa Constraints'te `Sensitive area: <ad>` yazar.
 2. **Sentetik/gerçek veri ayrımı** — örnek veri gerçek gibi sunulamaz.
 3. **AI asistan yanıtları** — veri olmadan kesin sonuç uydurmamalı; her yanıt motor çıktısına referans verir.
 4. **Üye kişisel verisi (KVKK)** — sentetik aşamada yalnızca toplu veri; bireysel kayıt yok.
-5. **Dış servislere veri gönderimi** — AI sağlayıcısına hangi verinin gidebileceği (karar ertelendi, ADR gerekir).
+5. **Dış servislere veri gönderimi** — AI sağlayıcısına yalnızca `Synthetic` veri gidebilir, `Real` veri gidemez ([ADR 0003](decisions/0003-llm-provider-and-data-sent.md)); gerçek veri göndermek ayrı ADR ister.
 6. **Gerçek veri entegrasyonu** — kimlik doğrulama, yetki ve denetim izi (karar ertelendi, ADR gerekir).
