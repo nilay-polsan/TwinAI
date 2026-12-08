@@ -12,6 +12,9 @@ public sealed class AskAssistantUseCase(IScenarioRepository repository, IAssista
 {
     public const int MaxQuestionLength = 500;
 
+    /// <summary>A longer provider text is not shown: the user gets the fixed "no data" answer.</summary>
+    public const int MaxReplyLength = 4000;
+
     /// <summary>The fixed answer when the provider's text cannot be backed by the scenario's own figures.</summary>
     public const string NoDataText = "Bu soruyu yanıtlayacak veri yok.";
 
@@ -54,7 +57,8 @@ public sealed class AskAssistantUseCase(IScenarioRepository repository, IAssista
         timeout.CancelAfter(options.Timeout);
         try
         {
-            reply = await client.AskAsync(new AssistantPrompt(question, facts), timeout.Token);
+            // The token asks a provider to stop; WaitAsync enforces it for one that ignores the token and would otherwise hang the request.
+            reply = await client.AskAsync(new AssistantPrompt(question, facts), timeout.Token).WaitAsync(options.Timeout, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -68,6 +72,7 @@ public sealed class AskAssistantUseCase(IScenarioRepository repository, IAssista
 
         var citations = reply?.Citations ?? [];
         var holdsUp = !string.IsNullOrWhiteSpace(reply?.Text)
+                      && reply!.Text.Length <= MaxReplyLength
                       && citations.Count > 0
                       && citations.All(c => MatchesStoredResult(facts, c))
                       && AssistantNumbers.AllNumbersAreAllowed(reply!.Text, AllowedValues(facts));

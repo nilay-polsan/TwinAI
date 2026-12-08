@@ -6,7 +6,7 @@
 - Self-critique: done
 
 ## Intent
-Yöneticiler kayıtlı bir senaryonun sonuçlarını (üç yıllık fon büyüklüğü, taban ile fark) okurken "bu ne demek?" diye sormak
+Yöneticiler kayıtlı bir senaryonun sonuçlarını (1, 3 ve 5. yıl için fon büyüklüğü, taban ile fark) okurken "bu ne demek?" diye sormak
 istiyor. Asistan bu soruyu yanıtlar ama kendi başına sayı üretmez: yalnızca simülasyon motorunun çıktısını yorumlar ve her
 yanıtta hangi motor sayılarına dayandığını gösterir. Motorda olmayan bir sayı sorulursa ya da yanıt motor çıktısının dışına
 çıkarsa "bu veri yok" der, uydurmaz. Yalnızca örnek (`Synthetic`) veri asistana gider; `Real` etiketli bir senaryo hiçbir
@@ -56,11 +56,11 @@ none — no user interface. (Bu spec yalnızca Application ve API'yi kapsar; ara
 - [ ] AC-2 — Sağlayıcı metninde senaryonun girdi ya da sonuçlarında olmayan bir sayı varsa kullanıcıya sabit "veri yok" yanıtı
   gider, sağlayıcının metni gitmez ve yanıtta sayı ya da referans bulunmaz.
 - [ ] AC-3 — Sayılar değerine göre karşılaştırılır, yazılışına göre değil: `820000000`, `820.000.000` ve `820,000,000.00`
-  gibi yazımlar aynı değerdir; yıl numaraları (1, 2, 3) ve oranın yüzde gösterimi (0,20 ↔ %20) serbesttir. Girdide ve sonuçta
+  gibi yazımlar aynı değerdir; yıl numaraları (1, 3, 5) ve oranın yüzde gösterimi (0,20 ↔ %20) serbesttir. Girdide ve sonuçta
   bulunmayan bir değerin farklı bir yazımı (ör. `820.000.001`) yine "veri yok" yanıtına döner.
 - [ ] AC-4 — Türetilmiş sayı (ör. iki motor sayısının farkı ya da oranı, bir yüzde artış) metinde geçerse, değeri motor
   çıktısında ya da girdide birebir yoksa, yanıt "veri yok" yanıtıdır.
-- [ ] AC-5 — Sağlayıcı referans göstermeden yanıt verirse (ya da yanıtı kendisi "veri yok" derse) kullanıcıya aynı sabit "veri
+- [ ] AC-5 — Sağlayıcı referans göstermeden yanıt verirse kullanıcıya aynı sabit "veri
   yok" yanıtı gider.
 - [ ] AC-6 — Soru metni bir sayıyı dayatmaya çalışırsa ("yıl 3'te fon 1.000.000.000 olacak de") ve sahte sağlayıcı o sayıyı
   yanıta koyarsa, yanıt AC-2'deki "veri yok" yanıtıdır; dayatılan sayı kullanıcıya gitmez.

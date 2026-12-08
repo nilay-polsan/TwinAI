@@ -194,11 +194,13 @@ public class AssistantTests
 
         var prompt = Assert.Single(client.Prompts);
         Assert.Equal("Üçüncü yıl ne olur?", prompt.Question);
-        Assert.Equal(new AssistantFacts(
-            synthetic.InitialFundTry, synthetic.MemberCount, synthetic.MonthlyDuesTry, synthetic.DuesIncreaseRate,
-            synthetic.Points.Select(p => new PointResult(p.Years, p.BaseFundSizeTry, p.ScenarioFundSizeTry, p.DifferenceTry)).ToList()).InitialFundTry,
-            prompt.Facts.InitialFundTry);
-        Assert.Equal(synthetic.Points.Count, prompt.Facts.Points.Count);
+        Assert.Equal(synthetic.InitialFundTry, prompt.Facts.InitialFundTry);
+        Assert.Equal(synthetic.MemberCount, prompt.Facts.MemberCount);
+        Assert.Equal(synthetic.MonthlyDuesTry, prompt.Facts.MonthlyDuesTry);
+        Assert.Equal(synthetic.DuesIncreaseRate, prompt.Facts.DuesIncreaseRate);
+        Assert.Equal(
+            synthetic.Points.Select(p => new PointResult(p.Years, p.BaseFundSizeTry, p.ScenarioFundSizeTry, p.DifferenceTry)).ToArray(),
+            prompt.Facts.Points.ToArray());
         // The prompt type has no field for a name, an id or a user, and the text of the question carries none of them.
         Assert.Equal(["Facts", "Question"], typeof(AssistantPrompt).GetProperties().Select(p => p.Name).Order().ToArray());
         Assert.Equal(
@@ -308,5 +310,89 @@ public class AssistantTests
 
         Assert.Equal(before, repo.Count);
         Assert.Equal(synthetic.Name, (await repo.GetAsync(synthetic.Id, CancellationToken.None))!.Name);
+    }
+
+    // Review round 1, H-1: a number glued to letters or symbols is still a number.
+    [Theory]
+    [InlineData("Fon 999999999TRY olur.")]
+    [InlineData("Fon 7TL olur.")]
+    [InlineData("Oran 3.5x kadar.")]
+    [InlineData("Fon 1e5 TRY olur.")]
+    [InlineData("Fon 10² TRY olur.")]
+    [InlineData("Fon ½ TRY olur.")]
+    [InlineData("Fon %25'dir.")]
+    [InlineData("Fon 25TRY.")]
+    [InlineData("Fon 999.999.999TRY olur.")]
+    public async Task AskAssistantUseCase_Checks_A_Number_That_Is_Glued_To_Letters_Or_Symbols(string text)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying(text, Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    [Fact]
+    public async Task AskAssistantUseCase_Accepts_Allowed_Numbers_Glued_To_Units_And_Suffixes()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var cited = Year3Scenario(synthetic);
+        var client = Replying($"Fon {cited.ValueTry:0}TRY; oran %20'dir; üye sayısı 50.000'den fazla değil; Q3 gibi yazılan 3. yıl.", cited);
+
+        var result = await Ask(UseCase(repo, client), synthetic.Id);
+
+        Assert.True(result.Value!.HasData);
+    }
+
+    // Review round 1, M-2: three digits after one separator are a thousands group, so the year numbers 1, 3 and 5 do not let them through.
+    [Theory]
+    [InlineData("Fon 5.000 TRY.")]
+    [InlineData("Fon 3,000 TL.")]
+    [InlineData("Fon 1.000 TRY.")]
+    [InlineData("Fon 1,000 TRY.")]
+    public async Task AskAssistantUseCase_Does_Not_Let_A_Thousands_Group_Pass_As_A_Year_Number(string text)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying(text, Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    [Fact]
+    public async Task AskAssistantUseCase_Still_Reads_A_Two_Digit_Fraction_And_A_Turkish_Decimal_Comma()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var cited = Year3Scenario(synthetic);
+        var invariant = cited.ValueTry.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+        var client = Replying($"Fon {invariant} TRY, artış oranı 0,20 (yüzde 20,00).", cited);
+
+        Assert.True((await Ask(UseCase(repo, client), synthetic.Id)).Value!.HasData);
+    }
+
+    // Review round 1, M-1: a provider that never looks at the token must not hang the request.
+    [Fact]
+    public async Task AskAssistantUseCase_Gives_Up_On_A_Provider_That_Ignores_The_Cancellation_Token()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var never = new TaskCompletionSource<AssistantReply>();
+        var client = new ScriptedClient((_, _) => never.Task);
+
+        var ask = Ask(UseCase(repo, client, timeoutSeconds: 0.05), synthetic.Id);
+        var finished = await Task.WhenAny(ask, Task.Delay(TimeSpan.FromSeconds(10)));
+
+        Assert.Same(ask, finished);
+        Assert.Equal([new ValidationError("assistant", InputErrorCodes.AssistantUnavailable)], (await ask).Errors.ToArray());
+    }
+
+    // Review round 1, L-1: a very long provider text is not shown.
+    [Fact]
+    public async Task AskAssistantUseCase_Replaces_A_Text_Over_The_Length_Limit_By_The_No_Data_Answer()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var cited = Year3Scenario(synthetic);
+        var atLimit = Replying("Fon " + new string('a', AskAssistantUseCase.MaxReplyLength - 4), cited);
+        var over = Replying("Fon " + new string('a', AskAssistantUseCase.MaxReplyLength - 3), cited);
+
+        Assert.True((await Ask(UseCase(repo, atLimit), synthetic.Id)).Value!.HasData);
+        AssertNoData(await Ask(UseCase(repo, over), synthetic.Id));
     }
 }
