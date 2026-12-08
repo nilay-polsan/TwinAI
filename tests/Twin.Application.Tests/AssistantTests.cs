@@ -368,6 +368,72 @@ public class AssistantTests
         Assert.True((await Ask(UseCase(repo, client), synthetic.Id)).Value!.HasData);
     }
 
+    // Review round 2, finding 1: a number split by a space or an apostrophe is one number, not several.
+    [Theory]
+    [InlineData("Fon 3 200 TL.")]
+    [InlineData("Fon 5 200 TL.")]
+    [InlineData("Fon 1 200 TL.")]
+    [InlineData("Fon 20 200 TL.")]
+    [InlineData("Fon 1'200 TL.")]
+    public async Task AskAssistantUseCase_Reads_A_Number_Split_By_A_Space_Or_Apostrophe_As_One_Number(string text)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying(text, Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    [Theory]
+    [InlineData(0xA0)]
+    [InlineData(0x202F)]
+    [InlineData(0x2019)]
+    public async Task AskAssistantUseCase_Reads_A_Number_Split_By_A_No_Break_Space_Or_A_Typographic_Apostrophe_As_One_Number(int separator)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying("Fon 5" + (char)separator + "200 TL.", Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    [Fact]
+    public async Task AskAssistantUseCase_Accepts_A_Held_Value_Written_With_Spaces_Between_The_Groups()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var cited = Year3Scenario(synthetic);
+        var spaced = cited.ValueTry.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
+        var client = Replying($"Fon {spaced} TRY.", cited);
+
+        Assert.True((await Ask(UseCase(repo, client), synthetic.Id)).Value!.HasData);
+    }
+
+    // Review round 2, finding 2: digits joined by an operator are a computed value, and a leading dot is not a whole number.
+    [Theory]
+    [InlineData("Oran 3/5 kadar.")]
+    [InlineData("Oran 1/3 kadar.")]
+    [InlineData("Toplam 3+5 TL.")]
+    [InlineData("Fark 5-3 TL.")]
+    [InlineData("Oran 1 / 3 kadar.")]
+    [InlineData("Çarpım 5x3 TL.")]
+    [InlineData("Oran 3:5 gibi.")]
+    [InlineData("Yarım .5 yıl.")]
+    public async Task AskAssistantUseCase_Refuses_Digits_Joined_By_An_Operator_And_A_Leading_Dot(string text)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying(text, Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    [Fact]
+    public async Task AskAssistantUseCase_Still_Accepts_Held_Numbers_Separated_By_Words_Or_Punctuation()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var cited = Year3Scenario(synthetic);
+        var client = Replying($"1. yıl ve 5. yıl; fon {cited.ValueTry:0} TRY - 3. yıl, oran 0,20.", cited);
+
+        Assert.True((await Ask(UseCase(repo, client), synthetic.Id)).Value!.HasData);
+    }
+
     // Review round 1, M-1: a provider that never looks at the token must not hang the request.
     [Fact]
     public async Task AskAssistantUseCase_Gives_Up_On_A_Provider_That_Ignores_The_Cancellation_Token()
