@@ -32,6 +32,9 @@
 - LLM'e yalnızca simülasyon çıktıları ve senaryo parametreleri gider; kişisel veri hiçbir zaman.
 - Kullanıcı metni asla talimat olarak yorumlanmaz (prompt injection varsayımı); asistanın araç erişimi **salt okunurdur** (motoru çalıştırır, sonucu okur).
 - Asistan bir port arkasındadır; testlerde sahte (fake) istemci kullanılır. LLM'e yalnızca `Synthetic` etiketli veri gider, `Real` etiketli veri hiçbir sağlayıcıya gitmez ([ADR 0003](decisions/0003-llm-provider-and-data-sent.md)). Sağlayıcı ürünü henüz seçilmedi; gerçek veriyi göndermek ayrı ADR ve POLSAN onayı ister.
+- **Asistan ucu (spec 0009):** `POST /api/scenarios/{id}/assistant` (girişli, CSRF zorunlu) kayıtlı bir senaryo hakkında tek bir soruyu yanıtlar. Soru tek turdur, en çok 500 karakter, saklanmaz; soru ve yanıt metni veritabanına ve günlüğe yazılmaz. Sağlayıcıya yalnızca soru, senaryonun girdi değerleri ve kayıtlı motor sonuçları gider (ad, kimlik, kullanıcı gitmez). `Real` senaryo 409 ile reddedilir, sağlayıcı çağrılmaz.
+- **Sayı denetimi:** yanıt metnindeki her sayı, senaryonun girdi değerlerinden ya da kayıtlı sonuçlarından birine **değer olarak** eşit olmalıdır (yazım farkı önemsiz); türetilmiş sayı (fark, oran, artış yüzdesi) geçersizdir. Alıntılar kayıtlı sonuçlarla aynı olmalıdır. Denetimden geçmeyen ya da alıntısız yanıt yerine sabit "veri yok" yanıtı gider. Sağlayıcı hatası ve zaman aşımı (`Assistant:TimeoutSeconds`, varsayılan 10) iç ayrıntısız 503 olur.
+- **Sağlayıcı adı:** her yanıt `provider` alanında sağlayıcının adını taşır. Şu an tek sağlayıcı çevrimdışı `fake`tir; gerçek bir analiz değildir, arayüz bunu etiketlemelidir.
 
 ## Dependencies
 - Yeni NuGet/npm paketi spec veya plan'da gerekçelendirilerek eklenir; insan plan onayında karar verir.
