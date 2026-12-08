@@ -42,4 +42,7 @@ public static class InputErrorCodes
     public const string ComparisonDuplicate = "comparisonDuplicate";
     public const string ComparisonInvalidId = "comparisonInvalidId";
     public const string ReferenceNotSelected = "referenceNotSelected";
+    public const string QuestionTooLong = "questionTooLong";
+    public const string AssistantRealData = "assistantRealData";
+    public const string AssistantUnavailable = "assistantUnavailable";
 }
