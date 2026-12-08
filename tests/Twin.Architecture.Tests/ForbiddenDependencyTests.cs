@@ -147,6 +147,8 @@ public class ForbiddenDependencyTests
     [InlineData("var s = $\"{x * 0.5}\";")]
     [InlineData("var s = $\"{(double)x}\";")]
     [InlineData("/* note */ var d = 0.5;")]
+    [InlineData("var x = global::System.Math.Pow(a, 2);")]
+    [InlineData("var x = global::System.Convert.ToDouble(a);")]
     public void Architecture_Money_Layers_Floating_Point_Scan_Flags_Float_And_Double(string line)
     {
         Assert.Single(FloatingPointScan.Offences([line]));
@@ -182,6 +184,7 @@ public class ForbiddenDependencyTests
     [InlineData("var x = Math.Sign(a);")]
     [InlineData("var x = Convert.ToDecimal(a);")]
     [InlineData("var x = Convert.ToInt32(a);")]
+    [InlineData("var x = items?.Single();")]
     public void Architecture_Money_Layers_Floating_Point_Scan_Ignores_Words_Comments_And_Linq(string line)
     {
         Assert.Empty(FloatingPointScan.Offences([line]));
@@ -200,6 +203,18 @@ public class ForbiddenDependencyTests
         string[] lines = ["/*", "double x = 0.5;", "*/", "var t = @\"", "float y", "\";", "float z;"];
 
         Assert.Equal(["7: float z;"], FloatingPointScan.Offences(lines));
+    }
+
+    // Fix-1 F-4: U+2028, U+2029 and U+0085 end a line for Roslyn but not for the file; the reported number is the file's line.
+    [Theory]
+    [InlineData("\u2028")]
+    [InlineData("\u2029")]
+    [InlineData("\u0085")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Counts_Lines_On_The_Newline_Character_Only(string separator)
+    {
+        string[] lines = ["// a" + separator + "b", "double x;"];
+
+        Assert.Equal(["2: double x;"], FloatingPointScan.Offences(lines));
     }
 
     [Fact]

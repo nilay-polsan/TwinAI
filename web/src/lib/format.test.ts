@@ -108,4 +108,27 @@ describe('form text conversion', () => {
     expect(normalizeNumber(' 1234,5 ')).toBe('1234.5');
     expect(toFieldText('1234.5')).toBe('1234,5');
   });
+
+  // Spec 0008 (A-2): the server refuses a plus-signed number, so the page drops a typed leading plus before it sends.
+  it('drops a typed leading plus from every number field', () => {
+    const cases: [string, string][] = [
+      ['+50000', '50000'],
+      ['+200', '200'],
+      ['+1000', '1000'],
+      [' +12,5 ', '12.5'],
+      ['+.5', '.5'],
+      ['+0', '0'],
+    ];
+    for (const [typed, sent] of cases) {
+      expect(normalizeNumber(typed)).toBe(sent);
+    }
+    expect(percentToRatio('+20')).toBe('0.20');
+  });
+
+  it('leaves a lone, doubled or exponent plus for the server to refuse', () => {
+    for (const text of ['+', '+-5', '-+5', '+ 5', '++5']) {
+      expect(normalizeNumber(text)).toBe(text);
+    }
+    expect(normalizeNumber('-5')).toBe('-5');
+  });
 });

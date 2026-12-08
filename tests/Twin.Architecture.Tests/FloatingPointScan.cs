@@ -27,14 +27,15 @@ internal static class FloatingPointScan
     public static IReadOnlyList<string> Offences(IEnumerable<string> lines)
     {
         var all = lines.ToList();
-        var root = CSharpSyntaxTree.ParseText(string.Join('\n', all)).GetRoot();
+        var text = string.Join('\n', all);
+        var root = CSharpSyntaxTree.ParseText(text).GetRoot();
 
         var offending = new SortedSet<int>();
         foreach (var node in root.DescendantNodes())
         {
             if (Offender(node) is { } at)
             {
-                offending.Add(at.GetLineSpan().StartLinePosition.Line);
+                offending.Add(LineOf(text, at.SourceSpan.Start));
             }
         }
 
@@ -44,11 +45,27 @@ internal static class FloatingPointScan
         {
             if (IsFloatingToken(token))
             {
-                offending.Add(token.GetLocation().GetLineSpan().StartLinePosition.Line);
+                offending.Add(LineOf(text, token.SpanStart));
             }
         }
 
         return offending.Select(index => $"{index + 1}: {all[index].Trim()}").ToList();
+    }
+
+    // The line is counted on the newline character alone: Roslyn also ends a line at U+0085, U+2028 and U+2029, which would shift
+    // the number (and run past the end of the list) for a source file that holds one inside a comment or a string.
+    private static int LineOf(string text, int position)
+    {
+        var line = 0;
+        for (var i = 0; i < position; i++)
+        {
+            if (text[i] == '\n')
+            {
+                line++;
+            }
+        }
+
+        return line;
     }
 
     /// <summary>Where the offence is, or null when the node is fine.</summary>
@@ -81,7 +98,8 @@ internal static class FloatingPointScan
 
         return name.Parent switch
         {
-            // items.Single(): a member of something else. System.Single: the type, qualified.
+            // items.Single() and items?.Single(): a member of something else. System.Single: the type, qualified.
+            MemberBindingExpressionSyntax b when b.Name == name => false,
             MemberAccessExpressionSyntax m when m.Name == name => IsSystem(m.Expression),
             QualifiedNameSyntax q when q.Right == name => IsSystem(q.Left),
             // Single(x): a call to something with that name, not the type.
@@ -98,8 +116,8 @@ internal static class FloatingPointScan
         var member = access.Name.Identifier.ValueText;
         return owner switch
         {
-            "Convert" or "System.Convert" => member is "ToDouble" or "ToSingle",
-            "Math" or "System.Math" => DoubleOnlyMathMembers.Contains(member),
+            "Convert" or "System.Convert" or "global::System.Convert" => member is "ToDouble" or "ToSingle",
+            "Math" or "System.Math" or "global::System.Math" => DoubleOnlyMathMembers.Contains(member),
             _ => false,
         };
     }

@@ -19,7 +19,8 @@ Web taraması, yeni giriş biçimleri.
   aidat artış oranı), benzetim ve senaryo kaydetme isteklerinde, mevcut "sayı değil" hatasıyla reddedilir. Yeni hata kodu
   eklenmez.
 - R-2 — `-` ile başlayan sayı bugünkü gibi ayrıştırılır ve aralık hatasıyla reddedilir. İşaretsiz değerler ve arayüzün
-  gönderdiği biçim (`0.20`) bugünkü gibi kabul edilir. Arayüz davranışı değişmez.
+  gönderdiği biçim (`0.20`) bugünkü gibi kabul edilir. Arayüz tek bir şeyi değiştirir (A-2): dört sayı alanında yazılan baştaki
+  `+` gönderilmeden önce atılır, böylece `+50000` yazan kullanıcı hata görmez; oran alanı zaten atıyordu.
 - R-3 — Para katmanlarının (Simulation, Domain, Application) kaynak kodu taraması şunları kayan nokta sayar: `float`/`double`
   türü, `Single`/`Double` adı, `f`/`d` sonekli sayı sabiti (bugünkü kapsam), soneksiz kesirli ya da üstel sayı sabiti
   (`0.5`, `2.0`, `.5`, `1e5`), `Convert.ToDouble`/`Convert.ToSingle` ve yalnızca `double` ile çalışan `Math` üyeleri
@@ -41,7 +42,8 @@ none — no user interface.
   `decimal`'de meşru olanlar serbesttir.
 - Kapsam dışı: türü anlam çözümlemesiyle (semantic model) bulmak, yani `var x = SomeMethodReturningDouble();` gibi tür adı ya da
   sabit içermeyen ama `double` üreten ifadeler; Infrastructure ve Web taraması; `+` dışındaki giriş biçimleri (üstel yazım
-  `1e5` bugün de reddedilir ve öyle kalır, binlik ayraç, boşluk kuralları); arayüz.
+  `1e5` bugün de reddedilir ve öyle kalır, binlik ayraç, boşluk kuralları); arayüzün diğer her davranışı (yalnızca baştaki
+  `+`'nın atılması A-2 ile kapsamdadır).
 - Üretim davranışındaki tek değişiklik `+` önekinin reddidir. Bir test üretim kodunda başka bir gerçek hata bulursa durulur
   ve hata ayrı iş olarak ele alınır.
 - Kapsam dışı (self-critique G-4): `#if` ile kapatılmış kod blokları; üretim kaynağında yok. Semantik tür çözümlemesi eksikliği
@@ -63,6 +65,8 @@ none — no user interface.
 - [ ] AC-8 — Dize enterpolasyonunun `{...}` içindeki `0.5` ya da `double` yakalanır.
 - [ ] AC-9 — Bugünkü kaynakta tarama temizdir (yeşil), başarısızlık mesajı `dosya:satır: metin` içerir ve tarama üç katmanın
   da dosyalarını gerçekten okur; spec 0007'deki örnek satırların hepsi aynı sonucu (yakalanır / yakalanmaz) verir.
+- [ ] AC-10 — Arayüz (A-2): başlangıç fonu, üye sayısı, aylık aidat ve oran alanlarına yazılan `+50000`, `+200`, `+1000`, `+20`
+  sunucuya işaretsiz gider (`50000`, `200`, `1000`, `0.20`); `+-5` ve tek `+` olduğu gibi gider (sunucu reddeder).
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)

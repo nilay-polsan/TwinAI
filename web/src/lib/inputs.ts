@@ -3,14 +3,19 @@ const DECIMAL_TEXT = /^([-+]?)(?=\.?\d)(\d*)(?:\.(\d*))?$/;
 
 /** The user types "12,5" or "12.5"; the API wants invariant text with a dot. Anything else is left for the server to judge. */
 export function normalizeNumber(text: string): string {
+  // The server takes no sign on a positive number (spec 0008), so a typed "+12" goes out as "12"; "+-5" and a lone "+" stay for the server to refuse.
+  return tidy(text).replace(/^\+(?=[\d.])/, '');
+}
+
+function tidy(text: string): string {
   return text.trim().replace(',', '.');
 }
 
 /** "20" or "12,5" percent → "0.20" / "0.125" ratio, by moving the decimal point in the text (no arithmetic). */
 export function percentToRatio(text: string): string {
-  const match = DECIMAL_TEXT.exec(normalizeNumber(text));
+  const match = DECIMAL_TEXT.exec(tidy(text));
   if (!match) {
-    return normalizeNumber(text);
+    return tidy(text);
   }
   const sign = match[1] === '-' ? '-' : '';
   const intPart = match[2] === '' || match[2] === undefined ? '0' : match[2];
