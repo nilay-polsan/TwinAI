@@ -41,7 +41,10 @@ internal static class InputParser
             return 0m;
         }
 
-        if (!decimal.TryParse(text.Trim(), DecimalStyle, CultureInfo.InvariantCulture, out var value))
+        // The contract has one spelling: no sign for a positive number. The page strips a typed "+" before it sends
+        // (web/src/lib/inputs.ts), so a "+" arriving here is a direct API call and is refused, not read as the number (B-15).
+        if (text.TrimStart().StartsWith('+') ||
+            !decimal.TryParse(text.Trim(), DecimalStyle, CultureInfo.InvariantCulture, out var value))
         {
             errors.Add(new ValidationError(field, InputErrorCodes.NotANumber));
             return 0m;

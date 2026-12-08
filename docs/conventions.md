@@ -36,6 +36,7 @@ Sürümler walking skeleton'ın BUILD adımında, 2026-12-01'de paket kaynaklar�
 ## Data rules
 - Para: C# `decimal`; veritabanında `numeric(38,6)` (motorun üretebildiği en fazla ondalık basamak 6'dır; kayıtta yuvarlama yapılmaz, plan 0001 A-1). Başlangıç fonu ve aylık aidat en çok 1.000.000.000.000 TRY (plan 0001 A-5; daha büyük tutarlar sütundan okunamaz). Yuvarlama yalnızca gösterimde; gerektiğinde `MidpointRounding.ToEven`.
 - Oranlar `decimal` oran biçiminde (%20 → `0.20`); yüzde yalnızca arayüzde.
+- Sunucu pozitif sayıda işaret kabul etmez: `+` ile başlayan değer ("sayı değil") reddedilir; `-` ayrıştırılır ve aralık hatası verir (spec 0008). Arayüz yazılan `+`'yı göndermeden önce atar.
 - Zaman: hesaplamada **ay indeksi** (0, 1, 2…); `DateTime.Now`/rastgelelik motorda yok, başlangıç tarihi dışarıdan verilir. Veritabanında UTC.
 - Senaryo girdileri değişmez kayıttır (BR-6). Veri kaynağı alanı (`Synthetic`/`Real`) zorunludur.
 - API'de parasal değerler **string** taşınır; frontend gösterim dışında hesap yapmaz.

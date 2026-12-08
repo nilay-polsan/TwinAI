@@ -273,4 +273,89 @@ public class ApplicationUseCaseTests
         Assert.Equal(["A", "B"], list.Select(s => s.Name).Order().ToArray());
         Assert.Contains(missing.Errors, e => e.Code == InputErrorCodes.NotFound);
     }
+
+    // --- spec 0008 (B-15): the server does not accept a plus-signed number ----------------------------------------
+
+    private static SimulationRequest With(string field, string value) => field switch
+    {
+        "initialFund" => Reference with { InitialFundTry = value },
+        "memberCount" => Reference with { MemberCount = value },
+        "monthlyDues" => Reference with { MonthlyDuesTry = value },
+        _ => Reference with { DuesIncreaseRate = value },
+    };
+
+    [Theory]
+    [InlineData("initialFund", "+100000000")]
+    [InlineData("memberCount", "+50000")]
+    [InlineData("monthlyDues", "+200")]
+    [InlineData("duesIncreaseRate", "+0.20")]
+    [InlineData("duesIncreaseRate", "+20")]
+    public void SimulateUseCase_Rejects_A_Plus_Signed_Number_In_Every_Numeric_Field(string field, string text)
+    {
+        var result = new SimulateUseCase().Execute(With(field, text));
+
+        Assert.Equal([new ValidationError(field, InputErrorCodes.NotANumber)], result.Errors.ToArray());
+    }
+
+    [Theory]
+    [InlineData("initialFund", "+100000000")]
+    [InlineData("memberCount", "+50000")]
+    [InlineData("monthlyDues", "+200")]
+    [InlineData("duesIncreaseRate", "+0.20")]
+    public async Task SaveScenarioUseCase_Rejects_A_Plus_Signed_Number_And_Stores_Nothing(string field, string text)
+    {
+        var (save, _, repo) = Create();
+
+        var result = await save.ExecuteAsync(new SaveScenarioRequest("Artı", With(field, text)), CancellationToken.None);
+
+        Assert.Equal([new ValidationError(field, InputErrorCodes.NotANumber)], result.Errors.ToArray());
+        Assert.Equal(0, repo.Count);
+    }
+
+    [Fact]
+    public void SimulateUseCase_Reports_Every_Plus_Signed_Field_In_One_Answer()
+    {
+        var result = new SimulateUseCase().Execute(new SimulationRequest("+1", "+2", "+3", "+0.1"));
+
+        Assert.Equal(["duesIncreaseRate", "initialFund", "memberCount", "monthlyDues"], Fields(result.Errors));
+        Assert.All(result.Errors, e => Assert.Equal(InputErrorCodes.NotANumber, e.Code));
+    }
+
+    [Theory]
+    [InlineData("+")]
+    [InlineData("+-5")]
+    [InlineData("-+5")]
+    [InlineData(" +5")]
+    [InlineData("+5 ")]
+    [InlineData("+ 5")]
+    public void SimulateUseCase_Rejects_A_Lone_Or_Doubled_Or_Padded_Plus(string text)
+    {
+        var result = new SimulateUseCase().Execute(Reference with { MonthlyDuesTry = text });
+
+        Assert.Equal([new ValidationError("monthlyDues", InputErrorCodes.NotANumber)], result.Errors.ToArray());
+    }
+
+    [Fact]
+    public void SimulateUseCase_Still_Answers_A_Minus_Sign_With_The_Range_Error()
+    {
+        var result = new SimulateUseCase().Execute(Reference with { MonthlyDuesTry = "-5" });
+
+        Assert.Equal([new ValidationError("monthlyDues", ValidationCodes.OutOfRange)], result.Errors.ToArray());
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("200")]
+    [InlineData("0.5")]
+    [InlineData(" 200 ")]
+    public void SimulateUseCase_Still_Accepts_Unsigned_Numbers(string text)
+    {
+        Assert.True(new SimulateUseCase().Execute(Reference with { MonthlyDuesTry = text }).IsSuccess);
+    }
+
+    [Fact]
+    public void SimulateUseCase_Accepts_The_Reference_Request_The_Client_Sends()
+    {
+        Assert.True(new SimulateUseCase().Execute(Reference).IsSuccess);
+    }
 }
