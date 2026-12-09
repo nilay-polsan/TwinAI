@@ -43,6 +43,7 @@ Sürümler walking skeleton'ın BUILD adımında, 2026-12-01'de paket kaynaklar�
 
 ## Known traps
 - `Math.Pow`/`Exp`/`Log` `double` döner; bileşik getiride sessizce hassasiyet kaybı olur — üstel hesabı `decimal` ile yap, `double`'a dönüşme.
+- BR-1 taraması (`tests/Twin.Architecture.Tests`; Simulation, Domain, Application kaynağı) ifade türlerini derleyiciyle çözer: `var`, `using static`, takma ad ya da başka dosyadaki üye üzerinden gelen `float`/`double` de testi kırar; çözülemeyen bir ad ya da üye de kırar (sessizce yeşil sayılmaz).
 - JSON'da `decimal` → JS `number` hassasiyet bozar — parasal değeri string taşı.
 - EF Core `decimal` varsayılan sütun tipi yetersiz — her `decimal` özelliğine `numeric(38,6)` açıkça ver.
 - Npgsql `timestamptz` yalnızca `Kind=Utc` kabul eder — kayıt zamanlarını UTC yaz.
