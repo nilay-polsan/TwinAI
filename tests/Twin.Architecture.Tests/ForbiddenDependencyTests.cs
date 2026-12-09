@@ -370,6 +370,127 @@ public class ForbiddenDependencyTests
         Assert.Equal(["A.cs:3: var x =", "A.cs:4: decimal.ToDouble(d);"], Scan(source));
     }
 
+    // Spec 0015: a type that CONTAINS float or double is a double too, and a compile error is never a quiet green. The sources of these
+    // examples carry a helper, a `Consume` method and a decimal list, written on one line so the reported line number is 1.
+    private static string WrapC(string statement) =>
+        "class Helper { public static decimal Rate(decimal r) => r; } class C { static void Consume(object o) { } "
+        + "void Run(decimal a, decimal d, int x, string s, IEnumerable<int> items, IEnumerable<decimal> ds) { " + statement + " } }";
+
+    // AC-1: collections and generic types; no keyword, literal or name of the syntax rules, so only the type gives them away.
+    [Theory]
+    [InlineData("var l = ds.Select(decimal.ToDouble).ToArray();")]
+    [InlineData("var e = ds.Select(decimal.ToDouble);")]
+    [InlineData("var m = ds.ToDictionary(k => k, k => decimal.ToDouble(k));")]
+    [InlineData("Consume(ds.Select(decimal.ToDouble).ToArray());")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Collection_Of_Doubles(string statement)
+    {
+        var source = WrapC(statement);
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-2: tuples, tasks and arrays whose element type is double; Array.ConvertAll gives an array with nothing else on the line to see.
+    [Theory]
+    [InlineData("var t = (1, decimal.ToDouble(d));")]
+    [InlineData("var u = (decimal.ToDouble(d), 1);")]
+    [InlineData("var q = Task.FromResult(decimal.ToDouble(d));")]
+    [InlineData("var z = ds.Select(decimal.ToDouble).Zip(items).First();")]
+    [InlineData("var c = Array.ConvertAll(ds.ToArray(), decimal.ToDouble);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_Doubles_Inside_Tuples_Tasks_And_Arrays(string statement)
+    {
+        var source = WrapC(statement);
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-3: the natural type of a method group is Func<decimal, double>; it is found where it is declared, not where it is used.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_The_Natural_Type_Of_A_Method_Group()
+    {
+        var source = WrapC("var f = decimal.ToDouble;");
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-4: a compile error whose expression still has a sound type is reported with its own message, once per line.
+    [Theory]
+    [InlineData("var r = Helper.Rate(1, 2, 3);", "CS1501")] // a single candidate, wrong number of arguments: the call keeps the type decimal
+    [InlineData("int n = s;", "CS0029")] // a string where an int is expected
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Compile_Error_Even_When_Every_Type_Looks_Sound(string statement, string code)
+    {
+        var source = WrapC(statement);
+
+        var offences = Scan(source);
+
+        var record = Assert.Single(offences);
+        Assert.StartsWith($"A.cs:1: derleme hatası {code}: ", record);
+        Assert.EndsWith(source, record);
+    }
+
+    // The exception of the compile error rule: a partial method that a source generator fills ([GeneratedRegex]).
+    [Theory]
+    [InlineData("using System.Text.RegularExpressions; partial class G { [GeneratedRegex(\"a\")] private static partial Regex R(); }")]
+    [InlineData("partial class G { [System.Text.RegularExpressions.GeneratedRegex(\"a\")] private static partial System.Text.RegularExpressions.Regex R(); }")]
+    [InlineData("partial class G { [System.Text.RegularExpressions.GeneratedRegexAttribute(\"a\")] private static partial System.Text.RegularExpressions.Regex R(); }")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Does_Not_Fail_On_A_Partial_Method_A_Source_Generator_Fills(string source)
+    {
+        Assert.Empty(Scan(source));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Partial_Method_Without_A_Body_And_Without_The_Generator_Attribute()
+    {
+        const string source = "partial class G { private static partial int R(); }";
+
+        var record = Assert.Single(Scan(source));
+
+        Assert.StartsWith("A.cs:1: derleme hatası CS8795: ", record);
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_A_Line_With_An_Offence_And_A_Compile_Error_Once_As_The_Offence()
+    {
+        var source = WrapC("double z = s;");
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-5: the examples B-19 listed.
+    [Theory]
+    [InlineData("Func<decimal, object> f = z => (float)z;")]
+    [InlineData("var v = a > 0 ? decimal.ToDouble(a) : 0;")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Float_In_A_Lambda_And_A_Double_In_A_Ternary(string statement)
+    {
+        var source = WrapC(statement);
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_Nameof_Of_A_Name_That_Does_Not_Exist()
+    {
+        var source = WrapC("var s2 = nameof(Bogus);");
+
+        Assert.Equal(["A.cs:1: çözülemedi: " + source], Scan(source));
+    }
+
+    // AC-6: generic types with decimal, int and string stay green.
+    [Theory]
+    [InlineData("var l = ds.Select(x => x).ToList();")]
+    [InlineData("var m = new Dictionary<string, decimal>();")]
+    [InlineData("var t = (1, d);")]
+    [InlineData("var k = Task.FromResult(a);")]
+    [InlineData("var h = decimal.Negate;")]
+    [InlineData("var e = items.Where(i => i > 0);")]
+    [InlineData("var c = Array.ConvertAll(ds.ToArray(), decimal.Negate);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_Generic_Types_Of_Decimal_Int_And_String(string statement)
+    {
+        Assert.Empty(Scan(WrapC(statement)));
+    }
+
     [Theory]
     [InlineData("Twin.Simulation")]
     [InlineData("Twin.Domain")]
