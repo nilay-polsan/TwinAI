@@ -320,6 +320,56 @@ public class ForbiddenDependencyTests
         Assert.Equal(["A.cs:1: " + source], Scan(source));
     }
 
+    // VERIFY G1: the double is the call itself, not a `var` that takes its type; the syntax rules do not see it either.
+    [Theory]
+    [InlineData("System.Console.WriteLine(decimal.ToDouble(d));")]
+    [InlineData("var y = (decimal)decimal.ToDouble(d);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Double_Call_That_Is_Not_Assigned_To_A_Var(string statement)
+    {
+        var source = Wrap(statement);
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // VERIFY G2: the expression's own type is read, not the type an argument is converted to (the int 1 becomes a double argument).
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_The_Expression_Type_Not_The_Converted_Type()
+    {
+        Assert.Empty(Scan(Wrap("var y = BitConverter.DoubleToInt64Bits(1);")));
+    }
+
+    // VERIFY G3: a line that is an offence and also holds something unresolved is one record, not two.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_An_Offence_That_Is_Also_Unresolved_Once()
+    {
+        var source = Wrap("double z = decimal.ToDouble(Bilinmeyen);");
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // VERIFY G3: a file with Windows line ends reports the trimmed line, with no carriage return left in the message.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_Lines_Of_A_File_With_Windows_Line_Ends_Without_A_Carriage_Return()
+    {
+        var newline = ((char)13).ToString() + (char)10;
+        var source = "class C {" + newline + "    void Run(decimal d) { var x = decimal.ToDouble(d); }" + newline + "}";
+
+        var offences = Scan(source);
+
+        Assert.Equal(["A.cs:2: void Run(decimal d) { var x = decimal.ToDouble(d); }"], offences);
+        Assert.DoesNotContain(offences, o => o.Contains((char)13));
+    }
+
+    // VERIFY G3: a double expression on its own line of a multi-line statement is reported at that line (and the `var` on its own line).
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_The_Line_Of_Each_Double_Expression_In_A_Multi_Line_Statement()
+    {
+        var source = string.Join((char)10, "class C {", "    void Run(decimal d) {", "        var x =", "            decimal.ToDouble(d);", "    }", "}");
+
+        Assert.Equal(["A.cs:3: var x =", "A.cs:4: decimal.ToDouble(d);"], Scan(source));
+    }
+
     [Theory]
     [InlineData("Twin.Simulation")]
     [InlineData("Twin.Domain")]
@@ -328,6 +378,11 @@ public class ForbiddenDependencyTests
     {
         Assert.NotEmpty(RepoLayout.SourceFiles(project)); // an empty scan must not count as green
 
+        // VERIFY G4: the files the scan was given include every file of this layer, not just the list of files on disk.
+        Assert.Equal(
+            RepoLayout.SourceFiles(project).Count(),
+            LayerFiles.Value.Keys.Count(k => k.StartsWith(project + "/", StringComparison.Ordinal)));
+
         // The three layers are compiled together once (Application uses Domain and Simulation types); this row reports its own layer.
         var offences = LayerOffences.Value.Where(o => o.StartsWith(project + "/", StringComparison.Ordinal)).ToList();
 
@@ -335,7 +390,7 @@ public class ForbiddenDependencyTests
     }
 
     // One compilation for all three money layers, shared by the three rows above (spec 0011, R-6). A file is named "layer/path".
-    private static readonly Lazy<IReadOnlyList<string>> LayerOffences = new(() =>
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> LayerFiles = new(() =>
     {
         var files = new Dictionary<string, string>();
         foreach (var project in new[] { "Twin.Simulation", "Twin.Domain", "Twin.Application" })
@@ -346,8 +401,10 @@ public class ForbiddenDependencyTests
             }
         }
 
-        return FloatingPointScan.Offences(files);
+        return files;
     });
+
+    private static readonly Lazy<IReadOnlyList<string>> LayerOffences = new(() => FloatingPointScan.Offences(LayerFiles.Value));
 
     private static string Describe(TestResult result) =>
         "Forbidden dependency in: " + string.Join(", ", result.FailingTypeNames ?? []);
