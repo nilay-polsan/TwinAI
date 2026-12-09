@@ -223,6 +223,99 @@ public class ForbiddenDependencyTests
         Assert.Equal(["1: var x = (decimal)Math.Sqrt((double)a * 0.5);"], FloatingPointScan.Offences(["var x = (decimal)Math.Sqrt((double)a * 0.5);"]));
     }
 
+    // Spec 0011: the scan also reads the compiler's types, so a double that has no keyword, literal or name of its own is found.
+    // One source file per scan, written on a single line so the reported line number is 1.
+    private static string Wrap(string statement, string usings = "") =>
+        usings + "class C { void M(decimal a, decimal d, int x, string s, IEnumerable<int> items) { " + statement + " } }";
+
+    private static IReadOnlyList<string> Scan(string source) =>
+        FloatingPointScan.Offences(new Dictionary<string, string> { ["A.cs"] = source });
+
+    // AC-1: no keyword, literal or name of the syntax rules; only the type of the expression gives it away.
+    [Theory]
+    [InlineData("var x2 = decimal.ToDouble(d);")]
+    [InlineData("var t = TimeSpan.FromSeconds(1).TotalSeconds;")]
+    [InlineData("var r = Random.Shared.NextDouble();")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Double_By_Its_Type(string statement)
+    {
+        var source = Wrap(statement);
+
+        Assert.Empty(FloatingPointScan.Offences([source])); // the syntax rules alone do not see it
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-2: using static and an alias; the decimal counterparts are fine.
+    [Theory]
+    [InlineData("using static System.Math; ", "var y = Pow(x, 2);")]
+    [InlineData("using static System.Convert; ", "var y = ToDouble(s);")]
+    [InlineData("using M = System.Math; ", "var y = M.Sqrt(x);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_Double_Members_Called_Through_Using_Static_And_Alias(string usings, string statement)
+    {
+        var source = Wrap(statement, usings);
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    [Theory]
+    [InlineData("using static System.Math; ", "var y = Round(a, 2);")]
+    [InlineData("", "var y = decimal.Round(a, 2);")]
+    [InlineData("using M = System.Math; ", "var y = M.Round(a, 2);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_The_Decimal_Counterparts(string usings, string statement)
+    {
+        Assert.Empty(Scan(Wrap(statement, usings)));
+    }
+
+    // AC-3: a member defined in another file is resolved.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Resolves_Members_Defined_In_Another_File()
+    {
+        var files = new Dictionary<string, string>
+        {
+            ["A.cs"] = "public class Helper { public static decimal Rate() => 0.2m; public static double Raw() => 1; }",
+            ["B.cs"] = "class UsesRaw { void M() { var v = Helper.Raw(); } }",
+            ["C.cs"] = "class UsesRate { void M() { var v = Helper.Rate(); } }",
+        };
+
+        var offences = FloatingPointScan.Offences(files);
+
+        Assert.Contains("B.cs:1: class UsesRaw { void M() { var v = Helper.Raw(); } }", offences);
+        Assert.DoesNotContain(offences, o => o.StartsWith("C.cs:", StringComparison.Ordinal));
+    }
+
+    // AC-4: what cannot be resolved is a failure of its own, never a quiet green.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_What_It_Cannot_Resolve()
+    {
+        var source = Wrap("var q = Bilinmeyen.Hesapla();");
+
+        Assert.Equal(["A.cs:1: çözülemedi: " + source], Scan(source));
+    }
+
+    // AC-5: lawful code stays green.
+    [Theory]
+    [InlineData("var y = Math.Round(a, 2);")]
+    [InlineData("var y = decimal.Round(a, 2);")]
+    [InlineData("var y = Math.Abs(a);")]
+    [InlineData("var y = Math.Min(a, a);")]
+    [InlineData("var y = items.Count();")]
+    [InlineData("var y = items.Single();")]
+    [InlineData("var y = s.Length;")]
+    [InlineData("var y = TimeSpan.FromSeconds(5);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_Lawful_Code_Without_A_Compiler_Complaint(string statement)
+    {
+        Assert.Empty(Scan(Wrap(statement)));
+    }
+
+    // AC-6: one record per line, even when a keyword and a double expression share the line.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_A_Line_Once_And_With_The_File_Name()
+    {
+        var source = Wrap("double z = decimal.ToDouble(d);");
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
     [Theory]
     [InlineData("Twin.Simulation")]
     [InlineData("Twin.Domain")]

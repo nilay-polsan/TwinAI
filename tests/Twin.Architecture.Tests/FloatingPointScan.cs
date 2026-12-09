@@ -23,6 +23,10 @@ internal static class FloatingPointScan
 
     private static readonly HashSet<string> TypeNames = ["Single", "Double"];
 
+    /// <summary>Plan 0011 step 1 (red first): the semantic scan is not written yet.</summary>
+    public static IReadOnlyList<string> Offences(IReadOnlyDictionary<string, string> files) =>
+        throw new NotImplementedException();
+
     /// <summary>The offending lines as <c>number: text</c>, once per line; empty when the code has no binary floating point.</summary>
     public static IReadOnlyList<string> Offences(IEnumerable<string> lines)
     {
