@@ -19,20 +19,27 @@ internal static partial class AssistantNumbers
 
     // Between two numbers, an operator alone (with spaces around it) makes the pair a computed value: / * + - x : ^ and the
     // multiplication, division, en dash and minus signs.
-    private static readonly char[] Operators = ['/', '*', '+', '-', 'x', 'X', ':', '^', (char)0xD7, (char)0xF7, (char)0x2013, (char)0x2212];
+    private static readonly char[] Operators = ['/', '*', '+', '-', 'x', 'X', ':', '^', (char)0xB7, (char)0xD7, (char)0xF7, (char)0x2013, (char)0x2212];
 
-    // A space, a no-break space, a narrow no-break space or an apostrophe between digit groups of three is a thousands mark.
-    private static readonly char[] GroupMarks = [' ', (char)0xA0, (char)0x202F, '\'', (char)0x2019];
+    // Any space character (a space, a no-break, thin, figure or narrow space), an apostrophe or an underscore between digit groups
+    // of three is a thousands mark.
+    private static readonly char[] GroupMarks = ['\'', (char)0x2019, '_'];
+
+    private static bool IsGroupMark(char c) =>
+        Array.IndexOf(GroupMarks, c) >= 0 || char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
 
     /// <summary>True when every number in the text equals one of the allowed values (sign ignored); false at the first one that does not.</summary>
     public static bool AllNumbersAreAllowed(string text, IReadOnlyCollection<decimal> allowed)
     {
         // A number written with a character that is not a plain digit (², ½, a circled or full-width digit) cannot be compared: refused.
-        if (text.Any(c => char.IsNumber(c) && c is not (>= '0' and <= '9')))
+        // This looks at whole characters (runes), so a digit outside the basic plane (a mathematical bold digit) is caught as well.
+        if (text.EnumerateRunes().Any(r => Rune.IsNumber(r) && r.Value is not (>= '0' and <= '9')))
         {
             return false;
         }
 
+        // An invisible format character (a zero-width space or joiner) is dropped: the number is read as it looks.
+        text = string.Concat(text.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
         text = JoinSplitNumbers(text);
         var absolute = allowed.Select(Math.Abs).ToHashSet();
         Match? previous = null;
@@ -66,7 +73,7 @@ internal static partial class AssistantNumbers
         var joined = new StringBuilder(text.Length);
         for (var i = 0; i < text.Length; i++)
         {
-            var isGroupMark = Array.IndexOf(GroupMarks, text[i]) >= 0
+            var isGroupMark = IsGroupMark(text[i])
                               && i > 0 && char.IsAsciiDigit(text[i - 1])
                               && IsThreeDigits(text, i + 1);
             if (!isGroupMark)

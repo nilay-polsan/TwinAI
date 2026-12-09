@@ -434,6 +434,66 @@ public class AssistantTests
         Assert.True((await Ask(UseCase(repo, client), synthetic.Id)).Value!.HasData);
     }
 
+    // VERIFY F-1: a digit outside the basic plane (a mathematical bold digit) is a number that cannot be compared.
+    [Theory]
+    [InlineData(0x1D7D1)]
+    [InlineData(0x1D7CE)]
+    public async Task AskAssistantUseCase_Refuses_A_Digit_Outside_The_Basic_Plane(int codePoint)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying("Fon " + char.ConvertFromUtf32(codePoint) + char.ConvertFromUtf32(codePoint) + " TL.", Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    // VERIFY F-2: every space character (thin, figure, hair, ideographic) and an invisible one is a thousands mark or part of the number.
+    [Theory]
+    [InlineData(0x2009)]
+    [InlineData(0x2007)]
+    [InlineData(0x200A)]
+    [InlineData(0x2005)]
+    [InlineData(0x3000)]
+    [InlineData(0x200B)]
+    [InlineData(0x200D)]
+    public async Task AskAssistantUseCase_Reads_A_Number_Split_By_Any_Space_Or_Invisible_Character_As_One_Number(int separator)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying("Fon 3" + (char)separator + "200 TL.", Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    [Fact]
+    public async Task AskAssistantUseCase_Reads_Digits_Split_By_An_Invisible_Character_As_One_Number()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying("Oran 3" + (char)0x200B + "20 kadar.", Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    // VERIFY F-3: the middle dot is a multiplication sign and an underscore is a digit group mark.
+    [Theory]
+    [InlineData("Çarpım 3·200 TL.")]
+    [InlineData("Fon 3_200 TL.")]
+    public async Task AskAssistantUseCase_Refuses_A_Middle_Dot_Product_And_An_Underscore_Group(string text)
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying(text, Year3Scenario(synthetic));
+
+        AssertNoData(await Ask(UseCase(repo, client), synthetic.Id));
+    }
+
+    // VERIFY Gap-2: held single digits written with a space stay separate numbers (only exactly three digits join).
+    [Fact]
+    public async Task AskAssistantUseCase_Accepts_Held_Single_Digits_Separated_By_Spaces()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var client = Replying("Yıllar 1 3 5 için, 3 5 değil.", Year3Scenario(synthetic));
+
+        Assert.True((await Ask(UseCase(repo, client), synthetic.Id)).Value!.HasData);
+    }
+
     // Review round 1, M-1: a provider that never looks at the token must not hang the request.
     [Fact]
     public async Task AskAssistantUseCase_Gives_Up_On_A_Provider_That_Ignores_The_Cancellation_Token()
