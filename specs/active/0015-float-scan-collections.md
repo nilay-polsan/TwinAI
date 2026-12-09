@@ -1,9 +1,9 @@
 # Spec 0015 — Kayan nokta taraması: koleksiyon ve yöntem grubu türleri
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0015-plan.md`
-- Self-critique: pending (kullanıcı onayı bekliyor)
+- Self-critique: done
 
 ## Intent
 Para katmanlarını (Simulation, Domain, Application) `float`/`double`'dan koruyan tarama, spec 0011'den beri ifadenin türüne
