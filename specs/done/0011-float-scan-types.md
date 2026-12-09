@@ -1,6 +1,6 @@
 # Spec 0011 — Kayan nokta taraması: tür çözümlemesi
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done
@@ -50,35 +50,37 @@ none — no user interface.
   üst açıklaması "tür çözümlemesi kapsam dışı" cümlesinden arındırılır. Backlog B-17 ship'te silinir.
 
 ## Acceptance criteria
-- [ ] AC-1 — Şu parçalar, her biri tek satır ve `double`/`Double` sözcüğü içermeden, yakalanır: `var x = decimal.ToDouble(d);`,
+- [x] AC-1 — Şu parçalar, her biri tek satır ve `double`/`Double` sözcüğü içermeden, yakalanır: `var x = decimal.ToDouble(d);`,
   `var t = TimeSpan.FromSeconds(1).TotalSeconds;`, `var r = Random.Shared.NextDouble();`.
-- [ ] AC-2 — `using static System.Math;` ile `var y = Pow(x, 2);`, `using static System.Convert;` ile `ToDouble(s)` ve
+- [x] AC-2 — `using static System.Math;` ile `var y = Pow(x, 2);`, `using static System.Convert;` ile `ToDouble(s)` ve
   `using M = System.Math;` ile `M.Sqrt(x)` yakalanır; aynı parçalar `decimal` karşılıklarıyla (`Math.Round`, `decimal.Round`)
   yakalanmaz.
-- [ ] AC-3 — İki dosyalı bir örnekte (dosya A'da `class Helper { public static decimal Rate() ... }` ve bir `double` döndüren
+- [x] AC-3 — İki dosyalı bir örnekte (dosya A'da `class Helper { public static decimal Rate() ... }` ve bir `double` döndüren
   üye, dosya B'de `var v = Helper.Raw();`) B'deki kullanım yakalanır; `decimal` döndüren üyeyi kullanan satır yakalanmaz.
-- [ ] AC-4 — Çözülemeyen bir tür ya da üye (`var q = Bilinmeyen.Hesapla();`) yeşil sayılmaz: tarama kendi mesajıyla
+- [x] AC-4 — Çözülemeyen bir tür ya da üye (`var q = Bilinmeyen.Hesapla();`) yeşil sayılmaz: tarama kendi mesajıyla
   (`dosya:satır: çözülemedi: metin`) başarısız olur; bugünkü Simulation, Domain ve Application kaynağında çözülemeyen yoktur.
-- [ ] AC-5 — Meşru kod yeşil kalır: `Math.Round(a, 2)`, `decimal.Round(a, 2)`, `Math.Abs(a)` (decimal), `items.Count()`,
+- [x] AC-5 — Meşru kod yeşil kalır: `Math.Round(a, 2)`, `decimal.Round(a, 2)`, `Math.Abs(a)` (decimal), `items.Count()`,
   `items.Single()`, `s.Length`, `TimeSpan.FromSeconds(5)`; bugünkü tüm sözdizimi örnek testleri değiştirilmeden geçer.
-- [ ] AC-6 — Başarısızlık mesajı bir satır için bir kez `dosya:satır: metin` biçimindedir (aynı satırda hem `double`
+- [x] AC-6 — Başarısızlık mesajı bir satır için bir kez `dosya:satır: metin` biçimindedir (aynı satırda hem `double`
   sözcüğü hem `double` türlü ifade varsa tek kayıt); üç katmanın dosyaları gerçekten okunur (boş küme kırmızı).
-- [ ] AC-7 — Bugünkü para katmanı kaynağında tarama temizdir (yeşil) ve `src/` altında hiçbir dosya değişmemiştir.
-- [ ] AC-8 — Süre: mimari testlerin tamamı bu değişiklikle önceki süreden en fazla 10 saniye uzun sürer (ölçülen önce/sonra
+- [x] AC-7 — Bugünkü para katmanı kaynağında tarama temizdir (yeşil) ve `src/` altında hiçbir dosya değişmemiştir.
+- [x] AC-8 — Süre: mimari testlerin tamamı bu değişiklikle önceki süreden en fazla 10 saniye uzun sürer (ölçülen önce/sonra
   değerleri plan kanıtında); derleme test çalıştırmasında bir kez kurulur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 after approval (the plan has one amendment, A-1: the reference set) |
+| Fix rounds | 1 (test-only) |
+| Review findings: real / noise / deferred | 5 / 5 / 3 (the three in one backlog item, B-19) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
+
+Evidence notes: CHECK GREEN (full, 8 steps, 155 s) at fix-1 @cca6463 (Architecture 109, Simulation 33, Application 133, Web integration 95); the commits since touch only the plan. `git diff main -- src` is empty. VERIFY broke the scan on purpose in a copy outside the repo (semantic check, unresolved symbols, scan layers, nameof skip, Type versus ConvertedType, message format, a planted double in each of the three layers, per-file compilation) and found four test gaps (invocation-only doubles, implicit conversions, duplicate and CRLF messages, a dropped layer), closed in fix-1 with each mutation red. The real production source holds no float or double. Roslyn types the nameof keyword as an error, so the scan skips the name of a constant nameof call. Time cost measured at about +1.4 s against a 10 s budget. Open findings (collections of double, compile diagnostics, method-group types) are in B-19.
