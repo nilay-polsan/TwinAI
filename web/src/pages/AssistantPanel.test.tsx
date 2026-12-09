@@ -186,17 +186,20 @@ describe('the question and the answer card (AC-2, AC-3)', () => {
   });
 
   // Review round 1, I-2: a figure name that is also a property of every object is a raw name, never a function from the prototype.
-  it.each(['constructor', 'toString', '__proto__'])('shows the raw name for a figure called %s', async (figure) => {
-    const user = userEvent.setup();
-    answerWith({ references: [{ years: 3, figure, valueTry: '1234.5' }] });
-    const section = await openPanel(user);
+  it.each(['constructor', 'toString', '__proto__'])(
+    'shows the raw name for a figure called %s',
+    async (figure) => {
+      const user = userEvent.setup();
+      answerWith({ references: [{ years: 3, figure, valueTry: '1234.5' }] });
+      const section = await openPanel(user);
 
-    await typeQuestion(user, 'Soru');
-    await user.click(ask());
+      await typeQuestion(user, 'Soru');
+      await user.click(ask());
 
-    const card = await within(section).findByRole('status');
-    expect(within(card).getByText(`3. yıl · ${figure}: 1.234,50`)).toBeInTheDocument();
-  });
+      const card = await within(section).findByRole('status');
+      expect(within(card).getByText(`3. yıl · ${figure}: 1.234,50`)).toBeInTheDocument();
+    },
+  );
 
   it('shows the fixed no-data text as it is: no references, labels still there, no error', async () => {
     const user = userEvent.setup();
