@@ -292,6 +292,29 @@ describe('when the server cannot answer (AC-6)', () => {
     },
   );
 
+  it.each([
+    [
+      'an error on another field',
+      { title: 'Girdi geçersiz.', errors: { baska: ['SECRET-FIELD hunter2'] } },
+    ],
+    ['an empty list for the question', { title: 'Girdi geçersiz.', errors: { question: [] } }],
+    ['only a title', { title: 'SECRET-TITLE hunter2' }],
+  ])('shows the fixed message for a 400 with %s and leaks nothing', async (_name, body) => {
+    const user = userEvent.setup();
+    server.assistantBadRequest = body;
+    const section = await openPanel(user);
+
+    await typeQuestion(user, 'Soru');
+    await user.click(ask());
+
+    expect(await within(section).findByRole('alert')).toHaveTextContent(
+      'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
+    );
+    expect(document.body).not.toHaveTextContent('SECRET');
+    expect(document.body).not.toHaveTextContent('hunter2');
+    expect(box()).toHaveValue('Soru');
+  });
+
   it('shows the network message when the server cannot be reached, keeping the question', async () => {
     const user = userEvent.setup();
     server.failAssistantOnce = true;
@@ -425,6 +448,10 @@ describe('nothing is kept (AC-8)', () => {
     await within(section).findByText(ASSISTANT_ANSWER.text);
 
     expect(setItem).not.toHaveBeenCalled();
+    expect(localStorage).toHaveLength(0);
+    expect(sessionStorage).toHaveLength(0);
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
     expect(screen.getByTestId('address').textContent).toBe(before);
 
     cleanup();
@@ -468,17 +495,19 @@ describe('the answer text is plain text (AC-9)', () => {
   it('writes markup-like text as it is and keeps the line breaks', async () => {
     const user = userEvent.setup();
     const text = '<b>12</b> & <script>alert(1)</script>\nİkinci satır';
+    const question = '<b>soru</b> <img src=x onerror=alert(1)>';
     answerWith({ text });
     const section = await openPanel(user);
 
-    await typeQuestion(user, 'Soru');
+    await pasteQuestion(user, question);
     await user.click(ask());
 
     const card = await within(section).findByRole('status');
     const paragraph = within(card).getByText(/<b>12<\/b>/);
     expect(paragraph.textContent).toBe(text);
     expect(paragraph).toHaveClass('whitespace-pre-line');
-    expect(card.querySelector('b, script')).toBeNull();
+    expect(card.querySelector('b, script, img')).toBeNull();
+    expect(card).toHaveTextContent(question);
   });
 });
 

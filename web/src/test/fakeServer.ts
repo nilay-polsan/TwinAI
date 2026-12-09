@@ -51,6 +51,8 @@ export interface FakeServer {
   assistantGate: Promise<void> | null;
   /** When set, the assistant answers this status with a body full of internal detail the UI must never show. */
   assistantStatus: number | null;
+  /** When set, the assistant answers 400 with exactly this body (a 400 the UI has no field message for). */
+  assistantBadRequest: unknown;
   /** When set, the next assistant call fails as if the server were unreachable. */
   failAssistantOnce: boolean;
   /** What a valid question gets. */
@@ -128,6 +130,7 @@ async function assistant(server: FakeServer, id: string, body: unknown): Promise
       server.assistantStatus,
     );
   }
+  if (server.assistantBadRequest) return json(server.assistantBadRequest, 400);
   const question = ((body as { question?: string | null }).question ?? '').trim();
   const bad = (message: string) =>
     json({ title: 'Girdi geçersiz.', errors: { question: [message] } }, 400);
@@ -151,6 +154,7 @@ export function installFakeServer(): FakeServer {
     differenceOverride: null,
     assistantGate: null,
     assistantStatus: null,
+    assistantBadRequest: null,
     failAssistantOnce: false,
     assistantAnswer: ASSISTANT_ANSWER,
     scenarios: [],
