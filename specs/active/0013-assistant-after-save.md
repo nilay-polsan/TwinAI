@@ -1,9 +1,9 @@
 # Spec 0013 — Asistan: kaydedilen senaryo için doğrudan soru
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
-- Self-critique: pending (kullanıcı onayı bekleniyor)
+- Self-critique: done
 
 ## Intent
 Spec 0010 ile yönetici kayıtlı bir senaryoyu "Aç" ile açınca ona soru sorabiliyor. Ama yeni hesapladığı bir senaryoyu
