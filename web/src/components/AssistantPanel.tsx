@@ -164,7 +164,7 @@ function AnswerCard({ shown }: { shown: Shown }) {
           <ul className="list-disc pl-5">
             {reply.references.map((ref, index) => (
               <li key={`${String(ref.years)}-${ref.figure}-${String(index)}`}>
-                {`${tr.sim.year(ref.years)} · ${tr.assistant.figures[ref.figure] ?? ref.figure}: ${formatMoney(ref.valueTry)}`}
+                {`${tr.sim.year(ref.years)} · ${Object.hasOwn(tr.assistant.figures, ref.figure) ? tr.assistant.figures[ref.figure] : ref.figure}: ${formatMoney(ref.valueTry)}`}
               </li>
             ))}
           </ul>
