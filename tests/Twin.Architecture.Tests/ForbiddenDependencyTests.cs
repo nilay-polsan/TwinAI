@@ -1,4 +1,6 @@
 using System.Reflection;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using NetArchTest.Rules;
 
 namespace Twin.Architecture.Tests;
@@ -456,6 +458,79 @@ public class ForbiddenDependencyTests
         var source = WrapC("double z = s;");
 
         Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // Review round 1, Info 2: a type that holds a double, pinned with nothing else on the line to give it away. The declaration is on
+    // line 1 (where the double comes from); the use on line 2 holds no keyword, literal, name or call of its own, so only the TYPE of
+    // the variable can report line 2.
+    [Theory]
+    [InlineData("var t = ds.Select(decimal.ToDouble).Zip(items, (p, q) => (P: p, Q: q)).First();", "Consume(t);")] // a tuple with named elements
+    [InlineData("var t = ds.Select(decimal.ToDouble).Zip(items).Select(z => (ValueTuple<double, int>?)z).First();", "Consume(t);")] // a nullable tuple
+    [InlineData("var t = ds.Select(decimal.ToDouble).Zip(items).Select(z => (z, 1)).First();", "Consume(t);")] // a tuple inside a tuple
+    [InlineData("var m = new[,] { { decimal.ToDouble(d) } };", "Consume(m);")] // a multi-dimensional array
+    [InlineData("var m = new[] { ds.Select(decimal.ToDouble).ToArray() };", "Consume(m);")] // a jagged array
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Type_That_Holds_A_Double_On_The_Line_Where_It_Is_Used(string declaration, string use)
+    {
+        var source = WrapC(declaration + "\n" + use);
+
+        Assert.DoesNotContain(FloatingPointScan.Offences(source.Split('\n')), o => o.StartsWith("2:", StringComparison.Ordinal));
+        Assert.Contains(Scan(source), o => o.StartsWith("A.cs:2: ", StringComparison.Ordinal));
+    }
+
+    // Review round 1, Low 1: a type nested deeper than the scan reads is red, never a quiet green (the depth cap is 8).
+    [Theory]
+    [InlineData("decimal.ToDouble(d)")] // a double at the bottom of nine tasks
+    [InlineData("a")] // nothing binary at all: too deep to tell, so it is red too (a conservative limit)
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Type_Nested_Deeper_Than_It_Reads(string innermost)
+    {
+        var inner = innermost;
+        for (var i = 0; i < 9; i++)
+        {
+            inner = $"Task.FromResult({inner})";
+        }
+
+        var source = WrapC($"var n = {inner};\nConsume(n);");
+
+        Assert.Contains(Scan(source), o => o.StartsWith("A.cs:2: ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_Eight_Levels_Of_Nesting_Without_Complaint()
+    {
+        var inner = "a";
+        for (var i = 0; i < 7; i++)
+        {
+            inner = $"Task.FromResult({inner})";
+        }
+
+        Assert.Empty(Scan(WrapC($"var n = {inner};\nConsume(n);")));
+    }
+
+    // Review round 1, Low 2: a type nested inside a generic type (the Values of a dictionary of doubles) holds its outer type's arguments.
+    [Theory]
+    [InlineData("ValueCollection")]
+    [InlineData("Enumerator")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_The_Type_Arguments_Of_The_Type_A_Nested_Type_Sits_In(string nestedName)
+    {
+        var compilation = CSharpCompilation.Create("T", [], FloatingPointScan.RuntimeReferences);
+        var dictionary = compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2")!;
+        var text = compilation.GetSpecialType(SpecialType.System_String);
+
+        var ofDoubles = dictionary.Construct(text, compilation.GetSpecialType(SpecialType.System_Double));
+        var ofDecimals = dictionary.Construct(text, compilation.GetSpecialType(SpecialType.System_Decimal));
+
+        Assert.True(FloatingPointScan.IsBinaryFloatingPoint(ofDoubles.GetTypeMembers(nestedName).Single()));
+        Assert.False(FloatingPointScan.IsBinaryFloatingPoint(ofDecimals.GetTypeMembers(nestedName).Single()));
+    }
+
+    // Review round 1, Low 3: only the real [GeneratedRegex] of System.Text.RegularExpressions is a generator partial. An attribute of the
+    // same name that the source declares itself (alone or under another namespace) fills nothing: the partial method is still an error.
+    [Theory]
+    [InlineData("class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } partial class G { [GeneratedRegex(\"a\")] private static partial int R(); }")]
+    [InlineData("namespace My.Other { class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } } partial class G { [My.Other.GeneratedRegex(\"a\")] private static partial int R(); }")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Partial_Method_With_An_Attribute_Of_The_Same_Name_That_Is_Not_The_Generator(string source)
+    {
+        Assert.Contains(Scan(source), o => o.Contains("derleme hatası CS8795"));
     }
 
     // AC-5: the examples B-19 listed.

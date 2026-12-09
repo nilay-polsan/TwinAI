@@ -37,6 +37,9 @@ internal static class FloatingPointScan
     // test project's other packages (xunit, Roslyn) cannot make a name ambiguous.
     private static readonly Lazy<IReadOnlyList<MetadataReference>> References = new(LoadReferences);
 
+    /// <summary>The runtime's own assemblies the sources are compiled with (the tests build small compilations from them too).</summary>
+    internal static IReadOnlyList<MetadataReference> RuntimeReferences => References.Value;
+
     private static IReadOnlyList<MetadataReference> LoadReferences()
     {
         var runtimeDirectory = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
@@ -64,7 +67,7 @@ internal static class FloatingPointScan
             References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
-        var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error && !IsGeneratorPartial(d)).ToList();
+        var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error && !IsGeneratorPartial(compilation, d)).ToList();
         var result = new List<string>();
         foreach (var (name, text) in files)
         {
@@ -114,18 +117,22 @@ internal static class FloatingPointScan
     }
 
     // The one compile error the scan accepts besides the constant nameof: a partial method with no body that a source generator fills,
-    // i.e. one that carries [GeneratedRegex] (the generated code is not scanned). The same method without the attribute is an error.
-    private static bool IsGeneratorPartial(Diagnostic diagnostic)
+    // i.e. one that carries the real [GeneratedRegex] of System.Text.RegularExpressions (the generated code is not scanned). The attribute
+    // is resolved by the compiler, so a look-alike that the source declares itself (alone or in another namespace) does not count. The
+    // same method without the attribute is an error.
+    private static bool IsGeneratorPartial(CSharpCompilation compilation, Diagnostic diagnostic)
     {
         if (diagnostic.Id != "CS8795" || diagnostic.Location.SourceTree is not { } tree)
         {
             return false;
         }
 
+        var model = compilation.GetSemanticModel(tree);
         var node = tree.GetRoot().FindNode(diagnostic.Location.SourceSpan);
         return node.AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } method
                && method.AttributeLists.SelectMany(list => list.Attributes)
-                   .Any(attribute => attribute.Name.ToString().Split('.')[^1] is "GeneratedRegex" or "GeneratedRegexAttribute");
+                   .Any(attribute => model.GetSymbolInfo(attribute).Symbol?.ContainingType?.ToDisplayString()
+                                     == "System.Text.RegularExpressions.GeneratedRegexAttribute");
     }
 
     // The word "nameof" in nameof(x) is not a symbol, so the compiler gives it an error type: skipped, but only where the whole call
@@ -138,14 +145,16 @@ internal static class FloatingPointScan
     // float, double, or a type that holds one: an array of them, a generic type with one among its type arguments (a nullable, a list, a
     // dictionary, a task, a tuple is a ValueTuple), a delegate such as the Func<decimal, double> of the method group decimal.ToDouble.
     // The expression's own type is read, not the type it is converted to: TimeSpan.FromSeconds(5) is a TimeSpan whatever overload the
-    // compiler picked for the argument.
-    private static bool IsBinaryFloatingPoint(ITypeSymbol? type, int depth = 0) => type switch
+    // compiler picked for the argument. A type nested inside a generic type (the ValueCollection of a Dictionary of doubles) holds the
+    // arguments of the type it sits in. A type nested deeper than 8 levels cannot be read to the bottom: it is red, never a quiet green.
+    internal static bool IsBinaryFloatingPoint(ITypeSymbol? type, int depth = 0) => type switch
     {
         null => false,
-        _ when depth > 8 => false,
+        _ when depth > 8 => true,
         { SpecialType: SpecialType.System_Single or SpecialType.System_Double } => true,
         IArrayTypeSymbol array => IsBinaryFloatingPoint(array.ElementType, depth + 1),
-        INamedTypeSymbol named => named.TypeArguments.Any(argument => IsBinaryFloatingPoint(argument, depth + 1)),
+        INamedTypeSymbol named => named.TypeArguments.Any(argument => IsBinaryFloatingPoint(argument, depth + 1))
+                                  || (named.ContainingType is { } outer && IsBinaryFloatingPoint(outer, depth + 1)),
         _ => false,
     };
 
