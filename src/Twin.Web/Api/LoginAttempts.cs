@@ -39,7 +39,15 @@ internal static class LoginAttempts
             // An account created before the lockout policy has lockout switched off; the policy covers it too.
             if (!user.LockoutEnabled)
             {
-                await users.SetLockoutEnabledAsync(user, true);
+                try
+                {
+                    await users.SetLockoutEnabledAsync(user, true);
+                }
+                catch (Exception)
+                {
+                    // A store that cannot save gives the same 401 here as for an unknown name (spec 0014 review L-3): no detail, no 500.
+                    logger.LogError("A sign-in bookkeeping step of account {UserId} failed.", user.Id);
+                }
             }
 
             if (await users.IsLockedOutAsync(user))

@@ -23,16 +23,25 @@ public class LoginTimingTests(PostgresFixture postgres)
     private sealed class CommandProbe : DbCommandInterceptor
     {
         private int _commands;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _kinds = new();
 
         public int Commands => Volatile.Read(ref _commands);
 
+        /// <summary>The commands by kind (SELECT, UPDATE, INSERT, ...), for example "SELECT=3|UPDATE=1".</summary>
+        public string Kinds => string.Join("|", _kinds.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => k.Key + "=" + k.Value));
+
         public volatile bool FailUpdates;
 
-        public void Reset() => Interlocked.Exchange(ref _commands, 0);
+        public void Reset()
+        {
+            Interlocked.Exchange(ref _commands, 0);
+            _kinds.Clear();
+        }
 
         private void Seen(DbCommand command)
         {
             Interlocked.Increment(ref _commands);
+            _kinds.AddOrUpdate(command.CommandText.TrimStart().Split(' ', 2)[0].ToUpperInvariant(), 1, (_, n) => n + 1);
             if (FailUpdates && command.CommandText.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("secret-store-detail Host=db.internal Password=hunter2");
@@ -84,12 +93,24 @@ public class LoginTimingTests(PostgresFixture postgres)
     {
         private readonly PasswordHasher<IdentityUser> _inner = new();
         private int _verifications;
+        private int _hashes;
 
         public int Verifications => Volatile.Read(ref _verifications);
 
-        public void Reset() => Interlocked.Exchange(ref _verifications, 0);
+        /// <summary>How many times a new password hash was made (the costly step the dummy check must not repeat per request).</summary>
+        public int Hashes => Volatile.Read(ref _hashes);
 
-        public string HashPassword(IdentityUser user, string password) => _inner.HashPassword(user, password);
+        public void Reset()
+        {
+            Interlocked.Exchange(ref _verifications, 0);
+            Interlocked.Exchange(ref _hashes, 0);
+        }
+
+        public string HashPassword(IdentityUser user, string password)
+        {
+            Interlocked.Increment(ref _hashes);
+            return _inner.HashPassword(user, password);
+        }
 
         public PasswordVerificationResult VerifyHashedPassword(IdentityUser user, string hashedPassword, string providedPassword)
         {
@@ -137,16 +158,36 @@ public class LoginTimingTests(PostgresFixture postgres)
         var (factory, client, probe, _) = await StartAsync();
         await using var _ = factory;
         var counts = new Dictionary<string, int>();
+        var kinds = new Dictionary<string, string>();
 
         await foreach (var (state, user, password) in FailedSignInsAsync(client))
         {
             probe.Reset();
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync(user, password)).StatusCode);
             counts[state] = probe.Commands;
+            kinds[state] = probe.Kinds;
         }
 
         Assert.All(counts.Values, count => Assert.True(count > 0));
         Assert.Single(counts.Values.Distinct());
+        // Review L-2: not only the same total, the same kinds of command (a read swapped for a write would show here).
+        Assert.Single(kinds.Values.Distinct());
+        Assert.Contains("UPDATE=", kinds["unknown"]);
+        Assert.Contains("SELECT=", kinds["unknown"]);
+    }
+
+    // Review L-2: the dummy password hash is made once at start-up, so the first unknown-name sign-in costs what every later one does.
+    [Fact]
+    public async Task The_First_Unknown_Name_Sign_In_Does_Not_Make_A_New_Password_Hash()
+    {
+        var (factory, client, _, verifies) = await StartAsync();
+        await using var _ = factory;
+        verifies.Reset();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync("nobody", Wrong)).StatusCode);
+
+        Assert.Equal(0, verifies.Hashes);
+        Assert.Equal(1, verifies.Verifications);
     }
 
     // AC-3
@@ -226,5 +267,34 @@ public class LoginTimingTests(PostgresFixture postgres)
         Assert.DoesNotContain(lines.Where(l => l.StartsWith("Twin.", StringComparison.Ordinal)), l => l.Contains("secret-store-detail") || l.Contains("hunter2"));
         Assert.DoesNotContain(lines, l => l.Contains(typedPassword, StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains(typedUser, StringComparison.OrdinalIgnoreCase));
+        // Review L-1: an exception handed to the logger would not show in the rendered line, so look at the exceptions themselves:
+        // the application's own entries carry none, and no entry's exception text holds the typed password or name.
+        var exceptions = factory.LogExceptions.ToArray();
+        Assert.DoesNotContain(exceptions, e => e.StartsWith("Twin.", StringComparison.Ordinal));
+        Assert.DoesNotContain(exceptions, e => e.Contains(typedPassword, StringComparison.Ordinal) || e.Contains(typedUser, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Review L-3: an account created before the lockout policy (lockout switched off) gets the same 401 as an unknown name when the store cannot save.
+    [Fact]
+    public async Task A_Legacy_Account_Whose_Store_Cannot_Save_The_First_Attempt_Still_Gets_The_Same_401()
+    {
+        var (factory, client, probe, _) = await StartAsync();
+        await using var _ = factory;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            var admin = (await users.FindByNameAsync("admin"))!;
+            Assert.True((await users.SetLockoutEnabledAsync(admin, false)).Succeeded);
+        }
+
+        probe.FailUpdates = true;
+        var response = await client.LoginAsync("admin", Wrong);
+        probe.FailUpdates = false;
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains("Kullanıcı adı veya parola hatalı.", body);
+        Assert.DoesNotContain("secret-store-detail", body);
+        Assert.DoesNotContain(factory.LogExceptions, e => e.StartsWith("Twin.", StringComparison.Ordinal));
     }
 }

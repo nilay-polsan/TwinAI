@@ -15,6 +15,7 @@ builder.Services.AddScoped<ScenarioQueries>();
 builder.Services.AddScoped<CompareScenariosUseCase>();
 builder.Services.AddSingleton(new AssistantOptions(TimeSpan.FromSeconds(builder.Configuration.GetValue("Assistant:TimeoutSeconds", 10))));
 builder.Services.AddScoped<AskAssistantUseCase>();
+builder.Services.AddSingleton<DummyPasswordCheck>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
@@ -101,6 +102,7 @@ app.MapApi();
 app.MapFallbackToFile("{*path:regex(^(?!api(/|$))(?!.*\\.(?!.*/)).*$)}", "index.html").AllowAnonymous();
 
 await app.Services.InitializeDatabaseAsync();
+_ = app.Services.GetRequiredService<DummyPasswordCheck>(); // the dummy password hash is made now, not on the first sign-in
 app.Run();
 
 // Needed by WebApplicationFactory<Program> in the integration tests.
