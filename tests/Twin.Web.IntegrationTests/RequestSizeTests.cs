@@ -199,10 +199,12 @@ public class RequestSizeTests(PostgresFixture postgres)
     public async Task A_Declared_Body_Over_The_Limit_Is_Refused_Before_It_Reaches_A_Use_Case()
     {
         var provider = new CountingClient();
-        var (factory, http, client) = await StartAsync(provider);
+        var bytesRead = new List<long>();
+        var (factory, http, client) = await StartAsync(provider, bytesRead: bytesRead);
         await using var _ = factory;
         var id = await SaveAsync(client, "Mevcut");
         var before = await (await client.GetAsync("/api/scenarios")).Content.ReadAsStringAsync();
+        bytesRead.Clear();
 
         var assistant = await PostRawAsync(http, $"/api/scenarios/{id}/assistant", Json(AssistantBody(Limit + 1)));
         var save = await PostRawAsync(http, "/api/scenarios", Json(AssistantBody(Limit + 1)));
@@ -212,6 +214,7 @@ public class RequestSizeTests(PostgresFixture postgres)
         await AssertRequestTooLargeAsync(save);
         Assert.Equal(before, after);
         Assert.Equal(0, provider.Calls);
+        Assert.Empty(bytesRead); // a declared length over the limit is refused without a single byte of the body being read
     }
 
     // AC-3
