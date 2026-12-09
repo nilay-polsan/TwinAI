@@ -226,7 +226,7 @@ public class ForbiddenDependencyTests
     // Spec 0011: the scan also reads the compiler's types, so a double that has no keyword, literal or name of its own is found.
     // One source file per scan, written on a single line so the reported line number is 1.
     private static string Wrap(string statement, string usings = "") =>
-        usings + "class C { void M(decimal a, decimal d, int x, string s, IEnumerable<int> items) { " + statement + " } }";
+        usings + "class C { void Run(decimal a, decimal d, int x, string s, IEnumerable<int> items) { " + statement + " } }";
 
     private static IReadOnlyList<string> Scan(string source) =>
         FloatingPointScan.Offences(new Dictionary<string, string> { ["A.cs"] = source });
@@ -284,10 +284,13 @@ public class ForbiddenDependencyTests
     }
 
     // AC-4: what cannot be resolved is a failure of its own, never a quiet green.
-    [Fact]
-    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_What_It_Cannot_Resolve()
+    [Theory]
+    [InlineData("var q = Bilinmeyen.Hesapla();")]
+    [InlineData("var q = nameof(a, a);")] // not a real nameof: the exception for the word "nameof" must not hide it
+    [InlineData("var q = s.Bilinmeyen;")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_What_It_Cannot_Resolve(string statement)
     {
-        var source = Wrap("var q = Bilinmeyen.Hesapla();");
+        var source = Wrap(statement);
 
         Assert.Equal(["A.cs:1: çözülemedi: " + source], Scan(source));
     }
@@ -302,6 +305,7 @@ public class ForbiddenDependencyTests
     [InlineData("var y = items.Single();")]
     [InlineData("var y = s.Length;")]
     [InlineData("var y = TimeSpan.FromSeconds(5);")]
+    [InlineData("var y = nameof(a);")]
     public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_Lawful_Code_Without_A_Compiler_Complaint(string statement)
     {
         Assert.Empty(Scan(Wrap(statement)));
@@ -322,15 +326,28 @@ public class ForbiddenDependencyTests
     [InlineData("Twin.Application")]
     public void Architecture_Money_Layers_Source_Has_No_Float_Or_Double(string project)
     {
-        var files = RepoLayout.SourceFiles(project).ToList();
-        Assert.NotEmpty(files); // an empty scan must not count as green
+        Assert.NotEmpty(RepoLayout.SourceFiles(project)); // an empty scan must not count as green
 
-        var offences = files
-            .SelectMany(file => FloatingPointScan.Offences(File.ReadLines(file)).Select(o => $"{Path.GetFileName(file)}:{o}"))
-            .ToList();
+        // The three layers are compiled together once (Application uses Domain and Simulation types); this row reports its own layer.
+        var offences = LayerOffences.Value.Where(o => o.StartsWith(project + "/", StringComparison.Ordinal)).ToList();
 
-        Assert.True(offences.Count == 0, $"float/double in {project}: " + string.Join(" | ", offences));
+        Assert.True(offences.Count == 0, $"float/double (or unresolved) in {project}: " + string.Join(" | ", offences));
     }
+
+    // One compilation for all three money layers, shared by the three rows above (spec 0011, R-6). A file is named "layer/path".
+    private static readonly Lazy<IReadOnlyList<string>> LayerOffences = new(() =>
+    {
+        var files = new Dictionary<string, string>();
+        foreach (var project in new[] { "Twin.Simulation", "Twin.Domain", "Twin.Application" })
+        {
+            foreach (var file in RepoLayout.SourceFiles(project))
+            {
+                files[project + "/" + Path.GetRelativePath(Path.Combine(RepoLayout.Root, "src", project), file).Replace('\\', '/')] = File.ReadAllText(file);
+            }
+        }
+
+        return FloatingPointScan.Offences(files);
+    });
 
     private static string Describe(TestResult result) =>
         "Forbidden dependency in: " + string.Join(", ", result.FailingTypeNames ?? []);
