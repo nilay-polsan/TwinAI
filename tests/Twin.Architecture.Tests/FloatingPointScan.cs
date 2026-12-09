@@ -118,7 +118,8 @@ internal static class FloatingPointScan
 
     // The one compile error the scan accepts besides the constant nameof: a partial method with no body that a source generator fills,
     // i.e. one that carries the real [GeneratedRegex] of System.Text.RegularExpressions (the generated code is not scanned). The attribute
-    // is resolved by the compiler, so a look-alike that the source declares itself (alone or in another namespace) does not count. The
+    // is resolved by the compiler and must come from the System.Text.RegularExpressions assembly, so a look-alike that the source
+    // declares itself (alone, in another namespace or even in that same namespace) does not count. The
     // same method without the attribute is an error.
     private static bool IsGeneratorPartial(CSharpCompilation compilation, Diagnostic diagnostic)
     {
@@ -131,8 +132,10 @@ internal static class FloatingPointScan
         var node = tree.GetRoot().FindNode(diagnostic.Location.SourceSpan);
         return node.AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } method
                && method.AttributeLists.SelectMany(list => list.Attributes)
-                   .Any(attribute => model.GetSymbolInfo(attribute).Symbol?.ContainingType?.ToDisplayString()
-                                     == "System.Text.RegularExpressions.GeneratedRegexAttribute");
+                   .Any(attribute => model.GetSymbolInfo(attribute).Symbol?.ContainingType is { } type
+                                     && type.ToDisplayString() == "System.Text.RegularExpressions.GeneratedRegexAttribute"
+                                     && type.ContainingAssembly?.Name == "System.Text.RegularExpressions"
+                                     && !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly));
     }
 
     // The word "nameof" in nameof(x) is not a symbol, so the compiler gives it an error type: skipped, but only where the whole call

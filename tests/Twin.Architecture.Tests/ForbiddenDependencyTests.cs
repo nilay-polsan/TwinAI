@@ -494,11 +494,14 @@ public class ForbiddenDependencyTests
         Assert.Contains(Scan(source), o => o.StartsWith("A.cs:2: ", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_Eight_Levels_Of_Nesting_Without_Complaint()
+    // Review round 2, Info: the cap is pinned exactly. A type whose innermost argument sits at depth 7 or 8 is read; depth 9 is the red case above.
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_Eight_Levels_Of_Nesting_Without_Complaint(int wrappers)
     {
         var inner = "a";
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < wrappers; i++)
         {
             inner = $"Task.FromResult({inner})";
         }
@@ -528,6 +531,7 @@ public class ForbiddenDependencyTests
     [Theory]
     [InlineData("class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } partial class G { [GeneratedRegex(\"a\")] private static partial int R(); }")]
     [InlineData("namespace My.Other { class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } } partial class G { [My.Other.GeneratedRegex(\"a\")] private static partial int R(); }")]
+    [InlineData("namespace System.Text.RegularExpressions { class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } } partial class G { [System.Text.RegularExpressions.GeneratedRegex(\"a\")] private static partial int R(); }")] // Review round 2: same namespace, declared by the source
     public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Partial_Method_With_An_Attribute_Of_The_Same_Name_That_Is_Not_The_Generator(string source)
     {
         Assert.Contains(Scan(source), o => o.Contains("derleme hatası CS8795"));
