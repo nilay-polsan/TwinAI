@@ -185,6 +185,19 @@ describe('the question and the answer card (AC-2, AC-3)', () => {
     expect(within(card).getByText('5. yıl · weird: 1.234,50')).toBeInTheDocument();
   });
 
+  // Review round 1, I-2: a figure name that is also a property of every object is a raw name, never a function from the prototype.
+  it.each(['constructor', 'toString', '__proto__'])('shows the raw name for a figure called %s', async (figure) => {
+    const user = userEvent.setup();
+    answerWith({ references: [{ years: 3, figure, valueTry: '1234.5' }] });
+    const section = await openPanel(user);
+
+    await typeQuestion(user, 'Soru');
+    await user.click(ask());
+
+    const card = await within(section).findByRole('status');
+    expect(within(card).getByText(`3. yıl · ${figure}: 1.234,50`)).toBeInTheDocument();
+  });
+
   it('shows the fixed no-data text as it is: no references, labels still there, no error', async () => {
     const user = userEvent.setup();
     answerWith({ text: 'Bu soruyu yanıtlayacak veri yok.', references: [], hasData: false });
@@ -318,6 +331,29 @@ describe('asking, one request at a time (AC-7)', () => {
     release();
     expect(await within(section).findByText(ASSISTANT_ANSWER.text)).toBeInTheDocument();
     expect(ask()).toBeEnabled();
+  });
+
+  // Review round 1, I-1: a click on a disabled button never reaches the handler, so only two submits of the form itself
+  // in one act (before React draws the disabled button) prove the in-flight guard.
+  it('sends a single request when the form is submitted twice before the screen updates', async () => {
+    const user = userEvent.setup();
+    const { promise, release } = gate();
+    server.assistantGate = promise;
+    const section = await openPanel(user);
+    await typeQuestion(user, 'Soru');
+    const form = ask().closest('form') as HTMLFormElement;
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => {
+      expect(assistantCalls()).toHaveLength(1);
+    });
+    release();
+    expect(await within(section).findByText(ASSISTANT_ANSWER.text)).toBeInTheDocument();
+    expect(assistantCalls()).toHaveLength(1);
   });
 
   it('takes the previous answer away as soon as a new question is sent', async () => {
