@@ -227,6 +227,43 @@ describe('after a save, the section goes with the saved result (AC-4)', () => {
   });
 });
 
+describe('while "Hesapla" is pressed again and still waiting (AC-4, review round 1 Low-2)', () => {
+  it('takes the section away at once, not only when the new answer lands', async () => {
+    const user = userEvent.setup();
+    await calculateAndSave(user);
+    await user.type(box(), 'Soru');
+    const { promise, release } = gate();
+    server.gate = promise;
+
+    await user.click(screen.getByRole('button', { name: 'Hesapla' }));
+
+    expect(heading()).not.toBeInTheDocument();
+    release();
+    await screen.findByRole('table');
+    expect(heading()).not.toBeInTheDocument();
+  });
+});
+
+describe('a second save that fails (review round 1 Info-2)', () => {
+  it('leaves the section of the first save, which is still the scenario on screen', async () => {
+    const user = userEvent.setup();
+    await calculateAndSave(user, 'Bir');
+    const first = server.scenarios.find((s) => s.name === 'Bir')?.id;
+    server.saveStatus = 500;
+
+    await saveAs(user, 'İki');
+
+    expect(
+      await screen.findByText('Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'),
+    ).toBeInTheDocument();
+    expect(heading()).toBeInTheDocument();
+    await user.type(box(), 'Soru');
+    await user.click(ask());
+    await within(section()).findByText(ASSISTANT_ANSWER.text);
+    expect(assistantCalls().map((c) => c.url)).toEqual([`/api/scenarios/${first ?? ''}/assistant`]);
+  });
+});
+
 describe('the same result saved under a second name (AC-5)', () => {
   it('starts the section empty and asks about the second save', async () => {
     const user = userEvent.setup();
@@ -295,6 +332,30 @@ describe('a save answer that arrives late (AC-6)', () => {
     await user.click(await screen.findByRole('button', { name: 'Referans senaryosunu aç' }));
     await screen.findByText(/Açılan senaryo: Referans/);
     release();
+    await settle();
+
+    await user.type(box(), 'Soru');
+    await user.click(ask());
+    await within(section()).findByText(ASSISTANT_ANSWER.text);
+    expect(assistantCalls().map((c) => c.url)).toEqual(['/api/scenarios/a/assistant']);
+  });
+});
+
+describe('a save made while an open is still waiting (AC-6, review round 1 Low-1)', () => {
+  it('keeps the section bound to the opened scenario when the save answer lands after the open', async () => {
+    const user = userEvent.setup();
+    await calculate(user);
+    const open = gate();
+    const save = gate();
+    server.openGate = open.promise;
+    server.saveGate = save.promise;
+
+    await user.click(await screen.findByRole('button', { name: 'Referans senaryosunu aç' }));
+    // The save form is still on screen while the open waits, so a save can be made now.
+    await saveAs(user, 'Yeni');
+    open.release();
+    await screen.findByText(/Açılan senaryo: Referans/);
+    save.release();
     await settle();
 
     await user.type(box(), 'Soru');

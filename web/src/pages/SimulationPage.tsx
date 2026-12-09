@@ -148,6 +148,8 @@ export function SimulationPage() {
     setCalculating(true);
     setErrors({});
     setSavedMessage(null);
+    // Pressing "Hesapla" again ends the link to the saved scenario now, not only when the new answer lands.
+    setShown((current) => (current?.savedId ? { ...current, savedId: undefined } : current));
     api.simulate(toWire(form)).then(
       (response) => {
         setShown({ key, points: response.points });

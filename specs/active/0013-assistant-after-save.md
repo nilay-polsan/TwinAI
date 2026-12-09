@@ -21,7 +21,7 @@ Bu spec 0010'un "Constraints & out of scope" satırındaki "yeni kaydedilmiş se
   mesajı bugünkü gibi kalır; "Açıldı" bilgi satırı çıkmaz, kaydetme formu gizlenmez.
 - R-2 — Bu bölümden sorulan soru, kaydetme isteğinin döndürdüğü senaryo kimliğiyle gider; soru, yanıt, etiketler, hatalar,
   sayaç ve her davranış spec 0010'daki gibidir (yeni bir davranış yoktur).
-- R-3 — Kaydetme başarısız olursa (ad hatası, aynı ad, ağ, beklenmeyen hata) bölüm görünmez ve bugünkü hata mesajları
+- R-3 — Kaydetme başarısız olursa (ad hatası, aynı ad, ağ, beklenmeyen hata) ilk kayıtta bölüm görünmez; daha önce başarılı bir kayıt varsa onun bölümü kalır (ekrandaki sonuç hâlâ o kaydedilmiş senaryodur) ve bugünkü hata mesajları
   değişmez.
 - R-4 — Bölüm yalnızca kaydedilen senaryonun sonucu ekrandayken görünür: girdiler düzenlenip sonuç gizlenince ya da "Hesapla"
   yeniden basılıp sonuç kaydedilmemiş bir hesaplama haline gelince bölüm kalkar ve soru, yanıt ve hata temizlenir
@@ -56,7 +56,7 @@ Bu spec 0010'un "Constraints & out of scope" satırındaki "yeni kaydedilmiş se
 - [ ] AC-2 — Bölümden gönderilen soru, kaydetme yanıtındaki kimlikle sunucuya gider (gövdede yalnızca kırpılmış soru, CSRF
   jetonu diğer çağrılardaki gibi); sahte sağlayıcıdan gelen yanıtta spec 0010'daki etiketler ("Sentetik (ÖRNEK VERİ)", "Örnek
   yanıt (sahte sağlayıcı)"), soru, metin ve referanslar görünür.
-- [ ] AC-3 — Kaydetme başarısızken (400 ad hatası, 409 aynı ad, ağ hatası, 500) bölüm görünmez ve bugünkü hata mesajı
+- [ ] AC-3 — Kaydetme başarısızken (400 ad hatası, aynı ad dahil, ağ hatası, 500) ilk kayıtta bölüm görünmez ve bugünkü hata mesajı
   aynen görünür; kaydedilmemiş bir hesaplamada bölüm yoktur.
 - [ ] AC-4 — Kaydetmeden sonra bir girdi düzenlenince ya da "Hesapla" yeniden basılınca bölüm kalkar; sonuç aynı kayıtlı
   senaryo olarak geri gelmez; daha önce yazılmış soru, yanıt ve hata ekranda kalmaz.
