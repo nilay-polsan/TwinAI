@@ -53,6 +53,22 @@ export interface ScenarioSummary {
   createdUtc: string;
 }
 
+/** One stored engine figure the assistant's answer rests on (spec 0009); `figure` is base, scenario or difference. */
+export interface AssistantReference {
+  years: number;
+  figure: string;
+  valueTry: string;
+}
+
+/** The server's answer to a question about a saved scenario; the screen shows it as it is. */
+export interface AssistantAnswer {
+  text: string;
+  references: AssistantReference[];
+  source: string;
+  provider: string;
+  hasData: boolean;
+}
+
 /** Server field name → Turkish messages. */
 export type FieldErrors = Record<string, string[]>;
 
@@ -128,6 +144,10 @@ export const api = {
     request<Scenario>('POST', '/api/scenarios', { name, input }),
   listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
   openScenario: (id: string) => request<Scenario>('GET', `/api/scenarios/${id}`),
+  askAssistant: (id: string, question: string) =>
+    request<AssistantAnswer>('POST', `/api/scenarios/${encodeURIComponent(id)}/assistant`, {
+      question,
+    }),
   compare: (ids: string[], reference?: string) =>
     request<Comparison>(
       'GET',

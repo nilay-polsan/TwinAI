@@ -1,6 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ProjectionNote, SampleDataBadge } from '../components/Badges';
+import { AssistantPanel } from '../components/AssistantPanel';
 import { Field } from '../components/Field';
 import { ResultsTable } from '../components/ResultsTable';
 import {
@@ -69,6 +70,8 @@ interface Shown {
   /** The wire input the figures were computed for: the result is shown only while the form still matches. */
   key: string;
   points: Point[];
+  /** Set only for a saved scenario that was opened: the assistant is asked about that one. */
+  openedId?: string;
   openedName?: string;
   openedAt?: string;
 }
@@ -185,6 +188,7 @@ export function SimulationPage() {
         setShown({
           key: JSON.stringify(toWire(next)),
           points: scenario.points,
+          openedId: scenario.id,
           openedName: scenario.name,
           openedAt: new Date(scenario.createdUtc).toLocaleString('tr-TR'),
         });
@@ -306,6 +310,8 @@ export function SimulationPage() {
           !calculating && <p>{tr.sim.empty}</p>
         )}
       </section>
+
+      {result?.openedId && <AssistantPanel key={result.openedId} scenarioId={result.openedId} />}
 
       <section aria-labelledby="saved-title" className="flex flex-col gap-3">
         <h2 id="saved-title" className="text-lg font-semibold">
