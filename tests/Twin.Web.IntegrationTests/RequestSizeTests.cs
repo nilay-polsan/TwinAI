@@ -235,6 +235,41 @@ public class RequestSizeTests(PostgresFixture postgres)
         Assert.InRange(read, Limit, Limit + 1);
     }
 
+    // VERIFY 5b: bytes of a chunked body that the counting stream reads must not reach the logs or the response.
+    [Fact]
+    public async Task A_Chunked_Body_Over_The_Limit_Leaves_Its_Content_Neither_In_The_Response_Nor_In_The_Logs()
+    {
+        var (factory, http, client) = await StartAsync();
+        await using var _ = factory;
+        var id = await SaveAsync(client, "Mevcut");
+        const string marker = "ZQXMARKERCHUNKED";
+
+        var response = await PostRawAsync(
+            http, $"/api/scenarios/{id}/assistant", new StreamedContent(Limit * 3, "{\"question\":\"Soru\",\"pad\":\"" + marker), chunked: true);
+        var text = await response.Content.ReadAsStringAsync();
+
+        await AssertRequestTooLargeAsync(response);
+        Assert.DoesNotContain(marker, text);
+        Assert.DoesNotContain(factory.Logs, line => line.Contains(marker));
+    }
+
+    // VERIFY 7a: the limit is for /api only; an oversized body to another path is not refused with the size problem.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_Body_Over_The_Limit_On_A_Path_Outside_Api_Is_Not_Refused_As_Too_Large(bool chunked)
+    {
+        var (factory, http, _) = await StartAsync();
+        await using var _ = factory;
+        HttpContent content = chunked ? new StreamedContent(Limit * 4, "{\"pad\":\"") : Json(AssistantBody(Limit * 4));
+
+        var response = await PostRawAsync(http, "/not-api", content, chunked);
+        var text = await response.Content.ReadAsStringAsync();
+
+        Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.DoesNotContain("requestTooLarge", text);
+    }
+
     // AC-4
     [Fact]
     public async Task A_Body_Of_Exactly_The_Limit_Is_Accepted_And_One_Byte_More_Is_Refused()
