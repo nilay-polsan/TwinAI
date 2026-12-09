@@ -1,6 +1,6 @@
 # Spec 0012 — İstek gövdesi boyut sınırı
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done
@@ -40,35 +40,37 @@ göreceği yanıttır (aşağıdaki ölçütler).
 - Backlog: B-18'in "istek gövdesi boyut sınırı" parçasını kapatır; B-18'in kalanı açık kalır.
 
 ## Acceptance criteria
-- [ ] AC-1 — Sınırın altındaki normal istekler bugünkü gibi çalışır: giriş, benzetim, senaryo kaydı, karşılaştırma ve asistan
+- [x] AC-1 — Sınırın altındaki normal istekler bugünkü gibi çalışır: giriş, benzetim, senaryo kaydı, karşılaştırma ve asistan
   (500 karakterlik, her karakteri en kötü kaçışlı yazılmış soru dahil); mevcut testler değiştirilmeden yeşil kalır.
-- [ ] AC-2 — Gövdesi sınırı aşan istek (`Content-Length` ile bildirilmiş) 413 alır ve kullanım senaryosuna ulaşmaz: senaryo
+- [x] AC-2 — Gövdesi sınırı aşan istek (`Content-Length` ile bildirilmiş) 413 alır ve kullanım senaryosuna ulaşmaz: senaryo
   kaydı sonrası liste değişmez, asistan isteğinde sağlayıcı çağrılmaz.
-- [ ] AC-3 — Uzunluk bildirmeyen (parçalı) ve gerçek gövdesi sınırı aşan istek de 413 alır; sınır aşıldığında okuma durur
+- [x] AC-3 — Uzunluk bildirmeyen (parçalı) ve gerçek gövdesi sınırı aşan istek de 413 alır; sınır aşıldığında okuma durur
   (tüm gövde okunmadan).
-- [ ] AC-4 — Sınır değerinde: tam 16 384 bayt gövde kabul edilir (bugünkü kurallara göre işlenir), 16 385 bayt 413 alır.
-- [ ] AC-5 — 413 yanıtı `ProblemDetails` biçimindedir: Türkçe başlık, kararlı `code` = `requestTooLarge`; gövde metni, yol,
+- [x] AC-4 — Sınır değerinde: tam 16 384 bayt gövde kabul edilir (bugünkü kurallara göre işlenir), 16 385 bayt 413 alır.
+- [x] AC-5 — 413 yanıtı `ProblemDetails` biçimindedir: Türkçe başlık, kararlı `code` = `requestTooLarge`; gövde metni, yol,
   istisna ya da yığın izi içermez ve günlüğe gövde yazılmaz.
-- [ ] AC-6 — Boyut kuralı yetkiden önce çalışır: **bildirilmiş uzunluğu** sınırı aşan oturumsuz istek (giriş dahil) ve CSRF belirteci
+- [x] AC-6 — Boyut kuralı yetkiden önce çalışır: **bildirilmiş uzunluğu** sınırı aşan oturumsuz istek (giriş dahil) ve CSRF belirteci
   olmayan aşırı büyük istek 413 alır (401 ya da 400 değil); sınırın altındaki oturumsuz istek bugünkü gibi 401 alır. Uzunluk bildirmeyen
   (parçalı) oturumsuz bir istek korumalı uç noktada gövde okunmadan 401 alır (A-1 of plan 0012); giriş ucu gövdesini okuduğu için orada 413 alır.
-- [ ] AC-7 — Sınır `Http:MaxRequestBodyBytes` ile değişir (daha küçük değerde bir önceki normal istek 413 olur); sıfır ya da
+- [x] AC-7 — Sınır `Http:MaxRequestBodyBytes` ile değişir (daha küçük değerde bir önceki normal istek 413 olur); sıfır ya da
   negatif değer uygulamanın açılışını bir hatayla durdurur.
-- [ ] AC-8 — `docs/security.md` sınırı, varsayılan değeri, ayar adını ve "ters vekilin de kendi sınırı olmalı" uyarısını yazar;
+- [x] AC-8 — `docs/security.md` sınırı, varsayılan değeri, ayar adını ve "ters vekilin de kendi sınırı olmalı" uyarısını yazar;
   `specs/backlog.md` B-18'den bu parçayı çıkarır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 after approval (A-1: AC-6 says the 413-before-authorization rule applies to a declared length) |
+| Fix rounds | 2 (fix-1 one overflow fix and two tests, fix-2 test-only) |
+| Review findings: real / noise / deferred | 6 / 3 / 2 (both in one backlog item, B-20) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
+
+Evidence notes: CHECK GREEN (full, 8 steps, 134 s) at fix-2 @0ca120f (Web integration 112, Application 133, Architecture 80, Simulation 33); the commits since are plan docs and a merge of main (0010 and 0011 changes, no conflict), which CI checks. Production code changed in fix-1 only (SliceLength overflow). VERIFY broke the limit on purpose in a copy outside the repo (declared check, limit shifted by one byte in both directions and for each check, no counting, no body wrapping, middleware order, setting validation and key, default value, overflow fix, 413 body and logging) and found two test gaps (body bytes in the logs, the limit scope), closed in fix-2. It also ran the real Kestrel: declared and chunked 16385 bytes get 413 (also 1-byte chunks and multi-byte characters), 16384 is accepted by the size rule, an anonymous chunked request to a protected route gets 401 with the body unread (A-1). A chunked body that is not valid JSON gets the framework's own 400 before the limit is reached. The catch around the counting stream and the Kestrel ceiling are not visible to the test host: B-20.
