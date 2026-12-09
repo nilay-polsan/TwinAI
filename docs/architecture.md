@@ -28,7 +28,7 @@ Tailwind · React Three Fiber · Framer Motion · Recharts. Kesin sürümler `do
 - Bağımlılık yönü: `Web → Application → (Simulation, Domain)`; `Infrastructure → Application, Domain`
   (portları uygular). Kompozisyon kökü (`Twin.Web`) DI kaydı için `Infrastructure`'a başvurur.
 - Frontend yalnızca HTTP API ile konuşur. Parasal değerler API'de **string** taşınır.
-- AI asistan sayı üretmez: motoru (Application üzerinden) çalıştırır ve çıktısını yorumlar; araç erişimi salt okunurdur.
+- AI asistan sayı üretmez: motoru (Application üzerinden) çalıştırır ve çıktısını yorumlar; araç erişimi salt okunurdur. Sağlayıcı portu (`IAssistantClient`) `Twin.Application`'dadır, uyarlayıcısı `Twin.Infrastructure`'dadır (şimdilik çevrimdışı `fake`); yanıtın sayı denetimi `Application`'da yapılır (spec 0009, ADR 0003).
 - Gerçek veri kaynakları `Application`'daki port arayüzleriyle bağlanır (API bağlantı noktaları); sentetik sağlayıcı ilk uygulamadır.
 
 ## Forbidden dependencies (make them testable)

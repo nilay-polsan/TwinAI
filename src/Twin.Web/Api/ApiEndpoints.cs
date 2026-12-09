@@ -62,6 +62,26 @@ internal static class ApiEndpoints
             return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : ErrorMessages.Validation(result.Errors);
         });
 
+        api.MapPost("/scenarios/{id:guid}/assistant", async (Guid id, AssistantRequestDto? body, AskAssistantUseCase useCase, CancellationToken ct) =>
+        {
+            var result = await useCase.ExecuteAsync(new AskAssistantRequest(id, body?.Question), ct);
+            if (result.IsSuccess)
+            {
+                return Results.Ok(Mapping.ToDto(result.Value!));
+            }
+
+            var error = result.Errors[0];
+            return error.Code switch
+            {
+                InputErrorCodes.NotFound => Results.Problem(title: ErrorMessages.For("id", error.Code), statusCode: StatusCodes.Status404NotFound),
+                InputErrorCodes.AssistantRealData => Results.Problem(title: ErrorMessages.For(error.Field, error.Code), statusCode: StatusCodes.Status409Conflict,
+                    extensions: new Dictionary<string, object?> { ["code"] = error.Code }),
+                InputErrorCodes.AssistantUnavailable => Results.Problem(title: ErrorMessages.For(error.Field, error.Code), statusCode: StatusCodes.Status503ServiceUnavailable,
+                    extensions: new Dictionary<string, object?> { ["code"] = error.Code }),
+                _ => ErrorMessages.Validation(result.Errors),
+            };
+        });
+
         api.MapGet("/scenarios/{id:guid}", async (Guid id, ScenarioQueries queries, CancellationToken ct) =>
         {
             var result = await queries.OpenAsync(id, ct);

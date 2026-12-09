@@ -24,6 +24,13 @@ public sealed record ScenarioDto(
     ScenarioInputDto Input,
     IReadOnlyList<PointDto> Points);
 
+public sealed record AssistantRequestDto(string? Question);
+
+public sealed record AssistantReferenceDto(int Years, string Figure, string ValueTry);
+
+/// <summary><see cref="HasData"/> is false for the fixed "no data" answer; <see cref="Provider"/> says who wrote the text ("fake" until a real provider exists).</summary>
+public sealed record AssistantAnswerDto(string Text, IReadOnlyList<AssistantReferenceDto> References, string Source, string Provider, bool HasData);
+
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
 public sealed record DifferencePointDto(int Years, string DifferenceTry);
@@ -50,6 +57,13 @@ internal static class Mapping
                 ToDto(c.Scenario),
                 c.DifferenceToReference?.Select(d => new DifferencePointDto(d.Years, Text(d.DifferenceTry))).ToList()))
             .ToList());
+
+    public static AssistantAnswerDto ToDto(AssistantAnswer a) => new(
+        a.Text,
+        a.References.Select(r => new AssistantReferenceDto(r.Years, r.Figure.ToString().ToLowerInvariant(), Text(r.ValueTry))).ToList(),
+        a.Source.ToString(),
+        a.Provider,
+        a.HasData);
 
     public static ScenarioDto ToDto(ScenarioDetails s) => new(
         s.Id,
