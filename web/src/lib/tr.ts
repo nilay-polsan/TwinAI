@@ -55,6 +55,28 @@ export const tr = {
     openShort: 'Aç',
     opening: 'Açılıyor…',
   },
+  assistant: {
+    title: 'Asistana sor',
+    intro:
+      'Açılan kayıtlı senaryo hakkında tek bir soru sorun; yanıt yalnızca senaryonun kendi sayılarına dayanır.',
+    questionLabel: 'Sorunuz',
+    counter: (n: number) => `${String(n)} / 500`,
+    tooLong: 'En çok 500 karakter olabilir; sorunuzu kısaltın.',
+    ask: 'Sor',
+    asking: 'Soruluyor…',
+    yourQuestion: 'Sorduğunuz soru',
+    sampleAnswer: 'Örnek yanıt (sahte sağlayıcı)',
+    provider: (name: string) => `Sağlayıcı: ${name}`,
+    referencesTitle: 'Yanıtın dayandığı değerler',
+    figures: {
+      base: 'Baz (TRY)',
+      scenario: 'Aidat artışlı (TRY)',
+      difference: 'Fark (TRY)',
+    } as Record<string, string>,
+    notFound: 'Senaryo bulunamadı.',
+    realData: 'Asistan gerçek veri için henüz kullanılamaz.',
+    unavailable: 'Asistan şu an yanıt veremiyor; daha sonra tekrar deneyin.',
+  },
   compare: {
     title: 'Senaryo Karşılaştırma',
     intro:

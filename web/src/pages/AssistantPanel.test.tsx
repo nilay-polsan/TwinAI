@@ -214,7 +214,8 @@ describe('the counter and the server rules (AC-4, AC-5)', () => {
     await user.paste(' ');
     expect(within(section).getByText('500 / 500')).toBeInTheDocument();
 
-    await user.paste('b');
+    await user.clear(box());
+    await pasteQuestion(user, 'a'.repeat(501));
     expect(within(section).getByText('501 / 500')).toBeInTheDocument();
     expect(within(section).getByText(/kısaltın/)).toBeInTheDocument();
   });
