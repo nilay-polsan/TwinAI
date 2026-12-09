@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { Point, Scenario } from '../lib/api';
+import type { AssistantAnswer, Point, Scenario } from '../lib/api';
 
 /** Reference case of spec 0001 as the server returns it (hand-calculated there). The UI never computes these. */
 export const REFERENCE_POINTS: Point[] = [
@@ -23,6 +23,15 @@ export const REFERENCE_POINTS: Point[] = [
   },
 ];
 
+/** What the server answers a valid question with (spec 0009): the stored figure of year 3, from the fake provider. */
+export const ASSISTANT_ANSWER: AssistantAnswer = {
+  text: 'Üçüncü yıl sonunda aidat artışlı fon büyüklüğü 532.000.000,00 TRY.',
+  references: [{ years: 3, figure: 'scenario', valueTry: '532000000' }],
+  source: 'Synthetic',
+  provider: 'fake',
+  hasData: true,
+};
+
 export interface FakeServer {
   signedIn: boolean;
   offline: boolean;
@@ -38,8 +47,16 @@ export interface FakeServer {
   failCompareOnce: boolean;
   /** When set, every cross-scenario difference the fake server returns is this text (the UI must show it unchanged). */
   differenceOverride: string | null;
+  /** When set, the assistant waits for it (to observe the "asking" state and a late reply). */
+  assistantGate: Promise<void> | null;
+  /** When set, the assistant answers this status with a body full of internal detail the UI must never show. */
+  assistantStatus: number | null;
+  /** When set, the next assistant call fails as if the server were unreachable. */
+  failAssistantOnce: boolean;
+  /** What a valid question gets. */
+  assistantAnswer: AssistantAnswer;
   scenarios: Scenario[];
-  requests: { method: string; url: string; body: unknown }[];
+  requests: { method: string; url: string; body: unknown; csrf: string | null }[];
 }
 
 function json(body: unknown, status = 200): Response {
@@ -94,6 +111,33 @@ async function compare(server: FakeServer, url: string): Promise<Response> {
   });
 }
 
+/** The fake server's answer to POST /api/scenarios/{id}/assistant: the server's own rules (trim, 500 characters) and a scripted reply. */
+async function assistant(server: FakeServer, id: string, body: unknown): Promise<Response> {
+  if (server.assistantGate) await server.assistantGate;
+  if (server.failAssistantOnce) {
+    server.failAssistantOnce = false;
+    throw new TypeError('Failed to fetch');
+  }
+  if (server.assistantStatus === 401) {
+    server.signedIn = false;
+    return json({ title: 'Unauthorized' }, 401);
+  }
+  if (server.assistantStatus) {
+    return json(
+      { title: 'DAHILI-AYRINTI Host=db.internal Password=hunter2', code: 'assistantUnavailable' },
+      server.assistantStatus,
+    );
+  }
+  const question = ((body as { question?: string | null }).question ?? '').trim();
+  const bad = (message: string) =>
+    json({ title: 'Girdi geçersiz.', errors: { question: [message] } }, 400);
+  if (!question) return bad('Soru boş bırakılamaz.');
+  if (question.length > 500) return bad('Soru en çok 500 karakter olabilir.');
+  if (!server.scenarios.some((s) => s.id === id))
+    return json({ title: 'Senaryo bulunamadı.' }, 404);
+  return json(server.assistantAnswer);
+}
+
 /** An in-memory stand-in for the API, installed as the global fetch. */
 export function installFakeServer(): FakeServer {
   const server: FakeServer = {
@@ -105,6 +149,10 @@ export function installFakeServer(): FakeServer {
     compareGate: null,
     failCompareOnce: false,
     differenceOverride: null,
+    assistantGate: null,
+    assistantStatus: null,
+    failAssistantOnce: false,
+    assistantAnswer: ASSISTANT_ANSWER,
     scenarios: [],
     requests: [],
   };
@@ -117,7 +165,8 @@ export function installFakeServer(): FakeServer {
       }
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
-      server.requests.push({ method, url: input, body });
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      server.requests.push({ method, url: input, body, csrf: headers['X-CSRF-TOKEN'] ?? null });
 
       if (input === '/api/csrf') return json({ token: 'test-token' });
       if (input === '/api/auth/login') {
@@ -187,6 +236,8 @@ export function installFakeServer(): FakeServer {
       if (input.startsWith('/api/scenarios/compare')) {
         return compare(server, input);
       }
+      const asked = /^\/api\/scenarios\/([^/]+)\/assistant$/.exec(input);
+      if (asked && method === 'POST') return assistant(server, asked[1] as string, body);
       const opened = /^\/api\/scenarios\/(.+)$/.exec(input);
       if (opened) {
         const found = server.scenarios.find((s) => s.id === opened[1]);
