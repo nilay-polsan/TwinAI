@@ -49,8 +49,9 @@ göreceği yanıttır (aşağıdaki ölçütler).
 - [ ] AC-4 — Sınır değerinde: tam 16 384 bayt gövde kabul edilir (bugünkü kurallara göre işlenir), 16 385 bayt 413 alır.
 - [ ] AC-5 — 413 yanıtı `ProblemDetails` biçimindedir: Türkçe başlık, kararlı `code` = `requestTooLarge`; gövde metni, yol,
   istisna ya da yığın izi içermez ve günlüğe gövde yazılmaz.
-- [ ] AC-6 — Boyut kuralı yetkiden önce çalışır: oturumsuz aşırı büyük istek (giriş dahil) ve CSRF belirteci olmayan aşırı büyük
-  istek 413 alır (401 ya da 400 değil); sınırın altındaki oturumsuz istek bugünkü gibi 401 alır.
+- [ ] AC-6 — Boyut kuralı yetkiden önce çalışır: **bildirilmiş uzunluğu** sınırı aşan oturumsuz istek (giriş dahil) ve CSRF belirteci
+  olmayan aşırı büyük istek 413 alır (401 ya da 400 değil); sınırın altındaki oturumsuz istek bugünkü gibi 401 alır. Uzunluk bildirmeyen
+  (parçalı) oturumsuz bir istek korumalı uç noktada gövde okunmadan 401 alır (A-1 of plan 0012); giriş ucu gövdesini okuduğu için orada 413 alır.
 - [ ] AC-7 — Sınır `Http:MaxRequestBodyBytes` ile değişir (daha küçük değerde bir önceki normal istek 413 olur); sıfır ya da
   negatif değer uygulamanın açılışını bir hatayla durdurur.
 - [ ] AC-8 — `docs/security.md` sınırı, varsayılan değeri, ayar adını ve "ters vekilin de kendi sınırı olmalı" uyarısını yazar;

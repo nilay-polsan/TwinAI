@@ -306,6 +306,49 @@ public class RequestSizeTests(PostgresFixture postgres)
         await AssertRequestTooLargeAsync(response);
     }
 
+    // AC-6 as amended (A-1): the 413 before sign-in rule is for a DECLARED length. A chunked body has no declared length, so a protected
+    // route refuses an anonymous caller (401) before any byte is read, and the body is never counted.
+    [Fact]
+    public async Task An_Anonymous_Chunked_Body_Over_The_Limit_Gets_401_On_A_Protected_Route_Without_Being_Read()
+    {
+        var bytesRead = new List<long>();
+        var (factory, anonymous, _) = await StartAsync(signedIn: false, bytesRead: bytesRead);
+        await using var _ = factory;
+
+        var response = await PostRawAsync(anonymous, "/api/scenarios", new StreamedContent(Limit + 1), chunked: true);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.DoesNotContain(bytesRead, read => read > 0);
+    }
+
+    // The sign-in route is open to anyone and reads its body, so a chunked body over the limit is counted there and refused with 413.
+    [Fact]
+    public async Task An_Anonymous_Chunked_Sign_In_Body_Over_The_Limit_Is_Refused_With_413_And_Reading_Stops_At_The_Limit()
+    {
+        var bytesRead = new List<long>();
+        var (factory, anonymous, _) = await StartAsync(signedIn: false, bytesRead: bytesRead);
+        await using var _ = factory;
+
+        var response = await PostRawAsync(anonymous, "/api/auth/login", new StreamedContent(Limit + 1, "{\"pad\":\""), chunked: true);
+
+        await AssertRequestTooLargeAsync(response);
+        Assert.Contains(bytesRead, read => read == Limit + 1);
+        Assert.DoesNotContain(bytesRead, read => read > Limit + 1);
+    }
+
+    // Review round 1, L-1: a very large setting must not break every body read (the slice length once overflowed to zero).
+    [Fact]
+    public async Task A_Huge_Limit_Setting_Does_Not_Break_Normal_Requests()
+    {
+        var (factory, _, client) = await StartAsync(settings: new Dictionary<string, string> { ["Http:MaxRequestBodyBytes"] = long.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        await using var _ = factory;
+
+        var id = await SaveAsync(client, "Büyük sınırda kaydedilen");
+        var ask = await client.PostAsync($"/api/scenarios/{id}/assistant", new { question = "Soru" });
+
+        Assert.Equal(HttpStatusCode.OK, ask.StatusCode);
+    }
+
     // AC-7
     [Fact]
     public async Task The_Limit_Follows_The_Setting()

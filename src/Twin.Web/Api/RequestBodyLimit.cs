@@ -32,7 +32,7 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         var remaining = maxBytes - _total;
-        var read = await inner.ReadAsync(buffer[..(int)Math.Min(buffer.Length, remaining + 1)], cancellationToken);
+        var read = await inner.ReadAsync(buffer[..SliceLength(buffer.Length, remaining)], cancellationToken);
         return Count(read, remaining);
     }
 
@@ -44,7 +44,7 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
     public override int Read(Span<byte> buffer)
     {
         var remaining = maxBytes - _total;
-        var read = inner.Read(buffer[..(int)Math.Min(buffer.Length, remaining + 1)]);
+        var read = inner.Read(buffer[..SliceLength(buffer.Length, remaining)]);
         return Count(read, remaining);
     }
 
@@ -57,6 +57,9 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
     public override void SetLength(long value) => throw new NotSupportedException();
 
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    /// <summary>One byte more than what is left, so an excess shows up, but never more than the buffer (and never an overflow for a huge limit).</summary>
+    private static int SliceLength(int bufferLength, long remaining) => remaining >= bufferLength ? bufferLength : (int)remaining + 1;
 
     private int Count(int read, long remaining)
     {
