@@ -1,9 +1,9 @@
 # Spec 0012 — İstek gövdesi boyut sınırı
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
-- Self-critique: pending (kullanıcı onayı bekleniyor)
+- Self-critique: done
 
 ## Intent
 API bugün istek gövdesini boyut sınırı koymadan okuyor: sunucunun varsayılanı yaklaşık 30 MB. Oysa en büyük meşru istek birkaç
