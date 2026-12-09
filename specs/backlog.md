@@ -14,7 +14,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
 
-- **B-1** — Gönderilebilecek veri kararlaştırıldı (ADR 0003: yalnızca `Synthetic`, port arkasında); kalan: sağlayıcı ürünü, fiyat ve veri konumu POLSAN'dan öğrenilecek, `Real` veri gönderimi ayrı ADR; asistan portu ve sahte istemci var (spec 0009), kalan: gerçek sağlayıcı ve arayüz — Source: bootstrap 2026-11-26, ADR 0003 2026-12-08, spec 0009 2026-12-09 — Severity: decision
+- **B-1** — Gönderilebilecek veri kararlaştırıldı (ADR 0003: yalnızca `Synthetic`, port arkasında); kalan: sağlayıcı ürünü, fiyat ve veri konumu POLSAN'dan öğrenilecek, `Real` veri gönderimi ayrı ADR; asistan portu, sahte istemci (spec 0009) ve arayüz (spec 0010) var, kalan: gerçek sağlayıcı — Source: bootstrap 2026-11-26, ADR 0003 2026-12-08, spec 0009 2026-12-09 — Severity: decision
   — Recommendation: AI asistan spec'inden önce sağlayıcıyı ve gönderilebilecek veriyi (hassas alan 5) ADR ile karara bağla — Deferred by: nilay.cezik, 2026-11-26, öncelik sırasında AI en sonda
 - **B-2** — Kimlik, yetki ve denetim izi kararı verildi (ADR 0002: üretimde kurumsal OIDC, yerel giriş yalnızca dev/test); kalan: uygulama spec'i (OIDC, grup-rol eşleme, denetim izi) ve KVKK/veri kaynağı için ayrı ADR; ikisi de POLSAN BT ve KVKK girdisi bekliyor — Source: bootstrap 2026-11-26, ADR 0002 2026-12-08 — Severity: decision
   — Recommendation: Gerçek veri entegrasyonu spec'inden önce ADR ve güvenlik spec'i yaz (hassas alan 6) — Deferred by: nilay.cezik, 2026-11-26, şimdilik yalnızca sentetik veri

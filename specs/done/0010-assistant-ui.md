@@ -1,6 +1,6 @@
 # Spec 0010 — Asistan arayüzü
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0010-plan.md`
 - Self-critique: done
@@ -66,47 +66,47 @@ birden çok senaryo hakkında soru, gerçek veri.
 - Split: önerilmedi; tek yetenek (asistana soru sormak), 9 ölçüt.
 
 ## Acceptance criteria
-- [ ] AC-1 — Kayıtlı bir senaryo açılınca "Asistana sor" bölümü (soru kutusu, "0 / 500" sayacı, "Sor") görünür; ilk açılışta,
+- [x] AC-1 — Kayıtlı bir senaryo açılınca "Asistana sor" bölümü (soru kutusu, "0 / 500" sayacı, "Sor") görünür; ilk açılışta,
   hiç sonuç yokken, yalnızca hesaplanıp kaydedilmemiş bir sonuçla ve girdiler değiştirilip sonuç gizlenince görünmez.
-- [ ] AC-2 — Geçerli bir soruda istek açılan senaryonun kimliğiyle gider ve gövdesinde yalnızca kırpılmış soru vardır (CSRF
+- [x] AC-2 — Geçerli bir soruda istek açılan senaryonun kimliğiyle gider ve gövdesinde yalnızca kırpılmış soru vardır (CSRF
   jetonu diğer çağrılardaki gibi eklenir); yanıtta sorulan soru, yanıt metni (değiştirilmeden), her referans için yıl, rakam
   adı (baz / aidat artışlı / fark) ve para biçiminde değer, "Sentetik (ÖRNEK VERİ)" ve sağlayıcı `fake` için "Örnek yanıt
   (sahte sağlayıcı)" etiketi gösterilir; sağlayıcı `fake` değilse "Sağlayıcı: <ad>" yazılır ve "Örnek yanıt" etiketi görünmez.
-- [ ] AC-3 — Sunucu `hasData: false` ve boş referansla yanıt verirse sunucunun sabit metni olduğu gibi gösterilir, referans
+- [x] AC-3 — Sunucu `hasData: false` ve boş referansla yanıt verirse sunucunun sabit metni olduğu gibi gösterilir, referans
   listesi yoktur, etiketler yine görünür ve `alert` rolünde bir hata gösterilmez.
-- [ ] AC-4 — Sayaç kırpılmış soruyu sayar: 500 karakter "500 / 500" (normal), 501 karakter "501 / 500" ve uyarı metni;
+- [x] AC-4 — Sayaç kırpılmış soruyu sayar: 500 karakter "500 / 500" (normal), 501 karakter "501 / 500" ve uyarı metni;
   baştaki/sondaki boşluklar sayılmaz (500 karakter + sondaki boşluk "500 / 500"); 501 karakterlik soru yine gönderilir ve
   sunucunun "Soru en çok 500 karakter olabilir." mesajı kutunun altında görünür, soru kutuda kalır.
-- [ ] AC-5 — Boş ya da yalnızca boşluktan oluşan soru gönderilir ve sunucunun "Soru boş bırakılamaz." mesajı kutunun
+- [x] AC-5 — Boş ya da yalnızca boşluktan oluşan soru gönderilir ve sunucunun "Soru boş bırakılamaz." mesajı kutunun
   altında görünür; yanıt kartı oluşmaz.
-- [ ] AC-6 — 404, 409 ve 503 yanıtlarında sırasıyla "Senaryo bulunamadı.", "Asistan gerçek veri için henüz kullanılamaz." ve
+- [x] AC-6 — 404, 409 ve 503 yanıtlarında sırasıyla "Senaryo bulunamadı.", "Asistan gerçek veri için henüz kullanılamaz." ve
   "Asistan şu an yanıt veremiyor; daha sonra tekrar deneyin." mesajları `alert` olarak görünür; ağ hatasında mevcut ağ mesajı,
   500'de mevcut beklenmeyen hata mesajı görünür; her durumda soru kutuda kalır, yanıt kartı yoktur ve sunucunun gövdesindeki
   ayrıntı ekranda görünmez. Oturum bitmişken (401) giriş ekranı açılır.
-- [ ] AC-7 — Yanıt beklenirken "Soruluyor…" görünür ve "Sor" devre dışıdır; art arda iki tıklama tek istek gönderir. Yeni soru
+- [x] AC-7 — Yanıt beklenirken "Soruluyor…" görünür ve "Sor" devre dışıdır; art arda iki tıklama tek istek gönderir. Yeni soru
   gönderilince önceki yanıt ve önceki hata kalkar; yanıt gelince yeni yanıt yazılır.
-- [ ] AC-8 — Soru ve yanıt adres satırına, localStorage'a ve sessionStorage'a yazılmaz; sayfadan ayrılıp dönünce bölüm boştur;
+- [x] AC-8 — Soru ve yanıt adres satırına, localStorage'a ve sessionStorage'a yazılmaz; sayfadan ayrılıp dönünce bölüm boştur;
   başka bir senaryo açılınca ya da sonuç gizlenince soru, yanıt ve hata temizlenir.
-- [ ] AC-9 — Yanıt metni `<b>12</b> & <script>` gibi bir metin içerse bile düz metin olarak aynen görünür (etiket
+- [x] AC-9 — Yanıt metni `<b>12</b> & <script>` gibi bir metin içerse bile düz metin olarak aynen görünür (etiket
   yorumlanmaz); metindeki satır sonları korunur.
-- [ ] AC-10 — Erişilebilirlik: kutunun "Sorunuz" etiketi vardır ve sayaç `aria-describedby` ile kutuya bağlıdır; yanıt kartı
+- [x] AC-10 — Erişilebilirlik: kutunun "Sorunuz" etiketi vardır ve sayaç `aria-describedby` ile kutuya bağlıdır; yanıt kartı
   ve "Soruluyor…" `status`, hatalar `alert` rolündedir; "Sor" klavyeyle (Tab, Enter, Boşluk) çalışır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 after approval |
+| Fix rounds | 2 (fix-1 one line of code and two tests, fix-2 test-only) |
+| Review findings: real / noise / deferred | 5 / 6 / 0 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
 
 ## Self-critique (hostile reader) — kapanan boşluklar
 - G-1 (sayaç ve sunucu uyuşmazlığı): sunucu kırpılmış soruyu 500 ile karşılaştırır; sayaç ham metni sayarsa "501" gösterip
@@ -126,3 +126,5 @@ birden çok senaryo hakkında soru, gerçek veri.
 - G-7 (etiket çıkarılması): "Örnek yanıt" etiketi yalnızca sağlayıcı `fake` iken görünür; sağlayıcı başka bir ad döndürürse
   arayüz o adı olduğu gibi "Sağlayıcı: <ad>" yazar, etiketi atlamaz ve kaynağı (`Synthetic`/`Real`) her durumda gösterir. Gerçek
   sağlayıcı geldiğinde etiket metni ayrı bir spec konusudur.
+
+Evidence notes: CHECK GREEN (full, 8 steps, 132 s) at fix-2 @afe9118 (Web 122, Application 133, Architecture 80, Simulation 33, Web integration 95); the commits since touch only the plan. A first run of that check failed in one integration test with a database connection timeout (other worktrees' containers at the same time, unrelated to the change) and was green when re-run alone. The diff is only web/, docs/security.md and specs/. VERIFY broke the panel on purpose in a copy outside the repo (30 mutations: sample and source labels, late reply, double submit, server detail in errors, storage and address writes, HTML rendering, counter, scenario gating, accessibility roles, 401) and 28 were red; the gaps (writes outside the router and Storage.prototype, markup in the echoed question, a 400 on another field) were closed in fix-2. The panel is a screen for the fake provider only; the real provider, comparison questions and real data are separate specs.
