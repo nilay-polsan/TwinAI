@@ -13,7 +13,9 @@ namespace Twin.Architecture.Tests;
 /// the other members that have a decimal overload are fine, so is LINQ <c>.Single()</c>. Not found: a double that comes out of a
 /// method with no keyword, literal or name of its own is found by the second, semantic step (spec 0011): the sources are compiled
 /// with the runtime's own assemblies and every expression whose type is <c>float</c> or <c>double</c> is an offence. A name or member
-/// the compiler cannot resolve is a failure of its own ("çözülemedi"), never a quiet green.
+/// the compiler cannot resolve is a failure of its own ("çözülemedi"), never a quiet green. Since spec 0015 the type rule opens a type
+/// (arrays, generic arguments, tuples, delegates such as the natural type of a method group) and every other compile error of the
+/// sources is a failure too ("derleme hatası"), except a partial method that [GeneratedRegex] fills.
 /// </summary>
 internal static class FloatingPointScan
 {
@@ -62,6 +64,7 @@ internal static class FloatingPointScan
             References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
+        var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error && !IsGeneratorPartial(d)).ToList();
         var result = new List<string>();
         foreach (var (name, text) in files)
         {
@@ -90,9 +93,39 @@ internal static class FloatingPointScan
             var lines = text.Split('\n');
             result.AddRange(offending.Select(index => $"{name}:{index + 1}: {lines[index].Trim()}"));
             result.AddRange(unresolved.Except(offending).Select(index => $"{name}:{index + 1}: çözülemedi: {lines[index].Trim()}"));
+
+            // A compile error on a line that is not an offence or unresolved already: one record per line, the first error of the line.
+            var reported = offending.Union(unresolved).ToHashSet();
+            var firstErrorOfLine = errors
+                .Where(d => d.Location.SourceTree == trees[name])
+                .Select(d => (Line: LineOf(text, d.Location.SourceSpan.Start), d.Id))
+                .Where(e => !reported.Contains(e.Line))
+                .GroupBy(e => e.Line)
+                .OrderBy(g => g.Key);
+            result.AddRange(firstErrorOfLine.Select(g => $"{name}:{g.Key + 1}: derleme hatası {g.First().Id}: {lines[g.Key].Trim()}"));
         }
 
+        // An error outside the files (no position, or in the synthetic global usings) has no line to show: its own message is the record.
+        result.AddRange(errors
+            .Where(d => d.Location.SourceTree is not { } tree || !trees.ContainsValue(tree))
+            .Select(d => $"(derleme): derleme hatası {d.Id}: {d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}"));
+
         return result;
+    }
+
+    // The one compile error the scan accepts besides the constant nameof: a partial method with no body that a source generator fills,
+    // i.e. one that carries [GeneratedRegex] (the generated code is not scanned). The same method without the attribute is an error.
+    private static bool IsGeneratorPartial(Diagnostic diagnostic)
+    {
+        if (diagnostic.Id != "CS8795" || diagnostic.Location.SourceTree is not { } tree)
+        {
+            return false;
+        }
+
+        var node = tree.GetRoot().FindNode(diagnostic.Location.SourceSpan);
+        return node.AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } method
+               && method.AttributeLists.SelectMany(list => list.Attributes)
+                   .Any(attribute => attribute.Name.ToString().Split('.')[^1] is "GeneratedRegex" or "GeneratedRegexAttribute");
     }
 
     // The word "nameof" in nameof(x) is not a symbol, so the compiler gives it an error type: skipped, but only where the whole call
@@ -102,13 +135,17 @@ internal static class FloatingPointScan
         && call.Expression == expression
         && model.GetConstantValue(call).HasValue;
 
-    // float, double and a nullable of them. The expression's own type is read, not the type it is converted to: TimeSpan.FromSeconds(5)
-    // is a TimeSpan whatever overload the compiler picked for the argument.
-    private static bool IsBinaryFloatingPoint(ITypeSymbol? type) => type switch
+    // float, double, or a type that holds one: an array of them, a generic type with one among its type arguments (a nullable, a list, a
+    // dictionary, a task, a tuple is a ValueTuple), a delegate such as the Func<decimal, double> of the method group decimal.ToDouble.
+    // The expression's own type is read, not the type it is converted to: TimeSpan.FromSeconds(5) is a TimeSpan whatever overload the
+    // compiler picked for the argument.
+    private static bool IsBinaryFloatingPoint(ITypeSymbol? type, int depth = 0) => type switch
     {
         null => false,
+        _ when depth > 8 => false,
         { SpecialType: SpecialType.System_Single or SpecialType.System_Double } => true,
-        INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => IsBinaryFloatingPoint(nullable.TypeArguments[0]),
+        IArrayTypeSymbol array => IsBinaryFloatingPoint(array.ElementType, depth + 1),
+        INamedTypeSymbol named => named.TypeArguments.Any(argument => IsBinaryFloatingPoint(argument, depth + 1)),
         _ => false,
     };
 
