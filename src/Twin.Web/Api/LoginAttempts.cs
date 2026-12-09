@@ -44,6 +44,8 @@ internal static class LoginAttempts
 
             if (await users.IsLockedOutAsync(user))
             {
+                // A locked account does the same database work as a wrong password (spec 0014): the answer's timing says nothing.
+                await DecoyWriteAsync(users, logger);
                 return (LoginOutcome.Locked, null, null);
             }
 
@@ -53,10 +55,18 @@ internal static class LoginAttempts
                 return (LoginOutcome.Signed, user.UserName, await users.GetSecurityStampAsync(user));
             }
 
-            var counted = await users.AccessFailedAsync(user);
-            if (!counted.Succeeded)
+            try
             {
-                logger.LogError("A failed sign-in of account {UserId} could not be counted: {Codes}.", user.Id, string.Join(", ", counted.Errors.Select(e => e.Code)));
+                var counted = await users.AccessFailedAsync(user);
+                if (!counted.Succeeded)
+                {
+                    logger.LogError("A failed sign-in of account {UserId} could not be counted: {Codes}.", user.Id, string.Join(", ", counted.Errors.Select(e => e.Code)));
+                }
+            }
+            catch (Exception)
+            {
+                // The answer is the same 401 whether or not the attempt could be saved (spec 0014 R-5): no detail, no typed name, no password.
+                logger.LogError("A failed sign-in of account {UserId} could not be counted.", user.Id);
             }
 
             if (await users.IsLockedOutAsync(user))
@@ -70,6 +80,32 @@ internal static class LoginAttempts
         finally
         {
             gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// A sign-in with a user name that does not exist does the database work of a wrong password (spec 0014): a read by id and an
+    /// update of a record that is not there. The update changes nothing (no row matches); it only makes the response cost the same
+    /// commands, so the time does not tell a real name from a made-up one.
+    /// </summary>
+    public static async Task DecoyAsync(IServiceScopeFactory scopes, ILogger logger)
+    {
+        using var scope = scopes.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        await users.FindByIdAsync(Guid.NewGuid().ToString());
+        await DecoyWriteAsync(users, logger);
+    }
+
+    private static async Task DecoyWriteAsync(UserManager<IdentityUser> users, ILogger logger)
+    {
+        try
+        {
+            var id = Guid.NewGuid().ToString();
+            await users.UpdateAsync(new IdentityUser("decoy-" + id) { Id = id });
+        }
+        catch (Exception)
+        {
+            logger.LogError("A sign-in bookkeeping step failed.");
         }
     }
 

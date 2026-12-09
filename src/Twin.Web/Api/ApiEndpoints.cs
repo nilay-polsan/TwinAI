@@ -142,13 +142,16 @@ internal static class ApiEndpoints
         var outcome = LoginOutcome.Wrong;
         string? userName = null;
         string? stamp = null;
+        var logger = loggers.CreateLogger("Twin.Web.Auth");
         if (user is null)
         {
+            // Spec 0014: the same hashing time and the same database commands as a wrong password or a locked account.
             DummyHashCheck.Run(users, password);
+            await LoginAttempts.DecoyAsync(scopes, logger);
         }
         else
         {
-            (outcome, userName, stamp) = await LoginAttempts.TryAsync(scopes, user.Id, password, loggers.CreateLogger("Twin.Web.Auth"));
+            (outcome, userName, stamp) = await LoginAttempts.TryAsync(scopes, user.Id, password, logger);
             if (outcome == LoginOutcome.Locked)
             {
                 // A locked account never checks the password but spends the same hashing time.
