@@ -87,11 +87,12 @@ internal static class RequestBodyLimit
                 return;
             }
 
-            // Second line of defence: the server's own limit for the body it hands over (not every host has this feature).
+            // Second line of defence: the server's own limit. Kestrel counts the raw bytes of a chunked body, framing included (up to six
+            // bytes of framing per data byte), so its ceiling sits well above the limit and the exact count stays ours. Not every host has this feature.
             var feature = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
             if (feature is { IsReadOnly: false })
             {
-                feature.MaxRequestBodySize = maxBytes;
+                feature.MaxRequestBodySize = maxBytes <= (long.MaxValue - 1024) / 8 ? (maxBytes * 8) + 1024 : null;
             }
 
             // A declared length over the limit is refused without touching the body.
@@ -115,8 +116,8 @@ internal static class RequestBodyLimit
                 return;
             }
 
-            // The framework may have turned the stopped read into its own status (a 400) without an exception.
-            if (limited.Exceeded && !context.Response.HasStarted)
+            // The framework may have turned the stopped read into its own status (a 400, or the server's 413) without an exception.
+            if ((limited.Exceeded || context.Response.StatusCode == StatusCodes.Status413PayloadTooLarge) && !context.Response.HasStarted)
             {
                 await RefuseAsync(context);
             }
