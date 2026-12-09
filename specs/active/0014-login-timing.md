@@ -1,9 +1,9 @@
 # Spec 0014 — Giriş: yanıt süresi kullanıcı varlığını sızdırmasın
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
-- Self-critique: pending (kullanıcı onayı bekleniyor)
+- Self-critique: done
 
 ## Intent
 Yerel girişte yanlış parola verilen **var olan** bir hesap, ek veritabanı işi yapar (yanlış deneme sayacı yazılır, hesap yeniden okunur); **var olmayan** bir kullanıcı adı yalnızca parola doğrulama süresini harcar. Aradaki milisaniyelik fark, kullanıcı adının var olup olmadığını dışarıdan anlamayı mümkün kılabilir (B-14). Başarı: bir kullanıcı adının var olup olmadığı, hatalı girişin yanıtından ve yanıtı veren işin türünden anlaşılmaz. Bilinçli olarak yapılmayanlar: üretimde kapanacak yerel girişin dışında bir korumaya (kurumsal OIDC, ADR 0002) yatırım, IP başına hız sınırı, "tam sabit milisaniye" vaadi, kilit politikasının (5 hata / 15 dakika) değişmesi. Alan hassas: kimlik doğrulama ve yetki (`docs/domain.md` hassas alan 6).
