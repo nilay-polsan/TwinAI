@@ -17,6 +17,13 @@ builder.Services.AddSingleton(new AssistantOptions(TimeSpan.FromSeconds(builder.
 builder.Services.AddScoped<AskAssistantUseCase>();
 builder.Services.AddSingleton<DummyPasswordCheck>();
 
+// Spec 0012: one request body limit for the whole API (16 KiB unless set); zero, a negative or a non-numeric value stops the start.
+var maxRequestBodyBytes = builder.Configuration.GetValue("Http:MaxRequestBodyBytes", 16384L);
+if (maxRequestBodyBytes <= 0)
+{
+    throw new InvalidOperationException("Http:MaxRequestBodyBytes must be a positive number of bytes.");
+}
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 
@@ -86,6 +93,9 @@ app.Use(async (context, next) =>
 
     await next();
 });
+
+// Before static files, sign-in and the CSRF check: an oversized request is refused for its size alone (spec 0012).
+app.UseRequestBodyLimit(maxRequestBodyBytes);
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

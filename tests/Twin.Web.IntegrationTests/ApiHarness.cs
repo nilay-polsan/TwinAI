@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Twin.Web.IntegrationTests;
 
 /// <summary>The real application (all layers) against a real PostgreSQL database.</summary>
-public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null, string environment = "Development", Action<IServiceCollection>? configureServices = null)
+public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null, string environment = "Development", Action<IServiceCollection>? configureServices = null, IReadOnlyDictionary<string, string>? settings = null)
     : WebApplicationFactory<Program>
 {
     public const string AdminPassword = "Seed-Password-12345";
@@ -30,6 +30,11 @@ public sealed class TwinFactory(string connectionString, string? adminUser = "ad
         if (webRoot is not null)
         {
             builder.UseWebRoot(webRoot);
+        }
+
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(key, value);
         }
 
         if (configureServices is not null)
