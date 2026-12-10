@@ -1,6 +1,6 @@
 # Spec 0019 — Senaryo adında denetim karakteri
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0019-plan.md`
 - Self-critique: done
@@ -30,31 +30,31 @@ Akış bugünküyle aynıdır: kullanıcı kaydetme alanına adı yazar ve kayde
 - Ölçüt değişikliği A-2: başarılı kayıt yanıtı 201 (spec 200 yazmıştı; davranış değişmedi, plan 0019 Amendments).
 
 ## Acceptance criteria
-- [ ] AC-1 — Kırpmadan sonra içinde `"\u0000"`, `"\u0001"`, `"\u001f"`, `"\u007f"`, `"\u0085"`, ortada sekme ya da satır sonu bulunan bir senaryo adıyla kayıt (ör. `"a\u0000b"`, `"a\tb"`, `"a\nb"`) 400 verir ve ad alanında aynı kararlı hata kodunu taşır; hiçbiri 500 vermez.
-- [ ] AC-2 — AC-1'deki her kayıt denemesinden sonra senaryo listesi değişmemiştir (boş liste boş kalır, var olan senaryolar aynı kalır) ve günlükte ya da yakalanan istisnalarda Postgres hatası, `22021` ya da SQL yoktur.
-- [ ] AC-3 — JSON'da eşlenmemiş vekil karakter içeren ad (`"a\ud800b"`, `"a\udc00b"`) 500 vermez ve hiçbir şey saklamaz; yanıt R-1'in ad hatası ya da isteğin bağlayıcıda reddedildiği 400'dür (hangisi olduğu planın ilk ölçümüyle yazılır, ölçüt değişikliği kaydıyla).
-- [ ] AC-4 — Baştaki ya da sondaki denetim/boşluk karakteri kırpılır ve ad kaydedilir: `"  Ad  "`, `"Ad\n"`, `"\u0085Ad"` → kayıtlı ad `Ad`; kırpmadan sonra bu ad aynı adı taşıyan bir kayda karşı "alınmış" kuralına bugünkü gibi girer.
-- [ ] AC-5 — Türkçe/aksanlı ad (`"Şükrü’nün Ağır Senaryosu"`), noktalama, geçerli vekil çifti içeren ad (`"Plan 🙂"`) ve tam 100 karakterlik ad 201 ile kaydedilir ve açıldığında aynen döner; 101 karakter `nameTooLong`, boş ve yalnız boşluk `nameRequired`, alınmış ad `nameTaken` kodlarını bugünkü gibi alır.
-- [ ] AC-6 — 101 karakterlik ve içinde NUL olan ad tek bir ad hata kodu alır (`nameTooLong`); kırpmadan sonra boş kalan ad (yalnız boşluk, sekme, satır sonu ya da U+0085) `nameRequired` alır, yalnız `\u0001` gibi boşluk olmayan bir denetim karakterinden oluşan ad ise yeni hata kodunu alır (A-1); içinde denetim karakteri olan geçerli uzunlukta ad yeni hata kodunu alır. Ad hatası ile bozuk girdi alanı aynı istekte birlikte raporlanır.
-- [ ] AC-7 — Yeni hata kodunun Türkçe metni R-3'e uygundur ve kayıt formunda ad alanının altında gösterilir (arayüz ya da API'nin ürettiği ileti testle sabitlenir); mevcut ad hatalarının metinleri değişmez.
-- [ ] AC-8 — Daha önce saklanmış, içinde NUL dışı bir denetim karakteri bulunan bir ad (testte veritabanına doğrudan yazılır) listelenir ve açılır; oturumsuz kayıt isteği yeni kuraldan bağımsız olarak 401 alır.
-- [ ] AC-9 — `docs/security.md` (ya da planın seçtiği doküman) senaryo adında denetim karakterlerinin reddedildiğini anlatır; `specs/backlog.md`'deki B-22 kapanır.
+- [x] AC-1 — Kırpmadan sonra içinde `"\u0000"`, `"\u0001"`, `"\u001f"`, `"\u007f"`, `"\u0085"`, ortada sekme ya da satır sonu bulunan bir senaryo adıyla kayıt (ör. `"a\u0000b"`, `"a\tb"`, `"a\nb"`) 400 verir ve ad alanında aynı kararlı hata kodunu taşır; hiçbiri 500 vermez.
+- [x] AC-2 — AC-1'deki her kayıt denemesinden sonra senaryo listesi değişmemiştir (boş liste boş kalır, var olan senaryolar aynı kalır) ve günlükte ya da yakalanan istisnalarda Postgres hatası, `22021` ya da SQL yoktur.
+- [x] AC-3 — JSON'da eşlenmemiş vekil karakter içeren ad (`"a\ud800b"`, `"a\udc00b"`) 500 vermez ve hiçbir şey saklamaz; yanıt R-1'in ad hatası ya da isteğin bağlayıcıda reddedildiği 400'dür (hangisi olduğu planın ilk ölçümüyle yazılır, ölçüt değişikliği kaydıyla).
+- [x] AC-4 — Baştaki ya da sondaki denetim/boşluk karakteri kırpılır ve ad kaydedilir: `"  Ad  "`, `"Ad\n"`, `"\u0085Ad"` → kayıtlı ad `Ad`; kırpmadan sonra bu ad aynı adı taşıyan bir kayda karşı "alınmış" kuralına bugünkü gibi girer.
+- [x] AC-5 — Türkçe/aksanlı ad (`"Şükrü’nün Ağır Senaryosu"`), noktalama, geçerli vekil çifti içeren ad (`"Plan 🙂"`) ve tam 100 karakterlik ad 201 ile kaydedilir ve açıldığında aynen döner; 101 karakter `nameTooLong`, boş ve yalnız boşluk `nameRequired`, alınmış ad `nameTaken` kodlarını bugünkü gibi alır.
+- [x] AC-6 — 101 karakterlik ve içinde NUL olan ad tek bir ad hata kodu alır (`nameTooLong`); kırpmadan sonra boş kalan ad (yalnız boşluk, sekme, satır sonu ya da U+0085) `nameRequired` alır, yalnız `\u0001` gibi boşluk olmayan bir denetim karakterinden oluşan ad ise yeni hata kodunu alır (A-1); içinde denetim karakteri olan geçerli uzunlukta ad yeni hata kodunu alır. Ad hatası ile bozuk girdi alanı aynı istekte birlikte raporlanır.
+- [x] AC-7 — Yeni hata kodunun Türkçe metni R-3'e uygundur ve kayıt formunda ad alanının altında gösterilir (arayüz ya da API'nin ürettiği ileti testle sabitlenir); mevcut ad hatalarının metinleri değişmez.
+- [x] AC-8 — Daha önce saklanmış, içinde NUL dışı bir denetim karakteri bulunan bir ad (testte veritabanına doğrudan yazılır) listelenir ve açılır; oturumsuz kayıt isteği yeni kuraldan bağımsız olarak 401 alır.
+- [x] AC-9 — `docs/security.md` (ya da planın seçtiği doküman) senaryo adında denetim karakterlerinin reddedildiğini anlatır; `specs/backlog.md`'deki B-22 kapanır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 3 (original, A-1, A-2) |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 8 / 1 / 1 (B-24 recorded) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
 
 ## Self-critique
 Düşmanca okuyucunun soruları ve kararlar (onayda kabul edilmiştir):
