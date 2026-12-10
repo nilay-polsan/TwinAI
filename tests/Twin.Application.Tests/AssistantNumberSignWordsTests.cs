@@ -268,9 +268,13 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fon yüz\u200Bmilyon TRY.")]
     [InlineData("Fon yüz\u00ADmilyon TRY.")]
     [InlineData("Fon mil\u00ADyon TRY.")]
-    [InlineData("Fon \uD800 TRY.")]
     [InlineData("Fon bir milyonu geçer.")]
     public async Task Single_Reads_Inflected_And_Upper_Case_Magnitude_Words(string text) => await AssertRefused(text);
+
+    // A text that is not valid UTF-16 (a lone surrogate) cannot be read and is refused, never an error. Built at run time: a theory argument
+    // would not carry the lone surrogate through the test runner.
+    [Fact]
+    public async Task Single_Refuses_A_Text_That_Is_Not_Valid_Utf16() => await AssertRefused("Fon " + (char)0xD800 + " TRY.");
 
     // AC-8: words that are not numbers, and the known limit (a single small number word is not checked).
     [Theory]

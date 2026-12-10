@@ -38,15 +38,18 @@ internal static partial class AssistantNumbers
             return false;
         }
 
-        // An invisible format character (a zero-width space or joiner) is dropped: the number is read as it looks.
-        text = string.Concat(text.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
-        text = JoinSplitNumbers(text);
         var absolute = allowed.Select(Math.Abs).ToHashSet();
         var signed = allowed.ToHashSet();
+
+        // Numbers written in words are read from the text as it came (the word scan treats an invisible format character itself).
         if (!AssistantNumberWords.AreAllowed(text, absolute))
         {
             return false;
         }
+
+        // An invisible format character (a zero-width space or joiner) is dropped: the number is read as it looks.
+        text = string.Concat(text.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
+        text = JoinSplitNumbers(text);
 
         Match? previous = null;
         foreach (Match match in Token().Matches(text))

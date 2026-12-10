@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -74,6 +75,76 @@ internal static partial class AssistantNumberWords
 
     /// <summary>True when every number written in words in the text has a value that equals one of the held values (sign ignored).</summary>
     public static bool AreAllowed(string text, IReadOnlySet<decimal> absoluteValues)
+    {
+        // An invisible format character (a zero-width space, a soft hyphen) may split two words or sit inside one, and the text cannot say
+        // which: both readings are checked and either one that finds a number outside the scenario refuses the text.
+        return Prepare(text, formatAsSpace: true) is { } spaced && AreAllowedIn(spaced, absoluteValues)
+            && Prepare(text, formatAsSpace: false) is { } joined && AreAllowedIn(joined, absoluteValues);
+    }
+
+    /// <summary>
+    /// The text as the word scan reads it: compatibility-composed (a decomposed "ü" or "İ" is one letter, a fullwidth "Ｍ" is "M"), without
+    /// combining marks that stay, and with every invisible format character a space or dropped. Null when the text is not valid UTF-16
+    /// (a lone surrogate): it cannot be read and is refused.
+    /// </summary>
+    private static string? Prepare(string text, bool formatAsSpace)
+    {
+        if (HasLoneSurrogate(text))
+        {
+            return null;
+        }
+
+        string normalized;
+        try
+        {
+            normalized = text.Normalize(NormalizationForm.FormKC);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        var prepared = new StringBuilder(normalized.Length);
+        foreach (var c in normalized)
+        {
+            switch (char.GetUnicodeCategory(c))
+            {
+                case UnicodeCategory.NonSpacingMark:
+                    break;
+                case UnicodeCategory.Format:
+                    if (formatAsSpace)
+                    {
+                        prepared.Append(' ');
+                    }
+
+                    break;
+                default:
+                    prepared.Append(c);
+                    break;
+            }
+        }
+
+        return prepared.ToString();
+    }
+
+    private static bool HasLoneSurrogate(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(text[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool AreAllowedIn(string text, IReadOnlySet<decimal> absoluteValues)
     {
         var run = new List<NumberWord>();
         var runEnd = 0;
