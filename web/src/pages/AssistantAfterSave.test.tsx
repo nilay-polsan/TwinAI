@@ -307,6 +307,22 @@ describe('a save answer that arrives late (AC-6)', () => {
     expect(heading()).not.toBeInTheDocument();
   });
 
+  it('does not open the section when an edit was made and undone while the save was waiting', async () => {
+    // VERIFY round 1, G-1: the key is the same again after the undo, so only the epoch counter stops this.
+    const user = userEvent.setup();
+    await calculate(user);
+    const { promise, release } = gate();
+    server.saveGate = promise;
+
+    await saveAs(user, 'Yeni');
+    await user.type(screen.getByLabelText('Üye sayısı'), '0');
+    await user.type(screen.getByLabelText('Üye sayısı'), '{Backspace}');
+    release();
+    await settle();
+
+    expect(heading()).not.toBeInTheDocument();
+  });
+
   it('does not open the section when "Hesapla" was pressed while the save was waiting', async () => {
     const user = userEvent.setup();
     await calculate(user);
@@ -338,6 +354,24 @@ describe('a save answer that arrives late (AC-6)', () => {
     await user.click(ask());
     await within(section()).findByText(ASSISTANT_ANSWER.text);
     expect(assistantCalls().map((c) => c.url)).toEqual(['/api/scenarios/a/assistant']);
+  });
+});
+
+describe('while the first save is still waiting (AC-1, VERIFY round 1 G-2)', () => {
+  it('shows no section until the save has succeeded, then the message and the section', async () => {
+    const user = userEvent.setup();
+    await calculate(user);
+    const { promise, release } = gate();
+    server.saveGate = promise;
+
+    await saveAs(user, 'Yeni');
+    await settle();
+    expect(heading()).not.toBeInTheDocument();
+    expect(screen.queryByText('“Yeni” kaydedildi.')).not.toBeInTheDocument();
+
+    release();
+    await screen.findByText('“Yeni” kaydedildi.');
+    expect(heading()).toBeInTheDocument();
   });
 });
 
