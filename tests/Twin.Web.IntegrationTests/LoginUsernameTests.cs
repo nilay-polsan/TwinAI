@@ -319,6 +319,52 @@ public class LoginUsernameTests(PostgresFixture postgres)
         Assert.Equal(madeUp, await AnswerAsync(await SignInAsync(s.Http, "yönetici-şç")));
     }
 
+    // Review round 1, L-2 (spec R-5, trimming unchanged): the name is trimmed BEFORE the lookup rule, so a leading or trailing character that
+    // .NET trims (NBSP, U+0085, tab, newline) is removed and the rest resolves to the real account. Pinned here so it is neither accidental nor lost.
+    [Theory]
+    [InlineData("trailing U+0085")]
+    [InlineData("leading NBSP")]
+    [InlineData("tab before, newline after")]
+    public async Task A_Leading_Or_Trailing_Character_That_Trimming_Removes_Resolves_To_The_Real_Account(string label)
+    {
+        var s = await StartAsync();
+        await using var _ = s.Factory;
+
+        Assert.Equal(HttpStatusCode.OK, (await SignInAsync(s.Http, TrimmedName(label), TwinFactory.AdminPassword)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_Passwords_With_A_Trimmed_Name_Count_Against_The_Real_Account_But_A_NUL_That_Trimming_Leaves_Does_Not()
+    {
+        var s = await StartAsync();
+        await using var _ = s.Factory;
+
+        // A NUL stays after the trim, so the name is unlookable (a made-up name): ten wrong attempts touch no real account.
+        for (var i = 0; i < 10; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await SignInAsync(s.Http, "  admin" + (char)0 + "  ", "Wrong-Password-12345")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await SignInAsync(s.Http, "admin", TwinFactory.AdminPassword)).StatusCode);
+
+        // The same wrong attempts with a name that trims to "admin" count against it: five failures lock the real account, the right password is refused.
+        using var other = s.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost") });
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await SignInAsync(other, TrimmedName("trailing U+0085"), "Wrong-Password-12345")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignInAsync(other, "admin", TwinFactory.AdminPassword)).StatusCode);
+    }
+
+    private static string TrimmedName(string label) => label switch
+    {
+        "trailing U+0085" => "admin" + (char)0x85,
+        "leading NBSP" => (char)0xA0 + "admin",
+        "tab before, newline after" => (char)9 + "admin" + (char)10,
+        _ => throw new ArgumentOutOfRangeException(nameof(label)),
+    };
+
     // AC-2 (A-1): an unpaired surrogate in the JSON never reaches the endpoint; the body binder answers 400 whatever the account.
     [Theory]
     [InlineData("high")]
