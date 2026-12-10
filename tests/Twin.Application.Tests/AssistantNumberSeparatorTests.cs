@@ -185,7 +185,7 @@ public class AssistantNumberSeparatorTests
     {
         await AssertAccepted("Yıl 3 200 üye.");
         await AssertRefused("Yıl 3 200 üye.", dues: 3200m);
-        await AssertAccepted("Yıl 1 820 000 000 TRY.");
+        await AssertRefused("Yıl 1 820 000 000 TRY.");
     }
 
     [Fact]
@@ -194,6 +194,92 @@ public class AssistantNumberSeparatorTests
         await AssertAccepted("Aidat 3 200 TRY.", dues: 3200m);
         await AssertRefused("Aidat 3 200 TRY.", dues: 200m);
         await AssertAccepted("Aidat 3\t200 TRY.", dues: 3200m);
+    }
+
+    // Review round 1 F-1: a mark, a control character or a filler between digit groups (not right after a digit) changes what the number
+    // looks like, so the text is refused. 0 and 1 are stored: "1.000" would read as 1 and 0 and pass.
+    [Theory]
+    [InlineData("Fon 1.\u0302000 TRY.")]
+    [InlineData("Fon 1 \u0302000 TRY.")]
+    [InlineData("Fon 1,\u0302000 TRY.")]
+    [InlineData("Fon 1\u0001000 TRY.")]
+    [InlineData("Fon 1\u000B000 TRY.")]
+    [InlineData("Fon 1\u000C000 TRY.")]
+    [InlineData("Fon 1\u0085000 TRY.")]
+    [InlineData("Fon 1\u2028000 TRY.")]
+    [InlineData("Fon 1\u2029000 TRY.")]
+    [InlineData("Fon 1\uE000000 TRY.")]
+    [InlineData("Fon 1\u0378000 TRY.")]
+    [InlineData("Fon 1 \u3164000 TRY.")]
+    [InlineData("Fon 1 \u2800 000 TRY.")]
+    public async Task InvisibleCharacterBetweenDigitGroups_IsRefused(string text) => await AssertRefused(text);
+
+    // The documented behaviour stays: a tab joins, a line break separates, a mark inside a word is not a number's business.
+    [Fact]
+    public async Task MarkInsideAWord_IsNotANumberProblem() =>
+        await AssertAccepted("Gizli sen\u0302aryo Yıl 3: 820.000.000 TRY.");
+
+    // F-2: look-alikes of an operator between two stored values (820.000.000 and 770.000.000 are stored) are operations too.
+    [Theory]
+    [InlineData('\u0445')]
+    [InlineData('\u0425')]
+    [InlineData('\uFF58')]
+    [InlineData('\uFF38')]
+    [InlineData('\\')]
+    [InlineData('\uFF3C')]
+    [InlineData('\uFE68')]
+    [InlineData('\u02C6')]
+    public async Task OperatorLookAlike_IsRefused(char symbol) =>
+        await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
+
+    // F-3: zero groups and a following group are not un-glued from the label: "Yıl 1 000 000" is 1,000,000 to a reader, not year 1 and 0.
+    [Theory]
+    [InlineData("Yıl 1 000 000 TRY.")]
+    [InlineData("Yıl 3 000 TRY.")]
+    [InlineData("Yıl 5 000 000 000 TRY.")]
+    [InlineData("Yıl 1 820 000 000 TRY.")]
+    [InlineData("Yıl 1 200 000 TRY.")]
+    public async Task YearLabel_IsNotUnGluedFromZeroOrChainedGroups(string text) => await AssertRefused(text);
+
+    // F-5: the label is exactly the word "yıl" on its own, then spaces, then the stored year number, then the separator on the same line.
+    [Theory]
+    [InlineData("Yılı 3: 820.000.000 TRY.")]
+    [InlineData("yılı 3: 820.000.000 TRY.")]
+    [InlineData("Geçenyıl 3: 820.000.000 TRY.")]
+    [InlineData("yıl3: 820.000.000 TRY.")]
+    [InlineData("YİL 3: 820.000.000 TRY.")]
+    [InlineData("Yil 3: 820.000.000 TRY.")]
+    [InlineData("yıl 3\u000A: 820.000.000 TRY.")]
+    [InlineData("Yıl 3\u000A- 820.000.000 TRY.")]
+    [InlineData("Yıl 3\u000D\u000A- 820.000.000 TRY.")]
+    [InlineData("Yıl 33: 820.000.000 TRY.")]
+    [InlineData("Yıl 3.5: 820.000.000 TRY.")]
+    public async Task LabelWordBoundary_IsExact(string text) => await AssertRefused(text);
+
+    // F-4: the stored years are the label: every year the engine stores is a label (the label list cannot drift from the engine).
+    [Fact]
+    public async Task EveryStoredYear_IsAYearLabel()
+    {
+        var repo = new InMemoryScenarioRepository();
+        var save = new SaveScenarioUseCase(repo, new FixedTimeProvider(Now));
+        var saved = await save.ExecuteAsync(new SaveScenarioRequest("Gizli ad", new SimulationRequest("100000000", "50000", "200", "0.20")), CancellationToken.None);
+        var scenario = (await repo.GetAsync(saved.Value!.Id, CancellationToken.None))!;
+        Assert.NotEmpty(scenario.Points);
+        foreach (var point in scenario.Points)
+        {
+            var citation = new AssistantCitation(point.Years, AssistantFigure.Scenario, point.ScenarioFundSizeTry);
+            var useCase = new AskAssistantUseCase(repo, new CitingClient($"Yıl {point.Years}: {point.ScenarioFundSizeTry:0} TRY.", citation), new AssistantOptions(TimeSpan.FromSeconds(5)));
+            var result = await useCase.ExecuteAsync(new AskAssistantRequest(scenario.Id, "Fon ne?"), CancellationToken.None);
+            Assert.True(result.Value!.HasData, $"year {point.Years} should be a label");
+        }
+    }
+
+    private sealed class CitingClient(string text, AssistantCitation citation) : IAssistantClient
+    {
+        public string Name => "scripted";
+
+        public Task<AssistantReply> AskAsync(AssistantPrompt prompt, CancellationToken cancellationToken) =>
+            Task.FromResult(new AssistantReply(text, [citation]));
     }
 
     // AC-11: the comparison assistant uses the same check, and a refusal is the fixed no-data answer.
