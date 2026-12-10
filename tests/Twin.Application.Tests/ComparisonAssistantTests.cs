@@ -241,6 +241,25 @@ public class ComparisonAssistantTests
         }
     }
 
+    // Review round 2 L-2: a citation whose label is null is an invalid citation too, not a crash.
+    [Fact]
+    public async Task AskComparisonAssistantUseCase_Answers_No_Data_When_A_Citation_Label_Is_Null()
+    {
+        var (repo, ids) = await SeedAsync("0.20", "0.10");
+        var stored = await StoredAsync(repo, ids);
+        var valid = new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, Fund5(stored[0]));
+        var text = $"Senaryo A {Money(valid.ValueTry)} TRY.";
+
+        ComparisonCitation[][] variants = [[valid with { Label = null! }], [valid, valid with { Label = null! }]];
+        foreach (var citations in variants)
+        {
+            AssertNoData(await Ask(UseCase(repo, Replying(text, citations)), ids));
+        }
+
+        var right = await Ask(UseCase(repo, Replying(text, valid)), ids);
+        Assert.True(right.Value!.HasData); // the valid citation alone holds up, so the refusals above are the null label's doing
+    }
+
     // VERIFY round 1: a difference-to-reference citation is checked on its label, year and value together.
     [Fact]
     public async Task AskComparisonAssistantUseCase_Answers_No_Data_When_A_Difference_To_Reference_Citation_Does_Not_Match()

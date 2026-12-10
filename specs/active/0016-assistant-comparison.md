@@ -42,7 +42,7 @@ veri, referans senaryoyu seçtirmek, sohbet geçmişi.
 - R-10 — Asistan salt okunurdur: senaryolar ve karşılaştırma değişmez, hiçbir şey kaydedilmez; soru ve yanıt metni
   veritabanına yazılmaz ve günlüğe girmez.
 - R-11 — Bu dilimdeki tek sağlayıcı çevrimdışı sahte (fake) istemcidir ve yanıt hangi sağlayıcıdan geldiğini söyler. Tek
-  senaryolu asistan ve mevcut karşılaştırma ucu davranışlarını aynen korur.
+  senaryolu asistan ve mevcut karşılaştırma ucu davranışlarını korur; tek istisna null dayanak sertleştirmesidir (A-2).
 
 ## User experience
 none — no user interface. (Bu spec yalnızca Application ve API'yi kapsar; karşılaştırma ekranındaki soru kutusu ayrı bir
@@ -79,8 +79,8 @@ spec'tir.)
 - [ ] AC-8 — Sağlayıcı hata verirse ya da zaman aşımına uğrarsa 503 ve kod `assistantUnavailable`, iç ayrıntı içermez, kısmi
   yanıt yoktur; 4000 karakteri aşan sağlayıcı metni "veri yok" yanıtına döner.
 - [ ] AC-9 — Soru sorulduktan sonra senaryolar ve karşılaştırma değişmez; soru ve yanıt metni günlükte ve depoda bulunmaz.
-- [ ] AC-10 — Değişmeyenler: tek senaryolu asistan ucu ve karşılaştırma ucu mevcut testlerle aynen yeşil kalır (testler
-  değiştirilmez).
+- [ ] AC-10 — Değişmeyenler: tek senaryolu asistan ucu ve karşılaştırma ucu mevcut testlerle yeşil kalır; mevcut hiçbir assert
+  değişmez, yalnızca bir yeni test eklenir ve null dayanak davranışı sertleştirilir (A-2).
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
