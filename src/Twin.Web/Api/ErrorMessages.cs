@@ -36,6 +36,13 @@ internal static class ErrorMessages
         _ => "Geçersiz değer.",
     };
 
+    /// <summary>413 ProblemDetails (spec 0012): a Turkish title and the stable code; nothing of the body, the path or an exception.</summary>
+    public static IResult RequestTooLarge() =>
+        Results.Problem(
+            title: "İstek çok büyük.",
+            statusCode: StatusCodes.Status413PayloadTooLarge,
+            extensions: new Dictionary<string, object?> { ["code"] = "requestTooLarge" });
+
     /// <summary>400 ProblemDetails: <c>errors</c> maps a field to Turkish messages, <c>codes</c> to the stable codes.</summary>
     public static IResult Validation(IReadOnlyList<ValidationError> errors)
     {
