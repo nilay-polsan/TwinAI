@@ -170,7 +170,7 @@ public class ComparisonAssistantTests
     [Fact]
     public async Task AskComparisonAssistantUseCase_Refuses_The_Difference_Between_Two_Non_Reference_Scenarios_The_Engine_Did_Not_Give()
     {
-        var (repo, ids) = await SeedAsync("0.20", "0.10", "0.15");
+        var (repo, ids) = await SeedAsync("0.20", "0.10", "0.02");
         var stored = await StoredAsync(repo, ids);
         var bToC = Fund5(stored[1]) - Fund5(stored[2]);
         Assert.DoesNotContain(Math.Abs(bToC), HeldValues(stored)); // guard: the engine does not hold it
@@ -181,6 +181,7 @@ public class ComparisonAssistantTests
         AssertNoData(await Ask(UseCase(repo, client), ids));
     }
 
+    /// <summary>The values the answer may state, as absolute values: the number check compares by absolute value (spec 0009).</summary>
     private static HashSet<decimal> HeldValues(IReadOnlyList<ComparedScenario> compared)
     {
         var held = new HashSet<decimal>();
@@ -195,7 +196,7 @@ public class ComparisonAssistantTests
             held.UnionWith(c.DifferenceToReference?.Select(d => d.DifferenceTry) ?? []);
         }
 
-        return held;
+        return held.Select(Math.Abs).ToHashSet();
     }
 
     // AC-4

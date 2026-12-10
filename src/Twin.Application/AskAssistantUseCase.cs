@@ -98,7 +98,7 @@ public sealed class AskAssistantUseCase(IScenarioRepository repository, IAssista
     /// Every value the answer may state: the scenario's inputs (the rate also as a percentage) and the stored results with their
     /// years. A number computed from two of them (a difference, a ratio, a growth rate) is not here, so it is refused.
     /// </summary>
-    private static List<decimal> AllowedValues(AssistantFacts facts)
+    internal static List<decimal> AllowedValues(AssistantFacts facts)
     {
         List<decimal> allowed =
         [
