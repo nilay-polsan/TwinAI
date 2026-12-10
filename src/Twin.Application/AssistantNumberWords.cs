@@ -1,0 +1,255 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Twin.Application;
+
+/// <summary>
+/// Numbers written in words (spec 0021, R-4 to R-7): "yüz milyon" or "sekiz yüz yirmi milyon" is read as a value, which has to equal a
+/// held value. A run of number words is checked when it holds a magnitude word (yüz, bin, milyon, milyar, trilyon, also with a case
+/// ending such as "milyonu" or "milyonluk") or two or more number words. A single small word ("bir", "altı", "yedi") is not checked: "bir" is
+/// in every sentence and "altı" and "yedi" have other meanings (a known limit). A run that cannot be read as one number ("iki üç ay")
+/// is not a number and is ignored unless it holds a magnitude word, then it is refused. A digit number followed by a magnitude word
+/// ("820 milyon") is not read here: the digits are compared on their own, as before.
+/// </summary>
+internal static partial class AssistantNumberWords
+{
+    [GeneratedRegex(@"\p{L}+")]
+    private static partial Regex WordToken();
+
+    private enum Kind
+    {
+        Unit,
+        Tens,
+        Hundred,
+        Scale,
+    }
+
+    private readonly record struct NumberWord(Kind Kind, long Value);
+
+    private static readonly Dictionary<string, NumberWord> Words = new()
+    {
+        ["sıfır"] = new(Kind.Unit, 0),
+        ["bir"] = new(Kind.Unit, 1),
+        ["iki"] = new(Kind.Unit, 2),
+        ["üç"] = new(Kind.Unit, 3),
+        ["dört"] = new(Kind.Unit, 4),
+        ["beş"] = new(Kind.Unit, 5),
+        ["altı"] = new(Kind.Unit, 6),
+        ["yedi"] = new(Kind.Unit, 7),
+        ["sekiz"] = new(Kind.Unit, 8),
+        ["dokuz"] = new(Kind.Unit, 9),
+        ["on"] = new(Kind.Tens, 10),
+        ["yirmi"] = new(Kind.Tens, 20),
+        ["otuz"] = new(Kind.Tens, 30),
+        ["kırk"] = new(Kind.Tens, 40),
+        ["elli"] = new(Kind.Tens, 50),
+        ["altmış"] = new(Kind.Tens, 60),
+        ["yetmiş"] = new(Kind.Tens, 70),
+        ["seksen"] = new(Kind.Tens, 80),
+        ["doksan"] = new(Kind.Tens, 90),
+        ["yüz"] = new(Kind.Hundred, 100),
+        ["bin"] = new(Kind.Scale, 1_000),
+        ["milyon"] = new(Kind.Scale, 1_000_000),
+        ["milyar"] = new(Kind.Scale, 1_000_000_000),
+        ["trilyon"] = new(Kind.Scale, 1_000_000_000_000),
+    };
+
+    // Case endings a million, a billion or a trillion can carry ("milyonu", "milyondan", "milyonluk"). Not "yüz" and "bin": "yüzde",
+    // "yüzünden" and "binlerce" are other words. Not the plural: "milyonlarca" names no amount.
+    private static readonly string[] Endings =
+        ["u", "ü", "ı", "i", "a", "e", "un", "ün", "ın", "in", "da", "de", "dan", "den", "luk", "lük", "lık", "lik", "la", "le"];
+
+    private static readonly string[] Inflectable = ["milyon", "milyar", "trilyon"];
+
+    /// <summary>True when every number written in words in the text has a value that equals one of the held values (sign ignored).</summary>
+    public static bool AreAllowed(string text, IReadOnlySet<decimal> absoluteValues)
+    {
+        var run = new List<NumberWord>();
+        var runEnd = 0;
+        foreach (Match match in WordToken().Matches(text))
+        {
+            var isNumberWord = TryRead(Lower(match.Value), out var word);
+
+            // A run goes on only across white space: a comma, a digit or any other word ends it.
+            var continuesRun = isNumberWord && run.Count > 0 && IsWhiteSpace(text, runEnd, match.Index);
+            if (!continuesRun)
+            {
+                if (!RunIsAllowed(run, absoluteValues))
+                {
+                    return false;
+                }
+
+                run.Clear();
+            }
+
+            if (isNumberWord)
+            {
+                run.Add(word);
+                runEnd = match.Index + match.Length;
+            }
+        }
+
+        return RunIsAllowed(run, absoluteValues);
+    }
+
+    private static bool RunIsAllowed(List<NumberWord> run, IReadOnlySet<decimal> absoluteValues)
+    {
+        if (run.Count == 0)
+        {
+            return true;
+        }
+
+        var hasMagnitude = run.Any(w => w.Kind is Kind.Hundred or Kind.Scale);
+        if (run.Count == 1 && !hasMagnitude)
+        {
+            return true;
+        }
+
+        if (!TryValue(run, out var value))
+        {
+            return !hasMagnitude;
+        }
+
+        return absoluteValues.Contains(value);
+    }
+
+    private static bool IsWhiteSpace(string text, int start, int end)
+    {
+        for (var i = start; i < end; i++)
+        {
+            if (!char.IsWhiteSpace(text[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Lower case without the culture: the Turkish dotted and dotless I are mapped by hand, so the result does not depend on the host.</summary>
+    private static string Lower(string word)
+    {
+        var lower = new StringBuilder(word.Length);
+        foreach (var c in word)
+        {
+            lower.Append(c switch { 'I' => 'ı', 'İ' => 'i', _ => char.ToLowerInvariant(c) });
+        }
+
+        return lower.ToString();
+    }
+
+    private static bool TryRead(string word, out NumberWord numberWord)
+    {
+        if (Words.TryGetValue(word, out numberWord))
+        {
+            return true;
+        }
+
+        foreach (var stem in Inflectable)
+        {
+            if (word.Length > stem.Length && word.StartsWith(stem, StringComparison.Ordinal) && Array.IndexOf(Endings, word[stem.Length..]) >= 0)
+            {
+                numberWord = Words[stem];
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The value of a run: groups of at most three digits in the order [unit] yüz, tens, unit, each group followed by a larger scale
+    /// word than the one before. Any other order ("iki üç", "yüz yüz", "bin milyon") has no value.
+    /// </summary>
+    private static bool TryValue(List<NumberWord> run, out decimal value)
+    {
+        const int Start = 0, AfterHundred = 2, AfterTens = 3, AfterUnit = 4;
+        value = 0;
+        long total = 0, group = 0, lastScale = long.MaxValue;
+        long pendingUnit = -1;
+        var stage = Start;
+        var groupHasWords = false;
+        foreach (var word in run)
+        {
+            switch (word.Kind)
+            {
+                case Kind.Unit:
+                    if (pendingUnit >= 0 || stage == AfterUnit)
+                    {
+                        return false;
+                    }
+
+                    if (stage == Start)
+                    {
+                        pendingUnit = word.Value;
+                    }
+                    else
+                    {
+                        group += word.Value;
+                        stage = AfterUnit;
+                    }
+
+                    break;
+                case Kind.Hundred:
+                    if (pendingUnit >= 0)
+                    {
+                        if (pendingUnit == 0)
+                        {
+                            return false;
+                        }
+
+                        group += pendingUnit * 100;
+                        pendingUnit = -1;
+                    }
+                    else if (stage == Start)
+                    {
+                        group += 100;
+                    }
+                    else
+                    {
+                        return false;
+                    }
+
+                    stage = AfterHundred;
+                    break;
+                case Kind.Tens:
+                    if (pendingUnit >= 0 || stage >= AfterTens)
+                    {
+                        return false;
+                    }
+
+                    group += word.Value;
+                    stage = AfterTens;
+                    break;
+                default:
+                    if (word.Value >= lastScale)
+                    {
+                        return false;
+                    }
+
+                    if (pendingUnit >= 0)
+                    {
+                        group += pendingUnit;
+                    }
+
+                    total += (groupHasWords ? group : 1) * word.Value;
+                    lastScale = word.Value;
+                    group = 0;
+                    pendingUnit = -1;
+                    stage = Start;
+                    groupHasWords = false;
+                    continue;
+            }
+
+            groupHasWords = true;
+        }
+
+        if (pendingUnit >= 0)
+        {
+            group += pendingUnit;
+        }
+
+        value = total + group;
+        return true;
+    }
+}

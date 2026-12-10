@@ -129,9 +129,9 @@ public class AssistantNumberSignWordsTests
         var repo = new InMemoryScenarioRepository();
         var save = new SaveScenarioUseCase(repo, new FixedTimeProvider(Now));
         var ids = new List<Guid>();
-        foreach (var rate in new[] { "0.20", "0.10" })
+        foreach (var rate in new[] { "0.20", "0.15" })
         {
-            var saved = await save.ExecuteAsync(new SaveScenarioRequest("Gizli ad", new SimulationRequest("100000000", "50000", "200", rate)), CancellationToken.None);
+            var saved = await save.ExecuteAsync(new SaveScenarioRequest($"Gizli ad {rate}", new SimulationRequest("100000000", "50000", "200", rate)), CancellationToken.None);
             ids.Add(saved.Value!.Id);
         }
 

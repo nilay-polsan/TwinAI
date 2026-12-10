@@ -13,7 +13,7 @@ namespace Twin.Application;
 internal static partial class AssistantNumbers
 {
     // A number token: digits joined by . or , and an optional exponent ("1e5" is one token that cannot be read, so it is refused).
-    // A trailing separator (the dot after "3. yıl") is not part of the token. The sign is ignored: the values are compared as absolute values.
+    // A trailing separator (the dot after "3. yıl") is not part of the token. A number without an explicit sign is compared as an absolute value; an explicit sign is checked (AssistantNumberSigns).
     [GeneratedRegex(@"\d+(?:[.,]\d+)*(?:[eE][-+]?\d+)?")]
     private static partial Regex Token();
 
@@ -42,6 +42,12 @@ internal static partial class AssistantNumbers
         text = string.Concat(text.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
         text = JoinSplitNumbers(text);
         var absolute = allowed.Select(Math.Abs).ToHashSet();
+        var signed = allowed.ToHashSet();
+        if (!AssistantNumberWords.AreAllowed(text, absolute))
+        {
+            return false;
+        }
+
         Match? previous = null;
         foreach (Match match in Token().Matches(text))
         {
@@ -56,7 +62,12 @@ internal static partial class AssistantNumbers
                 return false;
             }
 
-            if (!Readings(match.Value).Any(absolute.Contains))
+            // An explicit sign (spec 0021) has to match the sign of a held value; a number without one is compared by its absolute value.
+            var sign = AssistantNumberSigns.ExplicitSign(text, match.Index);
+            var held = sign == 0
+                ? Readings(match.Value).Any(absolute.Contains)
+                : Readings(match.Value).Any(r => AssistantNumberSigns.Holds(signed, r, sign));
+            if (!held)
             {
                 return false;
             }
