@@ -84,6 +84,11 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fark (-50.000.000) TRY.")]
     [InlineData("Fark +75.000.000 TRY.")]
     [InlineData("-50.000.000 TRY.")]
+    [InlineData("Fark **-50.000.000** TRY.")]
+    [InlineData("Fark:-50.000.000 TRY.")]
+    [InlineData("| Fark | -50.000.000 |")]
+    [InlineData("| Fark | +75.000.000 |")]
+    [InlineData("Fark=−50.000.000 TRY.")]
     public async Task Single_Accepts_An_Explicit_Sign_That_Matches_The_Stored_Value(string text) => await AssertAccepted(text);
 
     // AC-2
@@ -93,6 +98,15 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fark -75.000.000 TRY.")]
     [InlineData("Fark +50.000.000 TRY.")]
     [InlineData("Fark \"-75.000.000\" TRY.")]
+    [InlineData("Fark **-820.000.000** TRY.")]
+    [InlineData("Fark:-75.000.000 TRY.")]
+    [InlineData("Fark:+50.000.000 TRY.")]
+    [InlineData("| Fark | -75.000.000 |")]
+    [InlineData("Fon=-820.000.000 TRY.")]
+    [InlineData("Fark ~-75.000.000 TRY.")]
+    [InlineData("Fark >-820.000.000 TRY.")]
+    [InlineData("Fark /-75.000.000 TRY.")]
+    [InlineData("Fark |-75.000.000| TRY.")]
     public async Task Single_Refuses_An_Explicit_Sign_That_Contradicts_The_Stored_Value(string text) => await AssertRefused(text);
 
     // AC-3
@@ -101,14 +115,14 @@ public class AssistantNumberSignWordsTests
     [InlineData("Taban 820.000.000, senaryo 770.000.000, fark 50.000.000 TRY eksik.")]
     public async Task Single_Accepts_An_Unsigned_Number_Whose_Stored_Value_Is_Negative(string text) => await AssertAccepted(text);
 
-    // AC-4: a mark that is not attached to the digits, or touches a letter on its left, or is an en dash, is not a sign: the number is
-    // compared by its absolute value, exactly as before.
+    // AC-4: a mark that is not attached to the digits, or touches a letter or a digit on its left, or is an en dash, is not a sign: the
+    // number is compared by its absolute value, exactly as before. (Any other character on its left, a colon, an equals sign or a
+    // markdown asterisk, does not hide the sign: amendment A-3.)
     [Theory]
     [InlineData("Fon - 820.000.000 TRY.")]
     [InlineData("Fon –820.000.000 TRY.")]
     [InlineData("Senaryo-820.000.000 TRY.")]
     [InlineData("Yıl-3 sonunda fon 820.000.000 TRY.")]
-    [InlineData("Fon=-820.000.000 TRY.")]
     public async Task Single_Keeps_Todays_Result_For_Marks_That_Are_Not_A_Sign(string text) => await AssertAccepted(text);
 
     [Theory]
@@ -193,6 +207,7 @@ public class AssistantNumberSignWordsTests
     [InlineData("Üye sayısı elli bin.")]
     [InlineData("Aylık aidat iki yüz TRY.")]
     [InlineData("Başlangıç fonu doksan milyon TRY.")]
+    [InlineData("Üye sayısı elli bini aşıyor.")]
     [InlineData("Taban bir milyar iki yüz milyon TRY.")]
     [InlineData("Senaryo bir milyar iki yüz yetmiş beş milyon TRY.")]
     public async Task Single_Accepts_A_Number_Phrase_Equal_To_A_Stored_Value(string text) => await AssertAccepted(text);
@@ -218,6 +233,14 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fon Yüz Milyon TRY.")]
     [InlineData("Fon iki milyara ulaşır.")]
     [InlineData("Fon iki milyonluk bir hedef.")]
+    [InlineData("Fon iki milyonunu aşar.")]
+    [InlineData("Fon iki milyonunun üstünde.")]
+    [InlineData("Fon iki milyonuna ulaşır.")]
+    [InlineData("Fon iki milyarını aşar.")]
+    [InlineData("Fon otuz bine ulaşır.")]
+    [InlineData("Fon iki binlik bir artış.")]
+    [InlineData("Fon yüzlük notlarla ödenir.")]
+    [InlineData("FON KIRK BEŞ TRY.")]
     [InlineData("Fon bir milyonu geçer.")]
     public async Task Single_Reads_Inflected_And_Upper_Case_Magnitude_Words(string text) => await AssertRefused(text);
 
@@ -232,12 +255,15 @@ public class AssistantNumberSignWordsTests
     [InlineData("Bir iki gün içinde.")]
     [InlineData("İki üç ay sürer.")]
     [InlineData("Milyonlarca lira gibi görünür.")]
+    [InlineData("Bina yüksek, bindi, binek, binalar.")]
+    [InlineData("Milyoner ve milyonerler.")]
     public async Task Single_Does_Not_Touch_Ordinary_Words(string text) => await AssertAccepted(text);
 
     // AC-9: "820 milyon" is not read as a value: 820 is compared on its own, as before, and is not held.
     [Theory]
     [InlineData("Fon 820 milyon TRY.")]
     [InlineData("Fon 250 bin TRY.")]
+    [InlineData("Fon 5 milyon TRY.")]
     public async Task Single_Still_Refuses_A_Digit_Number_Followed_By_A_Magnitude_Word(string text) => await AssertRefused(text);
 
     // AC-10
