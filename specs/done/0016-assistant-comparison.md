@@ -1,6 +1,6 @@
 # Spec 0016 — Asistan: karşılaştırma soruları
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
 - Self-critique: done
@@ -59,44 +59,44 @@ spec'tir.)
   senaryolar için farkın hangi sınıftan alınacağı (motorun karşılaştırma işlevi, Application'da aritmetik yok).
 
 ## Acceptance criteria
-- [ ] AC-1 — İkisi de `Synthetic` 2 senaryo ve geçerli bir soru için yanıt gelir: metin, dayanak listesi (etiket, yıl, rakam,
+- [x] AC-1 — İkisi de `Synthetic` 2 senaryo ve geçerli bir soru için yanıt gelir: metin, dayanak listesi (etiket, yıl, rakam,
   değer), veri kaynağı `Synthetic`, sağlayıcı adı `fake`, `hasData` doğru. Her dayanak değeri o etiketli senaryonun kayıtlı
   sonucuna (ya da referanssız senaryoda motorun karşılaştırma farkına) eşittir. 5 senaryoyla da çalışır.
-- [ ] AC-2 — Sağlayıcı metninde seçilen senaryolarda bulunmayan bir sayı (ör. `777.777.777`) varsa kullanıcıya sabit "veri yok"
+- [x] AC-2 — Sağlayıcı metninde seçilen senaryolarda bulunmayan bir sayı (ör. `777.777.777`) varsa kullanıcıya sabit "veri yok"
   yanıtı gider (sayı ve referans yok).
-- [ ] AC-3 — Seçilmemiş ama kayıtlı bir senaryonun değeri, iki senaryo arasında motorun vermediği bir fark (ör. Senaryo B ile
+- [x] AC-3 — Seçilmemiş ama kayıtlı bir senaryonun değeri, iki senaryo arasında motorun vermediği bir fark (ör. Senaryo B ile
   C'nin farkı) ve bir oran yanıt metninde geçerse "veri yok" yanıtı gider; seçilen herhangi bir senaryonun kayıtlı değeri
   ve motorun referansa göre farkı ise kabul edilir.
-- [ ] AC-4 — Dayanak göstermeyen yanıt, bilinmeyen bir etiket (`Senaryo Z`) bildiren yanıt ve değeri kayıtlı sonuçla
+- [x] AC-4 — Dayanak göstermeyen yanıt, bilinmeyen bir etiket (`Senaryo Z`) bildiren yanıt ve değeri kayıtlı sonuçla
   uyuşmayan yanıt "veri yok" yanıtına döner.
-- [ ] AC-5 — Seçilenlerden biri `Real` ise (diğerleri `Synthetic` olsa da) istek açık kodla (`assistantRealData`) reddedilir ve
+- [x] AC-5 — Seçilenlerden biri `Real` ise (diğerleri `Synthetic` olsa da) istek açık kodla (`assistantRealData`) reddedilir ve
   sağlayıcı çağrı sayısı sıfırdır.
-- [ ] AC-6 — Sağlayıcıya giden içerik yalnızca soru, etiketler (A referans, seçim sırasıyla), her senaryonun girdileri ve
+- [x] AC-6 — Sağlayıcıya giden içerik yalnızca soru, etiketler (A referans, seçim sırasıyla), her senaryonun girdileri ve
   motor sonuçları ile karşılaştırma farklarıdır: senaryo adı, kimlik ya da kullanıcı yoktur, etiketler rakam içermez.
-- [ ] AC-7 — Boş ya da yalnızca boşluk soru ve 501 karakterlik soru hata verir (alan `question`), tam 500 karakter kabul edilir;
+- [x] AC-7 — Boş ya da yalnızca boşluk soru ve 501 karakterlik soru hata verir (alan `question`), tam 500 karakter kabul edilir;
   1 ya da 6 kimlik, tekrarlı kimlik ve geçersiz kimlik spec 0002'deki kodlarla `ids` alanında hata verir; var olmayan
   senaryo "bulunamadı" verir; girişsiz istek 401, CSRF'siz istek 400 alır.
-- [ ] AC-8 — Sağlayıcı hata verirse ya da zaman aşımına uğrarsa 503 ve kod `assistantUnavailable`, iç ayrıntı içermez, kısmi
+- [x] AC-8 — Sağlayıcı hata verirse ya da zaman aşımına uğrarsa 503 ve kod `assistantUnavailable`, iç ayrıntı içermez, kısmi
   yanıt yoktur; 4000 karakteri aşan sağlayıcı metni "veri yok" yanıtına döner.
-- [ ] AC-9 — Soru sorulduktan sonra senaryolar ve karşılaştırma değişmez; soru ve yanıt metni günlükte ve depoda bulunmaz.
-- [ ] AC-10 — Değişmeyenler: tek senaryolu asistan ucu ve karşılaştırma ucu mevcut testlerle yeşil kalır; mevcut hiçbir assert
+- [x] AC-9 — Soru sorulduktan sonra senaryolar ve karşılaştırma değişmez; soru ve yanıt metni günlükte ve depoda bulunmaz.
+- [x] AC-10 — Değişmeyenler: tek senaryolu asistan ucu ve karşılaştırma ucu mevcut testlerle yeşil kalır; mevcut hiçbir assert
   değişmez, yalnızca bir yeni test eklenir ve null dayanak davranışı sertleştirilir (A-2).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 (A-1, A-2) |
+| Fix rounds | 2 (fix-1 VERIFY round 1; fix-2 review round 2, test only) |
+| Review findings: real / noise / deferred | 8 / 11 / 0 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (not released) |
 
 ## Self-critique
 - G-1 — Atıf doğrulanmaz. Sayı denetimi kümenin tamamına bakar: sağlayıcı "Senaryo B 820.000.000 TRY'ye ulaşır" derken A'nın
