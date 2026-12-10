@@ -17,6 +17,9 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
     private const string ScenarioName = "GizliSenaryoAdiKonsol";
     private const string Question = "KonsolSorusuGizli";
     private const string ProviderText = "SaglayiciYanitiGizliMetin";
+    private const string SecondScenarioName = "GizliIkinciSenaryoAdiKonsol";
+    private const string ComparisonQuestion = "KonsolKarsilastirmaSorusuGizli";
+    private const string ComparisonProviderText = "SaglayiciKarsilastirmaYaniti";
     private const string Probe = "KonsolYoklamaSatiri";
 
     // The console logger writes from its own thread, also while the host shuts down: every write and the final read take one lock.
@@ -68,6 +71,15 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
             Task.FromResult(new AssistantReply(ProviderText, []));
     }
 
+    private sealed class ScriptedComparisonClient : IComparisonAssistantClient
+    {
+        public string Name => "scripted";
+
+        // No citation: the comparison answer is refused too, and the provider's text must not leak.
+        public Task<ComparisonReply> AskAsync(ComparisonPrompt prompt, CancellationToken cancellationToken) =>
+            Task.FromResult(new ComparisonReply(ComparisonProviderText, []));
+    }
+
     [Fact]
     public async Task AssistantRequest_WritesNothingToConsole()
     {
@@ -76,13 +88,18 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
         var captured = new LockedWriter();
         var shared = captured;
         Guid id;
+        Guid secondId;
         Console.SetOut(shared);
         Console.SetError(shared);
         try
         {
             var factory = new TwinFactory(
                 await postgres.CreateDatabaseAsync(),
-                configureServices: services => services.AddSingleton<IAssistantClient>(new ScriptedClient()));
+                configureServices: services =>
+                {
+                    services.AddSingleton<IAssistantClient>(new ScriptedClient());
+                    services.AddSingleton<IComparisonAssistantClient>(new ScriptedComparisonClient());
+                });
             await using (factory)
             {
                 var client = new ApiClient(factory.CreateClient());
@@ -98,6 +115,18 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
 
                 var response = await client.PostAsync($"/api/scenarios/{id}/assistant", new { question = Question });
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+                // The comparison assistant is the second endpoint: two stored scenarios, one question, a refused answer.
+                var second = await client.PostAsync("/api/scenarios", new
+                {
+                    name = SecondScenarioName,
+                    input = new { initialFundTry = "100000000", memberCount = "50000", monthlyDuesTry = "200", duesIncreaseRate = "0.10" },
+                });
+                Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+                using var secondDoc = await ApiClient.Json(second);
+                secondId = secondDoc.RootElement.GetProperty("id").GetGuid();
+                var comparison = await client.PostAsync("/api/assistant/compare", new { ids = new[] { id.ToString(), secondId.ToString() }, question = ComparisonQuestion });
+                Assert.Equal(HttpStatusCode.OK, comparison.StatusCode);
 
                 // The probe shows that the capture sees what is written while the application runs (the check cannot pass empty).
                 Console.Out.WriteLine(Probe);
@@ -118,7 +147,12 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
         Assert.Equal(2, output.Split(Probe).Length - 1);
         Assert.DoesNotContain(id.ToString(), output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(id.ToString("N"), output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(secondId.ToString(), output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(secondId.ToString("N"), output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(ScenarioName, output);
+        Assert.DoesNotContain(SecondScenarioName, output);
+        Assert.DoesNotContain(ComparisonQuestion, output);
+        Assert.DoesNotContain(ComparisonProviderText, output);
         Assert.DoesNotContain(Question, output);
         Assert.DoesNotContain(ProviderText, output);
     }
