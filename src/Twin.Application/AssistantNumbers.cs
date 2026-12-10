@@ -24,6 +24,8 @@ internal static partial class AssistantNumbers
     [
         '/', '*', '+', '-', 'x', 'X', ':', '^', (char)0xB7, (char)0xD7, (char)0xF7, (char)0x2013, (char)0x2212,
         (char)0xFF0F, (char)0xFF0A, (char)0xFF1A, (char)0xFF3E, (char)0xFE55, (char)0xFE61, (char)0x2715, (char)0x2716, (char)0x2795, (char)0x2796, (char)0x2797,
+        // Look-alikes of x and of the division slash (review round 1, F-2): Cyrillic х and Х, full-width ｘ and Ｘ, the backslash forms, the modifier letter ˆ.
+        (char)0x0445, (char)0x0425, (char)0xFF58, (char)0xFF38, (char)0x5C, (char)0xFF3C, (char)0xFE68, (char)0x02C6,
     ];
 
     private static bool IsOperator(char c) =>
@@ -130,6 +132,12 @@ internal static partial class AssistantNumbers
         return kept.ToString();
     }
 
+    /// <summary>
+    /// A mark, a control character (not a tab or a line break), a private-use or unassigned character, a line or paragraph separator or an
+    /// invisible filler changes what a number looks like and is not read: it is refused right after a digit (a mark), next to a digit (a
+    /// filler) and anywhere between two digit groups (spec 0022, R-4, review round 1 F-1: "1.<mark>000" must not be read as 1 and 0).
+    /// Between two words it is no concern of the number check.
+    /// </summary>
     private static bool HasUnreadableCharacterAgainstDigit(string text)
     {
         var runes = text.EnumerateRunes().ToArray();
@@ -138,15 +146,46 @@ internal static partial class AssistantNumbers
             var category = Rune.GetUnicodeCategory(runes[i]);
             var isMark = category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
             var isFiller = runes[i].IsBmp && AssistantNumberWords.IsInvisibleFiller((char)runes[i].Value);
+            var isOther = (category == UnicodeCategory.Control && runes[i].Value is not (9 or 10 or 13))
+                          || category is UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned
+                              or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
+            if (!(isMark || isFiller || isOther))
+            {
+                continue;
+            }
+
             var afterDigit = i > 0 && IsAsciiDigit(runes[i - 1]);
             var beforeDigit = i + 1 < runes.Length && IsAsciiDigit(runes[i + 1]);
-            if ((isMark && afterDigit) || (isFiller && (afterDigit || beforeDigit)))
+            if ((isMark && afterDigit) || (isFiller && (afterDigit || beforeDigit)) || (DigitBefore(runes, i) && DigitAfter(runes, i)))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // The nearest letter or digit on that side, looking past spaces and punctuation, is a digit.
+    private static bool DigitBefore(Rune[] runes, int index)
+    {
+        var j = index - 1;
+        while (j >= 0 && !Rune.IsLetterOrDigit(runes[j]))
+        {
+            j--;
+        }
+
+        return j >= 0 && IsAsciiDigit(runes[j]);
+    }
+
+    private static bool DigitAfter(Rune[] runes, int index)
+    {
+        var j = index + 1;
+        while (j < runes.Length && !Rune.IsLetterOrDigit(runes[j]))
+        {
+            j++;
+        }
+
+        return j < runes.Length && IsAsciiDigit(runes[j]);
     }
 
     private static bool IsAsciiDigit(Rune rune) => rune.Value is >= '0' and <= '9';
@@ -158,7 +197,10 @@ internal static partial class AssistantNumbers
     private static bool IsLabelSeparator(string text, Match previous, string between)
     {
         var separator = between.Trim();
+
+        // Only spaces and a tab may stand next to the separator: "Yıl 3<line break>- 820.000.000" is not a label (review round 1, F-5).
         return separator.Length == 1 && separator[0] is ':' or '-' or (char)0x2013 or (char)0x2014
+            && between.All(c => c == separator[0] || c == '\t' || char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator)
             && Array.IndexOf(YearNumbers, previous.Value) >= 0
             && FollowsYearWord(text, previous.Index);
     }
@@ -188,7 +230,7 @@ internal static partial class AssistantNumbers
             var isGroupMark = IsGroupMark(text[i])
                               && i > 0 && char.IsAsciiDigit(text[i - 1])
                               && IsThreeDigits(text, i + 1)
-                              && !IsYearLabelEnding(text, i - 1);
+                              && !(IsYearLabelEnding(text, i - 1) && !IsZeroOrChainedGroup(text, i + 1));
             if (!isGroupMark)
             {
                 joined.Append(text[i]);
@@ -197,6 +239,12 @@ internal static partial class AssistantNumbers
 
         return joined.ToString();
     }
+
+    // "Yıl 1 000 000" is 1,000,000 to a reader and "Yıl 1 820 000 000" is one long number too: a zero group or a group that another group
+    // follows is not un-glued from the label (review round 1, F-3), so the number is compared as written. "Yıl 3 200 üye" still is.
+    private static bool IsZeroOrChainedGroup(string text, int groupStart) =>
+        (text[groupStart] == '0' && text[groupStart + 1] == '0' && text[groupStart + 2] == '0')
+        || (groupStart + 3 < text.Length && IsGroupMark(text[groupStart + 3]) && IsThreeDigits(text, groupStart + 4));
 
     private static bool IsYearLabelEnding(string text, int digitIndex) =>
         text[digitIndex] is '1' or '3' or '5' && (digitIndex == 0 || !char.IsAsciiDigit(text[digitIndex - 1])) && FollowsYearWord(text, digitIndex);
