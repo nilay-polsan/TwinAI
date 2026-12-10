@@ -1,9 +1,9 @@
 # Spec 0018 — İstek gövdesi sınırı: gerçek Kestrel üzerinde sınanır
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0018-plan.md`
-- Self-critique: pending (kullanıcı onayı bekleniyor)
+- Self-critique: done
 
 ## Intent
 Spec 0012 ile API'ye tek bir istek gövdesi sınırı kondu, ama testler uygulamayı süreç içi test sunucusunda çalıştırıyor ve o
