@@ -204,6 +204,23 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
 
         Assert.Equal(400, response.Status);
         Assert.DoesNotContain("requestTooLarge", response.Text);
+        Assert.DoesNotContain("requestBodyInvalid", response.Text);
+        Assert.Contains("\"status\":400", response.Text);
+    }
+
+    // Review round 1 F-1 (R-3): a binding failure of the framework is not a broken framing. In Development the framework lets it travel through the
+    // middleware as an exception: the body is complete and well framed, only its content is wrong, so the answer stays the framework's own and never
+    // becomes the body refusal. (Measured on main: the framework's 400 in Development carries the exception page, that is not ours to change.)
+    [Theory]
+    [InlineData("5" + Crlf + "{bad}" + Crlf + "0" + Crlf + Crlf)]
+    [InlineData("0" + Crlf + Crlf)]
+    public async Task A_Binding_Failure_On_An_Endpoint_That_Binds_Json_Is_Not_The_Body_Refusal(string afterHeaders)
+    {
+        var response = await SendAsync("POST", "/api/auth/login", afterHeaders, signedIn: false);
+
+        Assert.Equal(400, response.Status);
+        Assert.DoesNotContain("requestBodyInvalid", response.Text);
+        Assert.DoesNotContain("requestTooLarge", response.Text);
     }
 
     // The filter is narrow: an IOException that has nothing to do with the body stays a 500, and is not turned into the body refusal.
