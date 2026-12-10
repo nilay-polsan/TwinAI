@@ -29,6 +29,9 @@ public enum AssistantFigure
     Base,
     Scenario,
     Difference,
+
+    /// <summary>The engine's difference to the comparison's reference scenario (spec 0016); never used by the single-scenario assistant.</summary>
+    DifferenceToReference,
 }
 
 /// <summary>An engine figure the answer rests on: which year, which of the three figures, its value.</summary>
