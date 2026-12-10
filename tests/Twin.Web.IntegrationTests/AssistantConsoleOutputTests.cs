@@ -19,6 +19,46 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
     private const string ProviderText = "SaglayiciYanitiGizliMetin";
     private const string Probe = "KonsolYoklamaSatiri";
 
+    // The console logger writes from its own thread, also while the host shuts down: every write and the final read take one lock.
+    private sealed class LockedWriter : TextWriter
+    {
+        private readonly System.Text.StringBuilder _text = new();
+
+        public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
+
+        public override void Write(char value)
+        {
+            lock (_text)
+            {
+                _text.Append(value);
+            }
+        }
+
+        public override void Write(string? value)
+        {
+            lock (_text)
+            {
+                _text.Append(value);
+            }
+        }
+
+        public override void Write(char[] buffer, int index, int count)
+        {
+            lock (_text)
+            {
+                _text.Append(buffer, index, count);
+            }
+        }
+
+        public override string ToString()
+        {
+            lock (_text)
+            {
+                return _text.ToString();
+            }
+        }
+    }
+
     private sealed class ScriptedClient : IAssistantClient
     {
         public string Name => "scripted";
@@ -33,8 +73,8 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
     {
         var originalOut = Console.Out;
         var originalError = Console.Error;
-        var captured = new StringWriter();
-        var shared = TextWriter.Synchronized(captured);
+        var captured = new LockedWriter();
+        var shared = captured;
         Guid id;
         Console.SetOut(shared);
         Console.SetError(shared);
