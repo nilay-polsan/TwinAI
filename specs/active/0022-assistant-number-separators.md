@@ -1,0 +1,61 @@
+# Spec 0022 — Asistan sayı denetimi: etiket ayraçları, işlem işaretleri, görünmez karakterler
+
+- Status: Approved
+- Mode: lite
+- Plan: `specs/plans/0022-plan.md`
+- Self-critique: done
+
+## Intent
+Asistanın yanıt metnindeki her sayı, senaryonun kendi sakladığı bir değere eşit olmak zorundadır (spec 0009, R-2); iki sayı bir işlem işaretiyle bağlıysa bu "hesaplanmış değer" sayılır ve reddedilir. Bu denetim bugün iki yönde hatalıdır. Meşru yanıtı reddeder: `Yıl 3: 820.000.000 TRY` gibi bir etiket, tek bir `:` ya da `-` yüzünden işlem sayılır; `Yıl 3 200 üye` "3 200" diye 3200'e birleşir. Daha önemlisi, kötü niyetli ya da kusurlu bir yanıtı geçirir: işlem işaretlerinin listesi sonludur (`3 ＋ 5`, kesir eğik çizgisi, tam genişlikli `／ ＊`, em dash geçer) ve bir rakama bitişik birleştirici işaret rakamları ekranda görünenden farklı sayılara böler. Başarı: etiket ayraçları işlem sayılmaz; işlem işareti yerine geçebilecek her simge ve okunamayan rakam biçimi reddedilir; denetim ekranda okunan sayıyı denetler; testler `Console` çıktısını da görür. Bu iş sayı denetimini yalnızca daha doğru yapar, sözcükle yazılmış sayı, işaret çevirme ve niteliksel iddia (B-18'in ilk yarısı) spec 0021'indir.
+
+## Requirements
+- **R-1 Etiket ayracı işlem değildir.** Bir yıl etiketinden hemen sonra gelen tek `:` ya da tire (`-`, en dash, em dash) bir etiket ayracıdır, işlem değildir: `Yıl 3: 820.000.000 TRY` ve `3. yıl - 820.000.000 TRY` biçimleri, 820.000.000 senaryonun değeri ise, kabul edilir. Yıl etiketi, "yıl" sözcüğünden sonra gelen ya da "n. yıl" biçiminde yazılan yıl numarasıdır. Etiket, sayının kendi değer denetimini kaldırmaz: etiketin yanındaki sayı da senaryonun bir değeri olmak zorundadır.
+- **R-2 Etiket dışında işlem işareti işlemdir.** İki sayı arasındaki tek işlem simgesi, yıl etiketi dışında, bugünkü gibi hesaplanmış değer sayılır ve reddedilir (`820.000.000 - 100.000.000`, `820.000.000: 3`, `Yıl 3: 820.000.000 - 100.000.000`).
+- **R-3 İşlem işareti listesi sonlu değildir.** İki sayı arasındaki tek bir matematik simgesi, tire/çizgi türü karakter, ya da eğik çizgi, yıldız, iki nokta, şapka simgesinin herhangi bir biçimi (kesir eğik çizgisi, tam genişlikli `／ ＋ ＊`, em dash, bölme/çarpma/eksi işaretleri, bölme eğik çizgisi, nokta çarpı) işlemdir. Rakamlar arasındaki görünmez matematik işleci (görünmez çarpma, işlev uygulama, görünmez toplama ve ayırıcı) da işlemdir: `3⁢4` "34" diye okunmaz, reddedilir.
+- **R-4 Ekranda okunan sayı denetlenir.** Bir rakamın hemen ardından gelen birleştirici işaret rakamı okunamayan bir yazıma çevirir (`²` ya da tam genişlikli rakam gibi) ve metin reddedilir. Sekme, boşlukla aynı binlik ayracıdır: `820<sekme>000<sekme>000`, `820 000 000` ile aynı sayıdır. Satır sonu ayrı satırdır: satır sonuyla ayrılmış rakam grupları birleşmez, ayrı sayılardır.
+- **R-5 Yıl etiketi bir sonraki sayıya yapışmaz.** Yıl etiketinden sonra boşlukla ve tam üç rakamla gelen sayı, etiketle birleşip tek sayı olmaz: `Yıl 3 200 üye`, "yıl 3" ve "200 üye" okunur; 200 senaryonun bir değeri ise kabul edilir, değilse (3200 saklı olsa bile) reddedilir. Etiket olmayan "3 200" bugünkü gibi 3200'dür.
+- **R-6 Başka çıktı kanalı yoktur.** Asistan isteği sırasında senaryo kimliği, soru metni ve sağlayıcı yanıt metni günlüğe de, `Console` çıktısına da (standart çıktı ve standart hata) yazılmaz; test yalnızca `ILogger`'ı değil `Console`'u da izler.
+- **R-7 Hiçbir şey gevşemez.** Reddedilen her yanıt bugünkü gibi sabit "veri yok" yanıtına döner (yanıtta sayı ve referans yok); tek senaryolu ve karşılaştırma asistanı aynı denetimi kullanır; yukarıda açıkça kabul edilen etiket biçimleri dışında bugün reddedilen hiçbir metin kabul edilmez.
+
+## User experience
+none — no user interface. Kullanıcı yalnızca daha az gereksiz "veri yok" yanıtı görür (etiketli satırlarda); akış ve metinler değişmez.
+
+## Constraints & out of scope
+- Sensitive area: AI asistan yanıtları (`docs/domain.md` madde 3); her düzeltme turu yeniden review edilir.
+- Karar (K-1): yıl etiketi biçimi dar tutulur ("yıl" sözcüğü + sayı ya da "n. yıl"); yıl etiketi dışında hiçbir ayraç gevşetilmez. Önerildi (Claude), onay: Nilay Cezik, 2026-12-10 (genel onay: PR aşamasına kadar).
+- Karar (K-2): işlem işareti denetimi liste yerine karakter türüne dayanır ve hata durumunda reddeder (fail closed). Aynı onay.
+- Karar (K-3): birleştirici işaret kabul edilip yok sayılmaz, reddedilir (`²` ile aynı ilke). Sekme boşluk gibi birleştirir; satır sonu ayırır. Aynı onay.
+- Karar (K-4): `Yıl 3 200` etiketi sağa yapıştırmaz; 3200 saklıysa bile reddedilir (güvenli yön). Aynı onay.
+- Bölme: 5 grup, 11 ölçüt; (0022a ayraçlar ve işaretler, 0022b görünmez karakterler ve `Console`) bölünmesi önerildi; tek spec olarak bırakıldı (Nilay Cezik, 2026-12-10, genel onay): ikisi de aynı fonksiyonda ve küçük, ayrıca 0021 aynı dosyayı değiştirdiği için üçüncü bir paralel dal çakışmayı artırır.
+- Kapsam dışı: sözcükle yazılmış sayılar, niteliksel iddialar ve sayının işaretinin ters çevrilmesi (spec 0021); gerçek sağlayıcının yanıt biçimleri (B-1); İngilizce yıl sözcüğü (`Year 3:`); yıl numarası dışındaki etiketler (`Taban: 820.000.000`); ondalık yıl etiketi; sayı denetiminin dışındaki asistan davranışı (istem, referanslar, sağlayıcı çağrısı).
+- Spec 0021 `AssistantNumbers.cs` dosyasını değiştirir; bu spec'in kodu ve testleri 0021'inkinden sonra ya da onunla birlikte birleştirilir, çakışma birleştirmede çözülür. Yeni backlog maddeleri yalnızca B-33..B-35 numaralarını kullanır.
+- Ertelenen adaylar (ship'te B-33..B-35 olarak kayıt): `Year 3:` ve başka etiketler; `Yıl 3 - 5` gibi sağ tarafı da küçük yıl sayısı olan etiketli çiftlerin işlem sayılıp sayılmadığı; ayrı satırdaki rakam gruplarının birleşme tutarlılığı.
+
+## Acceptance criteria
+- [ ] AC-1 — `Yıl 3: 820.000.000 TRY` ve `3. yıl: 820.000.000 TRY`, 820.000.000 senaryonun saklı değeri iken kabul edilir (tek senaryolu ve karşılaştırma asistanı).
+- [ ] AC-2 — `Yıl 3 - 820.000.000 TRY`, `Yıl 3 – 820.000.000 TRY` (en dash) ve `Yıl 3 — 820.000.000 TRY` (em dash) aynı koşulda kabul edilir.
+- [ ] AC-3 — Etiket sayının değer denetimini kaldırmaz: `Yıl 3: 999.000.000 TRY` (saklı değil) reddedilir.
+- [ ] AC-4 — Etiket dışında ayraç işlemdir: `820.000.000 - 100.000.000`, `820.000.000: 3` ve `Yıl 3: 820.000.000 - 100.000.000` (iki sayı da saklı olsa bile) reddedilir.
+- [ ] AC-5 — Sonlu liste kalktı: iki saklı değer arasındaki kesir eğik çizgisi (U+2044), tam genişlikli `＋`, `／`, `＊`, bölme eğik çizgisi (U+2215), nokta çarpı (U+22C5), em dash (U+2014) ve `→` her biri ayrı ayrı reddedilir; `3 ＋ 5` reddedilir (3 ve 5 yıl numarasıdır ve tek başına serbesttir).
+- [ ] AC-6 — Rakamlar arasında görünmez çarpma (U+2062), işlev uygulama (U+2061), görünmez toplama (U+2064) ve görünmez ayırıcı (U+2063) reddedilir; `3⁢4` "34" olarak okunup kabul edilmez. Sıfır genişlikli boşluk ve birleştirici (U+200B, U+200D) bugünkü gibi yok sayılır (`82​0` = 820).
+- [ ] AC-7 — Bir rakamın hemen ardından gelen birleştirici işaret (U+0301, U+0302) olan metin reddedilir; `1̂000000000` (saklı olmayan bir değer) ve saklı bir değerin işaretli yazımı `820̂.000.000` ikisi de reddedilir.
+- [ ] AC-8 — `820<sekme>000<sekme>000` ve `820 000 000`, saklı değer 820.000.000 iken aynı sonucu verir (kabul); `820<satır sonu>000<satır sonu>000` birleşmez (820 saklı değilse reddedilir).
+- [ ] AC-9 — `Yıl 3 200 üye`: 200 senaryonun saklı değeri ise kabul edilir; 200 saklı değil ama 3200 saklıysa reddedilir. Etiket olmayan `3 200` bugünkü gibi 3200 okunur (3200 saklıysa kabul).
+- [ ] AC-10 — Asistan isteği sırasında senaryo kimliği, soru metni ve sağlayıcı yanıt metni `Console.Out` ve `Console.Error`'a yazılmaz; test bir yoklama satırını yakalayabildiğini kanıtlar (boş geçemez).
+- [ ] AC-11 — Her reddedilen yanıt sabit "veri yok" yanıtına döner (sayı ve referans yok); mevcut sayı denetimi testlerinin hiçbir assert'i değişmez ya da zayıflamaz (yalnızca yeni testler eklenir); `scripts/check` yeşil.
+
+## Definition of Done
+- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [ ] `scripts/check` green
+- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [ ] Docs / ADRs updated if behavior or architecture changed (`docs/security.md` sayı denetimi anlatımı; B-18 kaydı daraltılır: bu spec'in kapattığı maddeler çıkar, ilk yarı 0021'e ve B-1'e kalır)
+- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | |
+| Fix rounds | |
+| Review findings: real / noise / deferred | |
+| Regressions introduced | |
+| Bugs escaped to production | |
