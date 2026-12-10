@@ -77,7 +77,9 @@ internal static class FloatingPointScan
             var model = compilation.GetSemanticModel(trees[name]);
             foreach (var expression in root.DescendantNodes().OfType<ExpressionSyntax>())
             {
-                if (IsNameofKeyword(model, expression))
+                // The omitted size of `new T[] { ... }` or `T[]` is no value; the compiler gives it an error type. The array and its
+                // elements are separate expressions that are read as usual.
+                if (expression is OmittedArraySizeExpressionSyntax || IsNameofKeyword(model, expression))
                 {
                     continue;
                 }

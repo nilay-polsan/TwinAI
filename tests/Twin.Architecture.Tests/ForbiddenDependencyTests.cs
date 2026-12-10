@@ -570,6 +570,38 @@ public class ForbiddenDependencyTests
         Assert.Empty(Scan(WrapC(statement)));
     }
 
+    // VERIFY round 1: an array of decimal, int or string in a method body is lawful. Roslyn gives the omitted size of `new T[] { ... }`
+    // an error type, which must not be reported as unresolved.
+    [Theory]
+    [InlineData("decimal[] v = null!;")]
+    [InlineData("var v = new decimal[] { d };")]
+    [InlineData("var v = new decimal[2][];")]
+    [InlineData("var v = new List<decimal[]>();")]
+    [InlineData("var v = new Dictionary<string, decimal[]>();")]
+    [InlineData("string[] v = null!;")]
+    [InlineData("var v = new int[] { 1 };")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_Arrays_Of_Decimal_Int_And_String(string statement)
+    {
+        Assert.Empty(Scan(WrapC(statement)));
+    }
+
+    // The skip of the omitted array size hides nothing: an array of doubles is still found and a real error inside the braces still fails.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Still_Finds_An_Array_Of_Doubles_Written_With_An_Omitted_Size()
+    {
+        var source = WrapC("var v = new double[] { 1.5 };");
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Still_Fails_On_An_Unknown_Name_Inside_An_Array_With_An_Omitted_Size()
+    {
+        var source = WrapC("var v = new int[] { Bogus() };");
+
+        Assert.Equal(["A.cs:1: çözülemedi: " + source], Scan(source));
+    }
+
     [Theory]
     [InlineData("Twin.Simulation")]
     [InlineData("Twin.Domain")]
