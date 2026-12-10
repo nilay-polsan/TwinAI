@@ -82,6 +82,8 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fark -50.000.000 TRY.")]
     [InlineData("Fark −50.000.000 TRY.")]
     [InlineData("Fark (-50.000.000) TRY.")]
+    [InlineData("Fark －50.000.000 TRY.")]
+    [InlineData("Fark ﹣50.000.000 TRY.")]
     [InlineData("Fark +75.000.000 TRY.")]
     [InlineData("-50.000.000 TRY.")]
     [InlineData("Fark **-50.000.000** TRY.")]
@@ -98,6 +100,8 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fark -75.000.000 TRY.")]
     [InlineData("Fark +50.000.000 TRY.")]
     [InlineData("Fark \"-75.000.000\" TRY.")]
+    [InlineData("Fark －75.000.000 TRY.")]
+    [InlineData("Fark ﹣820.000.000 TRY.")]
     [InlineData("Fark **-820.000.000** TRY.")]
     [InlineData("Fark:-75.000.000 TRY.")]
     [InlineData("Fark:+50.000.000 TRY.")]
@@ -208,6 +212,8 @@ public class AssistantNumberSignWordsTests
     [InlineData("Aylık aidat iki yüz TRY.")]
     [InlineData("Başlangıç fonu doksan milyon TRY.")]
     [InlineData("Üye sayısı elli bini aşıyor.")]
+    [InlineData("UYE SAYISI ELLI BIN.")]
+    [InlineData("Üye sayısı ELLİ BİN.")]
     [InlineData("Taban bir milyar iki yüz milyon TRY.")]
     [InlineData("Senaryo bir milyar iki yüz yetmiş beş milyon TRY.")]
     public async Task Single_Accepts_A_Number_Phrase_Equal_To_A_Stored_Value(string text) => await AssertAccepted(text);
@@ -241,6 +247,10 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fon iki binlik bir artış.")]
     [InlineData("Fon yüzlük notlarla ödenir.")]
     [InlineData("FON KIRK BEŞ TRY.")]
+    [InlineData("FON IKI MILYON TRY.")]
+    [InlineData("FON ON MILYON TRY.")]
+    [InlineData("FON MILYON TRY.")]
+    [InlineData("FON OTUZ BIN TRY.")]
     [InlineData("Fon bir milyonu geçer.")]
     public async Task Single_Reads_Inflected_And_Upper_Case_Magnitude_Words(string text) => await AssertRefused(text);
 
@@ -255,6 +265,10 @@ public class AssistantNumberSignWordsTests
     [InlineData("Bir iki gün içinde.")]
     [InlineData("İki üç ay sürer.")]
     [InlineData("Milyonlarca lira gibi görünür.")]
+    [InlineData("Fon dort yuz TRY olur.")]
+    [InlineData("Fon uc yuz TRY olur.")]
+    [InlineData("FON KIRK BES TRY olur.")]
+    [InlineData("Milyarder ve milyarderler.")]
     [InlineData("Bina yüksek, bindi, binek, binalar.")]
     [InlineData("Milyoner ve milyonerler.")]
     public async Task Single_Does_Not_Touch_Ordinary_Words(string text) => await AssertAccepted(text);
