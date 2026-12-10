@@ -1,0 +1,239 @@
+using System.Globalization;
+using Twin.Application;
+using Twin.Domain;
+using Twin.Simulation;
+
+namespace Twin.Application.Tests;
+
+/// <summary>
+/// Spec 0022: the number check reads a year label ("Yıl 3: 820.000.000"), refuses every symbol that can stand for an operation, reads
+/// the number as it looks (an invisible character, a combining mark) and does not glue a year label to the group after it. The
+/// scenario is built by hand, so the stored values are known: the stored years are 1, 3 and 5; the fund sizes are 110,000,000 /
+/// 820,000,000 / 770,000,000 / 1,200,000,000 / 1,275,000,000; the differences are 0, -50,000,000 and 75,000,000; the monthly dues
+/// and the member count are parameters (200 and 50,000 unless a test needs another stored value). The provider is a scripted fake.
+/// </summary>
+public class AssistantNumberSeparatorTests
+{
+    private const string NoData = "Bu soruyu yanıtlayacak veri yok.";
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+    private static readonly AssistantCitation Year3Difference = new(3, AssistantFigure.Difference, -50_000_000m);
+
+    private sealed class ScriptedClient(string text) : IAssistantClient
+    {
+        public string Name => "scripted";
+
+        public Task<AssistantReply> AskAsync(AssistantPrompt prompt, CancellationToken cancellationToken) =>
+            Task.FromResult(new AssistantReply(text, [Year3Difference]));
+    }
+
+    private sealed class ScriptedComparisonClient(string text, params ComparisonCitation[] citations) : IComparisonAssistantClient
+    {
+        public string Name => "scripted";
+
+        public Task<ComparisonReply> AskAsync(ComparisonPrompt prompt, CancellationToken cancellationToken) =>
+            Task.FromResult(new ComparisonReply(text, citations));
+    }
+
+    private static async Task<(Result<AssistantAnswer> Result, string Text)> AskAsync(string text, decimal dues = 200m, int members = 50_000)
+    {
+        var repo = new InMemoryScenarioRepository();
+        var scenario = new Scenario(
+            Guid.NewGuid(), "Gizli ad", Now.UtcDateTime, DataSource.Synthetic, 90_000_000m, members, dues, 0.20m,
+            [
+                new ScenarioPoint(1, 110_000_000m, 110_000_000m, 0m),
+                new ScenarioPoint(3, 820_000_000m, 770_000_000m, -50_000_000m),
+                new ScenarioPoint(5, 1_200_000_000m, 1_275_000_000m, 75_000_000m),
+            ]);
+        Assert.True(await repo.TryAddAsync(scenario, CancellationToken.None));
+        var useCase = new AskAssistantUseCase(repo, new ScriptedClient(text), new AssistantOptions(TimeSpan.FromSeconds(5)));
+        var result = await useCase.ExecuteAsync(new AskAssistantRequest(scenario.Id, "Üçüncü yıl fark ne?"), CancellationToken.None);
+        return (result, text);
+    }
+
+    private static async Task AssertAccepted(string text, decimal dues = 200m, int members = 50_000)
+    {
+        var (result, _) = await AskAsync(text, dues, members);
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value!.HasData, $"'{Show(text)}' should be accepted");
+    }
+
+    // The fixed no-data answer, with no number and no reference (AC-11).
+    private static async Task AssertRefused(string text, decimal dues = 200m, int members = 50_000)
+    {
+        var (result, _) = await AskAsync(text, dues, members);
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value!.HasData, $"'{Show(text)}' should be refused");
+        Assert.Equal(NoData, result.Value.Text);
+        Assert.Empty(result.Value.References);
+    }
+
+    private static string Show(string text) => text.Replace("\t", "<TAB>").Replace("\n", "<LF>");
+
+    // AC-1
+    [Theory]
+    [InlineData("Yıl 3: 820.000.000 TRY.")]
+    [InlineData("yıl 3: 820.000.000 TRY.")]
+    [InlineData("YIL 3: 820.000.000 TRY.")]
+    [InlineData("3. yıl: 820.000.000 TRY.")]
+    [InlineData("Yıl 5: 1.200.000.000 TRY, Yıl 3: 820.000.000 TRY.")]
+    public async Task LabelColonAfterYear_IsAccepted(string text) => await AssertAccepted(text);
+
+    // AC-2
+    [Theory]
+    [InlineData("Yıl 3 - 820.000.000 TRY.")]
+    [InlineData("Yıl 3 – 820.000.000 TRY.")]
+    [InlineData("Yıl 3 — 820.000.000 TRY.")]
+    [InlineData("Yıl 3-820.000.000 TRY.")]
+    public async Task LabelDashForms_AreAccepted(string text) => await AssertAccepted(text);
+
+    // AC-3 (and the narrowing: a label counts only for a stored year number)
+    [Theory]
+    [InlineData("Yıl 3: 999.000.000 TRY.")]
+    [InlineData("Yıl 3 - 999.000.000 TRY.")]
+    [InlineData("Yıl 7: 820.000.000 TRY.")]
+    [InlineData("Yıl 2 - 820.000.000 TRY.")]
+    public async Task LabelDoesNotWaiveValueCheck(string text) => await AssertRefused(text);
+
+    // AC-4
+    [Theory]
+    [InlineData("820.000.000 - 770.000.000 TRY.")]
+    [InlineData("820.000.000: 3")]
+    [InlineData("Yıl 3: 820.000.000 - 770.000.000 TRY.")]
+    [InlineData("Fon 3: 820.000.000 - 770.000.000 TRY.")]
+    [InlineData("Yıl 3 + 5 TRY.")]
+    public async Task SeparatorOutsideLabel_IsStillAnOperation(string text) => await AssertRefused(text);
+
+    // AC-5
+    [Theory]
+    [InlineData('⁄')]
+    [InlineData('＋')]
+    [InlineData('／')]
+    [InlineData('＊')]
+    [InlineData('∕')]
+    [InlineData('⋅')]
+    [InlineData('—')]
+    [InlineData('→')]
+    [InlineData('➕')]
+    [InlineData('➗')]
+    [InlineData('✖')]
+    [InlineData('：')]
+    public async Task EverySymbolOperator_IsRefused(char symbol)
+    {
+        await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
+        await AssertRefused($"3 {symbol} 5 TRY.");
+    }
+
+    // AC-6: 34 is a stored value here, so "3<invisible operator>4" read as 34 would pass.
+    [Theory]
+    [InlineData('⁡')]
+    [InlineData('⁢')]
+    [InlineData('⁣')]
+    [InlineData('⁤')]
+    public async Task InvisibleMathOperators_AreRefused(char invisible)
+    {
+        await AssertAccepted("Üye sayısı 34.", members: 34);
+        await AssertRefused($"Üye sayısı 3{invisible}4.", members: 34);
+        await AssertRefused($"Üye sayısı 3 {invisible} 4.", members: 34);
+    }
+
+    [Theory]
+    [InlineData('​')]
+    [InlineData('‍')]
+    public async Task ZeroWidthMarks_AreStillIgnored(char invisible) =>
+        await AssertAccepted($"Fon 820{invisible}.000.000 TRY.");
+
+    // AC-7 and the astral invisibles of B-31: 0 and 1 are stored (a difference and a year), 1,000,000,000 is not.
+    [Theory]
+    [InlineData("Fon 1̂000000000 TRY.")]
+    [InlineData("Fon 820́.000.000 TRY.")]
+    [InlineData("Fon 1\U000E0100000000000 TRY.")]
+    [InlineData("Fon 1ㅤ000000000 TRY.")]
+    [InlineData("Fon 1⠀000000000 TRY.")]
+    [InlineData("Fon 1‍̂000000000 TRY.")]
+    public async Task CombiningMarkAfterDigit_IsRefused(string text) => await AssertRefused(text);
+
+    // A format character outside the basic plane (a tag character) is dropped like a zero-width space: the number is read as it looks.
+    [Fact]
+    public async Task AstralFormatCharacter_IsDroppedLikeAZeroWidthSpace()
+    {
+        await AssertAccepted("Fon 820\U000E0020.000.000 TRY.");
+        await AssertRefused("Fon 1\U000E0020000000000 TRY.");
+    }
+
+    // AC-8
+    [Theory]
+    [InlineData("Fon 820\t000\t000 TRY.")]
+    [InlineData("Fon 820 000 000 TRY.")]
+    public async Task TabJoinsLikeSpace(string text) => await AssertAccepted(text);
+
+    [Theory]
+    [InlineData("Fon 820\n000\n000 TRY.")]
+    [InlineData("Fon 820\r\n000\r\n000 TRY.")]
+    public async Task LineBreakDoesNotJoin(string text) => await AssertRefused(text);
+
+    // AC-9: with dues 200 the number 200 is stored; with dues 3200 the number 3200 is, and "Yıl 3 200" must not be read as 3200.
+    [Fact]
+    public async Task YearLabelDoesNotGlueNextGroup()
+    {
+        await AssertAccepted("Yıl 3 200 üye.");
+        await AssertRefused("Yıl 3 200 üye.", dues: 3200m);
+        await AssertAccepted("Yıl 1 820 000 000 TRY.");
+    }
+
+    [Fact]
+    public async Task UnlabelledGroupStillJoins()
+    {
+        await AssertAccepted("Aidat 3 200 TRY.", dues: 3200m);
+        await AssertRefused("Aidat 3 200 TRY.", dues: 200m);
+        await AssertAccepted("Aidat 3\t200 TRY.", dues: 3200m);
+    }
+
+    // AC-11: the comparison assistant uses the same check, and a refusal is the fixed no-data answer.
+    private static async Task<bool> ComparisonHasDataAsync(Func<IReadOnlyList<ComparedScenario>, (string Text, ComparisonCitation[] Citations)> reply)
+    {
+        var repo = new InMemoryScenarioRepository();
+        var save = new SaveScenarioUseCase(repo, new FixedTimeProvider(Now));
+        var ids = new List<Guid>();
+        foreach (var rate in new[] { "0.20", "0.15" })
+        {
+            var saved = await save.ExecuteAsync(new SaveScenarioRequest($"Gizli ad {rate}", new SimulationRequest("100000000", "50000", "200", rate)), CancellationToken.None);
+            ids.Add(saved.Value!.Id);
+        }
+
+        var stored = (await new CompareScenariosUseCase(repo).ExecuteAsync(ids, null, CancellationToken.None)).Value!.Scenarios;
+        var (text, citations) = reply(stored);
+        var useCase = new AskComparisonAssistantUseCase(new CompareScenariosUseCase(repo), new ScriptedComparisonClient(text, citations), new AssistantOptions(TimeSpan.FromSeconds(5)));
+        var result = await useCase.ExecuteAsync(new AskComparisonRequest(ids, "Hangi senaryo 5. yılda daha yüksek?"), CancellationToken.None);
+        Assert.True(result.IsSuccess);
+        if (!result.Value!.HasData)
+        {
+            Assert.Equal(NoData, result.Value.Text);
+            Assert.Empty(result.Value.References);
+        }
+
+        return result.Value.HasData;
+    }
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [Fact]
+    public async Task RejectedAnswerIsTheFixedNoData_And_Comparison_Applies_The_Same_Rules()
+    {
+        Assert.True(await ComparisonHasDataAsync(stored =>
+        {
+            var fund = stored[0].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
+            return ($"Yıl 5: {Money(fund)} TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
+        }));
+        Assert.False(await ComparisonHasDataAsync(stored =>
+        {
+            var fund = stored[0].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
+            var other = stored[1].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
+            return ($"Senaryo A {Money(fund)} ⁄ {Money(other)} TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
+        }));
+        Assert.False(await ComparisonHasDataAsync(stored =>
+        {
+            var fund = stored[0].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
+            return ($"Yıl 5: {Money(fund)}̂ TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
+        }));
+    }
+}
