@@ -19,9 +19,30 @@ public class LoginTimingTests(PostgresFixture postgres)
 {
     private const string Wrong = "not-the-password";
 
+    /// <summary>
+    /// A store that cannot save, failing BEFORE any command so that the exception is not wrapped by the framework: the secret sits in
+    /// the exception's own (outer) message, which is the one an application's catch block could log by mistake (VERIFY round 1, 10d/10f).
+    /// </summary>
+    private sealed class SaveFailer : SaveChangesInterceptor
+    {
+        public const string Secret = "secret-store-detail Host=db.internal Password=hunter2";
+
+        public volatile bool Fail;
+
+        public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result) =>
+            Fail ? throw new InvalidOperationException(Secret) : result;
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            Fail ? throw new InvalidOperationException(Secret) : ValueTask.FromResult(result);
+    }
+
     /// <summary>Counts every database command; can be told to fail every UPDATE (a store that cannot save the failed attempt).</summary>
     private sealed class CommandProbe : DbCommandInterceptor
     {
+        /// <summary>The save-level failure (outer message holds the secret); registered next to this probe.</summary>
+        public readonly SaveFailer Saves = new();
+
         private int _commands;
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _kinds = new();
 
@@ -127,7 +148,7 @@ public class LoginTimingTests(PostgresFixture postgres)
             await postgres.CreateDatabaseAsync(),
             configureServices: services =>
             {
-                services.ConfigureDbContext<TwinDbContext>(o => o.AddInterceptors(probe));
+                services.ConfigureDbContext<TwinDbContext>(o => o.AddInterceptors(probe, probe.Saves));
                 services.Remove(services.Single(d => d.ServiceType == typeof(IPasswordHasher<IdentityUser>)));
                 services.AddSingleton<IPasswordHasher<IdentityUser>>(verifies);
             });
@@ -235,11 +256,16 @@ public class LoginTimingTests(PostgresFixture postgres)
     }
 
     // AC-7
+    // "command": the store fails inside a command (the framework wraps it, the secret is in the inner exception);
+    // "save": the store fails before any command (the secret is in the exception's own message: logging ex.Message would leak it).
     [Theory]
-    [InlineData("unknown")]
-    [InlineData("wrong password")]
-    [InlineData("locked")]
-    public async Task A_Store_That_Cannot_Save_The_Failed_Attempt_Still_Gets_The_Same_401_And_Leaks_Nothing(string state)
+    [InlineData("unknown", "command")]
+    [InlineData("wrong password", "command")]
+    [InlineData("locked", "command")]
+    [InlineData("unknown", "save")]
+    [InlineData("wrong password", "save")]
+    [InlineData("locked", "save")]
+    public async Task A_Store_That_Cannot_Save_The_Failed_Attempt_Still_Gets_The_Same_401_And_Leaks_Nothing(string state, string where)
     {
         var (factory, client, probe, _) = await StartAsync();
         await using var _ = factory;
@@ -251,9 +277,9 @@ public class LoginTimingTests(PostgresFixture postgres)
             await LockAdminAsync(client);
         }
 
-        probe.FailUpdates = true;
+        FailTheStore(probe, where, true);
         var response = await client.LoginAsync(user, typedPassword);
-        probe.FailUpdates = false;
+        FailTheStore(probe, where, false);
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -272,11 +298,27 @@ public class LoginTimingTests(PostgresFixture postgres)
         var exceptions = factory.LogExceptions.ToArray();
         Assert.DoesNotContain(exceptions, e => e.StartsWith("Twin.", StringComparison.Ordinal));
         Assert.DoesNotContain(exceptions, e => e.Contains(typedPassword, StringComparison.Ordinal) || e.Contains(typedUser, StringComparison.OrdinalIgnoreCase));
+        // VERIFY 10d/10f: the store's own message (here the exception's outer message) reaches no application log line, even rendered.
+        Assert.DoesNotContain(lines.Where(l => l.StartsWith("Twin.", StringComparison.Ordinal)), l => l.Contains("db.internal") || l.Contains("Host="));
+    }
+
+    private static void FailTheStore(CommandProbe probe, string where, bool on)
+    {
+        if (where == "save")
+        {
+            probe.Saves.Fail = on;
+        }
+        else
+        {
+            probe.FailUpdates = on;
+        }
     }
 
     // Review L-3: an account created before the lockout policy (lockout switched off) gets the same 401 as an unknown name when the store cannot save.
-    [Fact]
-    public async Task A_Legacy_Account_Whose_Store_Cannot_Save_The_First_Attempt_Still_Gets_The_Same_401()
+    [Theory]
+    [InlineData("command")]
+    [InlineData("save")]
+    public async Task A_Legacy_Account_Whose_Store_Cannot_Save_The_First_Attempt_Still_Gets_The_Same_401(string where)
     {
         var (factory, client, probe, _) = await StartAsync();
         await using var _ = factory;
@@ -287,14 +329,15 @@ public class LoginTimingTests(PostgresFixture postgres)
             Assert.True((await users.SetLockoutEnabledAsync(admin, false)).Succeeded);
         }
 
-        probe.FailUpdates = true;
+        FailTheStore(probe, where, true);
         var response = await client.LoginAsync("admin", Wrong);
-        probe.FailUpdates = false;
+        FailTheStore(probe, where, false);
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("Kullanıcı adı veya parola hatalı.", body);
         Assert.DoesNotContain("secret-store-detail", body);
         Assert.DoesNotContain(factory.LogExceptions, e => e.StartsWith("Twin.", StringComparison.Ordinal));
+        Assert.DoesNotContain(factory.Logs.Where(l => l.StartsWith("Twin.", StringComparison.Ordinal)), l => l.Contains("db.internal") || l.Contains("hunter2"));
     }
 }
