@@ -99,33 +99,34 @@ internal static partial class AssistantNumberWords
         {
             normalized = text.Normalize(NormalizationForm.FormKC);
         }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
         {
+            // Fail closed: a text that cannot be normalized (or a host that cannot) is refused, never an error.
             return null;
         }
 
         var prepared = new StringBuilder(normalized.Length);
         foreach (var c in normalized)
         {
-            switch (char.GetUnicodeCategory(c))
+            // Invisible characters: format characters, a combining mark that stays (a combining grapheme joiner, a variation selector) and
+            // the blank fillers that are letters or symbols (Hangul fillers, the braille blank). Read as a space or dropped.
+            if (char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.Format || IsInvisibleFiller(c))
             {
-                case UnicodeCategory.NonSpacingMark:
-                    break;
-                case UnicodeCategory.Format:
-                    if (formatAsSpace)
-                    {
-                        prepared.Append(' ');
-                    }
-
-                    break;
-                default:
-                    prepared.Append(c);
-                    break;
+                if (formatAsSpace)
+                {
+                    prepared.Append(' ');
+                }
+            }
+            else
+            {
+                prepared.Append(c);
             }
         }
 
         return prepared.ToString();
     }
+
+    private static bool IsInvisibleFiller(char c) => c is (char)0x115F or (char)0x1160 or (char)0x3164 or (char)0xFFA0 or (char)0x2800;
 
     private static bool HasLoneSurrogate(string text)
     {

@@ -222,7 +222,7 @@ public class AssistantNumberSignWordsTests
     [InlineData("UYE SAYISI ELLI BIN.")]
     [InlineData("Üye sayısı ELLİ BİN.")]
     [InlineData("Üçüncü yıl taban sekiz yu\u0308z yirmi milyon TRY.")]
-    [InlineData("Üye sayısı elli bin; aidat i\u0307ki yu\u0308z TRY.")]
+    [InlineData("Üye sayısı elli bin; aidat I\u0307KI\u0307 YU\u0308Z TRY.")]
     [InlineData("Taban bir milyar iki yüz milyon TRY.")]
     [InlineData("Senaryo bir milyar iki yüz yetmiş beş milyon TRY.")]
     public async Task Single_Accepts_A_Number_Phrase_Equal_To_A_Stored_Value(string text) => await AssertAccepted(text);
