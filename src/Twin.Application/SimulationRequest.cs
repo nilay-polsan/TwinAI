@@ -35,6 +35,7 @@ public static class InputErrorCodes
     public const string TooManyDigits = "tooManyDigits";
     public const string NameRequired = "nameRequired";
     public const string NameTooLong = "nameTooLong";
+    public const string NameInvalidCharacters = "nameInvalidCharacters";
     public const string NameTaken = "nameTaken";
     public const string NotFound = "notFound";
     public const string ComparisonTooFew = "comparisonTooFew";
