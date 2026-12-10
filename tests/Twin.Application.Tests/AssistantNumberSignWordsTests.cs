@@ -217,6 +217,8 @@ public class AssistantNumberSignWordsTests
     [InlineData("FON YÜZ MİLYON TRY.")]
     [InlineData("Fon Yüz Milyon TRY.")]
     [InlineData("Fon iki milyara ulaşır.")]
+    [InlineData("Fon iki milyonluk bir hedef.")]
+    [InlineData("Fon bir milyonu geçer.")]
     public async Task Single_Reads_Inflected_And_Upper_Case_Magnitude_Words(string text) => await AssertRefused(text);
 
     // AC-8: words that are not numbers, and the known limit (a single small number word is not checked).
