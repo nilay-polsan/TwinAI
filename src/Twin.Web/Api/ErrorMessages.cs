@@ -26,6 +26,7 @@ internal static class ErrorMessages
         (ValidationCodes.ResultTooLarge, _) => "Sonuç hesaplanamayacak kadar büyük; değerleri küçültün.",
         (InputErrorCodes.NameRequired, _) => "Senaryo adı boş olamaz.",
         (InputErrorCodes.NameTooLong, _) => "Senaryo adı en çok 100 karakter olabilir.",
+        (InputErrorCodes.NameInvalidCharacters, _) => "Senaryo adı denetim karakteri içeremez.",
         (InputErrorCodes.NameTaken, _) => "Bu ada sahip bir senaryo zaten kayıtlı; başka bir ad girin.",
         (InputErrorCodes.NotFound, _) => "Senaryo bulunamadı.",
         (InputErrorCodes.ComparisonTooFew, _) => "Karşılaştırmak için en az 2 senaryo seçin.",
@@ -42,6 +43,13 @@ internal static class ErrorMessages
             title: "İstek çok büyük.",
             statusCode: StatusCodes.Status413PayloadTooLarge,
             extensions: new Dictionary<string, object?> { ["code"] = "requestTooLarge" });
+
+    /// <summary>400 ProblemDetails (spec 0020): the body's chunked framing is broken; a Turkish title and the stable code, nothing of the exception, the body or the path.</summary>
+    public static IResult RequestBodyInvalid() =>
+        Results.Problem(
+            title: "İstek gövdesi geçersiz.",
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: new Dictionary<string, object?> { ["code"] = "requestBodyInvalid" });
 
     /// <summary>400 ProblemDetails: <c>errors</c> maps a field to Turkish messages, <c>codes</c> to the stable codes.</summary>
     public static IResult Validation(IReadOnlyList<ValidationError> errors)
