@@ -221,6 +221,8 @@ public class AssistantNumberSignWordsTests
     [InlineData("Üye sayısı elli bini aşıyor.")]
     [InlineData("UYE SAYISI ELLI BIN.")]
     [InlineData("Üye sayısı ELLİ BİN.")]
+    [InlineData("Üye sayısı elli\u034Fbin.")]
+    [InlineData("Üye sayısı elli\u3164bin.")]
     [InlineData("Üçüncü yıl taban sekiz yu\u0308z yirmi milyon TRY.")]
     [InlineData("Üye sayısı elli bin; aidat I\u0307KI\u0307 YU\u0308Z TRY.")]
     [InlineData("Taban bir milyar iki yüz milyon TRY.")]
