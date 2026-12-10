@@ -21,7 +21,7 @@ kodu, hız sınırı, arayüz.
 - Elle doğrulanan her sonuç otomatik bir testtir: bildirilmiş ve parçalı gövdede sınır değeri ve bir bayt fazlası, 1 baytlık
   parçalarla çerçeve payı, 5 MB'lık parçalı gövde.
 - Kestrel'in tavanının gerçekten devrede olduğu gösterilir: uygulamanın kendi sayacının görmediği bir okuma yolunda (gövdeyi
-  doğrudan `Request.BodyReader` ile okuyan bir test uç noktası) aşırı büyük gövde Kestrel'in kendi 413'üyle durdurulur; tavan
+  sayaç akışı araya girmeden önceki özgün akıştan okuyan bir test uç noktası) aşırı büyük gövde Kestrel'in kendi 413'üyle durdurulur; tavan
   satırı kaldırılınca bu test kırmızı olur.
 - Sayaç akışının etrafındaki `catch` dalı gerçek ardışık düzende sınanır: ham `Request.Body` okuyan bir test uç noktasında
   sınırı aşan gövde 500 değil 413 verir; `catch` kaldırılınca bu test kırmızı olur.
@@ -34,8 +34,7 @@ none — no user interface.
 - Kapsam yalnızca `tests/Twin.Web.IntegrationTests` ve belgeler. `src/` değişmez (bir test dikişi kaçınılmazsa plan bunu açıkça
   yazar ve davranışın aynı kaldığını kanıtlar; kaçınılmaz görünürse plan durup bildirir).
 - Sınırın değeri (16 KiB), ayar adı, ret biçimi ve yetki sırası spec 0012'deki gibidir; burada değiştirilmez.
-- Kapsam dışı: `Request.BodyReader` ile gövde okuyan gerçek bir uç nokta eklemek ya da sayacı o yola da yaymak (aşağıdaki
-  self-critique bulgusu ayrı bir backlog maddesine yazılır), hız sınırı, zaman aşımları, TLS, ters vekil, arayüz.
+- Kapsam dışı: sayacı atlayan gerçek bir okuma yolu eklemek (ölçüm: `Request.BodyReader` sayaçtan geçiyor, bkz. A-1), hız sınırı, zaman aşımları, TLS, ters vekil, arayüz.
 - Sensitive area: yok (`docs/domain.md` listesindeki alanlara dokunmaz); güvenlik denetimini sınar ve `docs/security.md`'ye
   bir cümle ekler.
 - Backlog: B-20'yi kapatır.
@@ -51,7 +50,7 @@ none — no user interface.
 - [ ] AC-4 — Geçerli bir JSON önekiyle başlayan 5 MB'lık parçalı gövde 413 alır ve sunucu sınırdan fazlasını okumaz
   (okunan bayt, sınır + en fazla bir okuma dilimi). İstemci bağlantı sıfırlanması yaşayabilir; test yalnızca alınan yanıtın
   durumuna bakar ve bağlantı hatasını yanlış kırmızıya çevirmez.
-- [ ] AC-5 — Kestrel tavanı: ham `Request.BodyReader` ile gövdeyi okuyan bir test uç noktasında 5 MB'lık gövde, uygulamanın
+- [ ] AC-5 — Kestrel tavanı: sayaç akışının altındaki özgün gövde akışını okuyan bir test uç noktasında 5 MB'lık gövde, uygulamanın
   sayacı devrede olmadığı hâlde Kestrel'in kendi sınırıyla durur (okunan bayt, sınırın 8 katı + 1024 bayt tavanını geçmez ve yanıt
   413'tür). Tavan satırı kaldırılınca ya da tavan sınırın kendisine indirilince (1 baytlık parçalı 16 384 baytlık meşru gövde
   Kestrel'in 413'ünü alırdı) ilgili testler kırmızı olur.
@@ -64,7 +63,7 @@ none — no user interface.
   kanıta yazar).
 - [ ] AC-8 — Üretim kodu ve mevcut testler değişmez: `git diff main -- src` boştur (ya da plan'ın bildirdiği, davranışı aynı
   bir dikiş), mevcut tüm testler değiştirilmeden yeşildir; `docs/security.md` Kestrel tavanının ve sayacın ayrı katmanlar
-  olduğunu, `Request.BodyReader` yolunun yalnızca tavanla korunduğunu yazar; `specs/backlog.md` B-20'yi çıkarır.
+  olduğunu, sayacı atlayan bir okuma yolunun yalnızca tavanla korunduğunu (`Request.BodyReader` sayaçtan geçer) yazar; `specs/backlog.md` B-20'yi çıkarır.
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
@@ -99,13 +98,14 @@ none — no user interface.
 - **G-5 Test uç noktaları üretim koduna dokunmadan:** ham `Request.Body` ve `Request.BodyReader` okuyan uç noktalar yalnızca
   test projesinde `ConfigureTestServices` + `IStartupFilter` ile eklenir. Sorun: sınır ara katmanı `app.Use` ile ardışık
   düzenin başına konduğu ve uç noktalar `UseRouting` sonrasında eşlendiği için test uç noktasının sınırdan sonra, kimlik
-  denetiminden önce çalışması plan'da gösterilmelidir (`AllowAnonymous` test uç noktaları). Üretim dikişi gerekirse plan durup
+  denetiminden önce çalışması plan'da gösterilmelidir (oturum çerezi taşıyan GET istekleri, bkz. A-1). Üretim dikişi gerekirse plan durup
   sorar.
-- **G-6 Bulgu: `Request.BodyReader` sayaçtan geçmiyor.** Sayaç yalnızca `Request.Body` akışını sarıyor; gövdeyi `BodyReader` ile
-  okuyan bir uç nokta yalnızca Kestrel tavanıyla (sınırın 8 katı + 1024 = ~132 KB) korunur. Bugün böyle bir uç nokta yok. Bu
-  spec yalnızca durumu belgeler ve sınar (AC-5, AC-8); sayacı bu yola yaymak ayrı bir iştir (ship'te backlog maddesi).
+- **G-6 (A-1 ile düzeltildi) `Request.BodyReader` sayaçtan geçiyor.** İlk varsayım, sayacın yalnızca `Request.Body` akışını
+  sardığı ve `BodyReader` ile okuyan bir uç noktanın yalnızca Kestrel tavanıyla (sınırın 8 katı + 1024 = ~132 KB) korunduğuydu.
+  BUILD'in ölçümü gösterdi ki ara katman `Request.Body`'yi değiştirdiği için `BodyReader` da o akışı okuyor ve sayaçtan geçiyor.
+  Sayacı atlayan tek yol, sayaç akışından önce alınmış özgün akışı okumaktır (testte yapay olarak kurulur).
 - **G-7 Mutasyon kanıtı:** AC-5/AC-6'nın "kaldırılınca kırmızı" cümleleri BUILD'de gerçek bozma denemeleriyle gösterilir (tavan
-  satırı, tavanı sınıra eşitlemek, `catch`, `when` süzgeci, sayaç); tavan ancak `BodyReader` yolunda sınanabildiği için
+  satırı, tavanı sınıra eşitlemek, `catch`, `when` süzgeci, sayaç); tavan ancak sayaçsız bir okuma yolunda sınanabildiği için
   AC-5'in diğer yarısı (1 baytlık parçalı meşru gövde) tavan çok düşükse kırmızı olur.
 - **G-8 Süre ve kararlılık:** tek bir Kestrel ana bilgisayarı bir test sınıfı boyunca paylaşılır (`IClassFixture`), her test
   yeni veritabanı kullanır; 5 MB loopback'te önemsiz. Bütçe +30 s ölçülür (AC-7). Ortam Development kalır (ret yanıtları aynı;
