@@ -1,6 +1,6 @@
 # Spec 0014 — Giriş: yanıt süresi kullanıcı varlığını sızdırmasın
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
 - Self-critique: done
@@ -28,30 +28,30 @@ none — no user interface. Yönetici için giriş ekranı, hata metni ("Kullan�
 - Bölme: önerilmedi; tek yetenek, 8 ölçüt.
 
 ## Acceptance criteria
-- [ ] AC-1 — Var olmayan kullanıcı adı, var olan hesaba yanlış parola ve kilitli hesap için yanıtın durum kodu (401), gövdesi ve zamana bağlı olmayan başlıkları aynıdır; hiçbirinde oturum çerezi verilmez.
-- [ ] AC-2 — Yanıt istemciye verilene kadar yapılan veritabanı komutlarının sayısı, var olmayan kullanıcı adı, var olan hesaba yanlış parola ve kilitli hesap için aynıdır (testte komut sayacıyla ölçülür, süre eşiğiyle değil).
-- [ ] AC-3 — Üç hatalı durumun her birinde tam bir parola doğrulaması yapılır (var olmayan ad ve kilitli hesapta sahte doğrulama), yani parola doğrulama sayısı üçünde de aynıdır.
-- [ ] AC-4 — Aynı kullanıcı adıyla 5 hatalı denemeden sonra doğru parola da 401 alır ve çerez verilmez; 4 hatadan sonra başarılı giriş sayacı sıfırlar (4 hata daha hesabı kilitlemez); kilit 15 dakika sonra kalkar (kontrol edilen saatle).
-- [ ] AC-5 — 50 paralel yanlış denemeden sonra hesap kilitlidir ve doğru parola 401 alır: yanıttan sonraya alınan ya da eşitlenen kayıt işi sayaç güncellemelerini kaybetmez.
-- [ ] AC-6 — Doğru parolayla giriş bugünkü gibi 200, oturum çerezi ve kullanıcı adını verir; sayaç sıfırlanır.
-- [ ] AC-7 — Başarısız denemeyi sayma ya da kaydetme hata verirse (testte hata verdiren depo ile) yanıt yine aynı 401'dir, gövdede iç ayrıntı yoktur ve günlükte parola ya da girilen kullanıcı adı bulunmaz.
-- [ ] AC-8 — `docs/security.md` özelliği ve sınırını (eşit iş, ölçülen süre değil, yalnızca yerel giriş, üretimde kapanır) anlatır; mevcut tüm testler değişmeden yeşildir.
+- [x] AC-1 — Var olmayan kullanıcı adı, var olan hesaba yanlış parola ve kilitli hesap için yanıtın durum kodu (401), gövdesi ve zamana bağlı olmayan başlıkları aynıdır; hiçbirinde oturum çerezi verilmez.
+- [x] AC-2 — Yanıt istemciye verilene kadar yapılan veritabanı komutlarının sayısı, var olmayan kullanıcı adı, var olan hesaba yanlış parola ve kilitli hesap için aynıdır (testte komut sayacıyla ölçülür, süre eşiğiyle değil).
+- [x] AC-3 — Üç hatalı durumun her birinde tam bir parola doğrulaması yapılır (var olmayan ad ve kilitli hesapta sahte doğrulama), yani parola doğrulama sayısı üçünde de aynıdır.
+- [x] AC-4 — Aynı kullanıcı adıyla 5 hatalı denemeden sonra doğru parola da 401 alır ve çerez verilmez; 4 hatadan sonra başarılı giriş sayacı sıfırlar (4 hata daha hesabı kilitlemez); kilit 15 dakika sonra kalkar (kontrol edilen saatle).
+- [x] AC-5 — 50 paralel yanlış denemeden sonra hesap kilitlidir ve doğru parola 401 alır: yanıttan sonraya alınan ya da eşitlenen kayıt işi sayaç güncellemelerini kaybetmez.
+- [x] AC-6 — Doğru parolayla giriş bugünkü gibi 200, oturum çerezi ve kullanıcı adını verir; sayaç sıfırlanır.
+- [x] AC-7 — Başarısız denemeyi sayma ya da kaydetme hata verirse (testte hata verdiren depo ile) yanıt yine aynı 401'dir, gövdede iç ayrıntı yoktur ve günlükte parola ya da girilen kullanıcı adı bulunmaz.
+- [x] AC-8 — `docs/security.md` özelliği ve sınırını (eşit iş, ölçülen süre değil, yalnızca yerel giriş, üretimde kapanır) anlatır; mevcut tüm testler değişmeden yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 after approval |
+| Fix rounds | 2 (fix-1 code and tests, fix-2 test-only) |
+| Review findings: real / noise / deferred | 5 / 3 / 1 (B-21) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
 
 ## Self-critique
 Boşluklar ve kararlar (onayda kabul edilmesi istenir):
@@ -61,3 +61,5 @@ Boşluklar ve kararlar (onayda kabul edilmesi istenir):
 - **G-4 Eski hesaplar.** Kilit politikası öncesi oluşmuş bir hesapta kilit kapalıdır ve ilk denemede bir yazma ile açılır (`SetLockoutEnabledAsync`). Bu ek yazma R-2'nin ölçüsüne dahildir; plan bunu da yanıttan önce eşit tutmalıdır (ya da açılışa taşımalıdır).
 - **G-5 Çok örnek.** Kilit kapısı süreç içidir (`LoginAttempts` açıklaması); birden fazla sunucu örneği bu spec'te çözülmez, üretimde yerel giriş kapalı olacağı için ADR 0002 ile örtüşür.
 - **G-6 Üretimde değer.** Bu iş üretimde kapanacak yolu sıkılaştırır; sentetik/dev aşamasında ve gerçek veri öncesi bir güvence olarak sınırlı değeri bilinçli kabul edilir. Onay sorusu bu.
+
+Evidence notes: CHECK GREEN (full, 8 steps, 146 s) at fix-2 @c73c01b (Web integration 107, Application 133, Architecture 109, Simulation 33); main (spec 0012's body limit, which also touched Program.cs and the test harness) was merged afterwards without a conflict and the full check was run again before the push (see the plan's Build evidence). VERIFY broke the login path on purpose in a copy outside the repo (26 mutations: decoy writes, fake password verifications, the kind of the decoy command, an early return, different responses, lock-out threshold and window, the per-account gate, logging of the password, the name and the exception, a counter-write failure that gives 500, a lazy dummy hash, the unguarded first-attempt write); 24 were red and the two that stayed green (logging the exception message in the catch blocks) were closed in fix-2 with a store whose outer exception message holds the secret. In the exploratory runs, seven wrong attempts on a known and on an unknown name gave identical responses, headers, command counts and verification counts. The guarantee is equal work, not equal milliseconds. Open: a control character in the username gives a 500 with database detail in the Development harness (pre-existing lookup behaviour, independent of the account): B-21.
