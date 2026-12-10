@@ -31,6 +31,14 @@ public sealed record AssistantReferenceDto(int Years, string Figure, string Valu
 /// <summary><see cref="HasData"/> is false for the fixed "no data" answer; <see cref="Provider"/> says who wrote the text ("fake" until a real provider exists).</summary>
 public sealed record AssistantAnswerDto(string Text, IReadOnlyList<AssistantReferenceDto> References, string Source, string Provider, bool HasData);
 
+/// <summary>Spec 0016: <see cref="Ids"/> are the selected scenarios (2-5, as text so a bad id is a clean 400), the first is the reference.</summary>
+public sealed record AssistantCompareRequestDto(IReadOnlyList<string>? Ids, string? Question);
+
+/// <summary><see cref="Scenario"/> is the letter-only label ("Senaryo A") the provider saw, never a name or an id.</summary>
+public sealed record ComparisonAssistantReferenceDto(string Scenario, int Years, string Figure, string ValueTry);
+
+public sealed record ComparisonAssistantAnswerDto(string Text, IReadOnlyList<ComparisonAssistantReferenceDto> References, string Source, string Provider, bool HasData);
+
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
 public sealed record DifferencePointDto(int Years, string DifferenceTry);
@@ -61,6 +69,13 @@ internal static class Mapping
     public static AssistantAnswerDto ToDto(AssistantAnswer a) => new(
         a.Text,
         a.References.Select(r => new AssistantReferenceDto(r.Years, r.Figure.ToString().ToLowerInvariant(), Text(r.ValueTry))).ToList(),
+        a.Source.ToString(),
+        a.Provider,
+        a.HasData);
+
+    public static ComparisonAssistantAnswerDto ToDto(ComparisonAnswer a) => new(
+        a.Text,
+        a.References.Select(r => new ComparisonAssistantReferenceDto(r.Label, r.Years, r.Figure.ToString().ToLowerInvariant(), Text(r.ValueTry))).ToList(),
         a.Source.ToString(),
         a.Provider,
         a.HasData);

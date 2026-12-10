@@ -65,21 +65,21 @@ internal static class ApiEndpoints
         api.MapPost("/scenarios/{id:guid}/assistant", async (Guid id, AssistantRequestDto? body, AskAssistantUseCase useCase, CancellationToken ct) =>
         {
             var result = await useCase.ExecuteAsync(new AskAssistantRequest(id, body?.Question), ct);
-            if (result.IsSuccess)
+            return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : AssistantFailure(result.Errors);
+        });
+
+        // Spec 0016: a question about a comparison of 2-5 saved scenarios; the single-scenario endpoint above is unchanged.
+        api.MapPost("/assistant/compare", async (AssistantCompareRequestDto? body, AskComparisonAssistantUseCase useCase, CancellationToken ct) =>
+        {
+            var parts = body?.Ids ?? [];
+            var parsed = ParseIds(parts);
+            if (parsed.Errors.Count > 0)
             {
-                return Results.Ok(Mapping.ToDto(result.Value!));
+                return ErrorMessages.Validation(parsed.Errors);
             }
 
-            var error = result.Errors[0];
-            return error.Code switch
-            {
-                InputErrorCodes.NotFound => Results.Problem(title: ErrorMessages.For("id", error.Code), statusCode: StatusCodes.Status404NotFound),
-                InputErrorCodes.AssistantRealData => Results.Problem(title: ErrorMessages.For(error.Field, error.Code), statusCode: StatusCodes.Status409Conflict,
-                    extensions: new Dictionary<string, object?> { ["code"] = error.Code }),
-                InputErrorCodes.AssistantUnavailable => Results.Problem(title: ErrorMessages.For(error.Field, error.Code), statusCode: StatusCodes.Status503ServiceUnavailable,
-                    extensions: new Dictionary<string, object?> { ["code"] = error.Code }),
-                _ => ErrorMessages.Validation(result.Errors),
-            };
+            var result = await useCase.ExecuteAsync(new AskComparisonRequest(parsed.Ids, body?.Question), ct);
+            return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : AssistantFailure(result.Errors);
         });
 
         api.MapGet("/scenarios/{id:guid}", async (Guid id, ScenarioQueries queries, CancellationToken ct) =>
@@ -94,28 +94,8 @@ internal static class ApiEndpoints
     /// <summary>Reads <c>ids</c> (comma-separated GUIDs) and the optional <c>reference</c>; the count is bounded before any parsing.</summary>
     private static (List<Guid> Ids, Guid? Reference, List<ValidationError> Errors) ParseSelection(string? ids, string? reference)
     {
-        var errors = new List<ValidationError>();
-        var parsed = new List<Guid>();
         var parts = string.IsNullOrWhiteSpace(ids) ? [] : ids.Split(',', StringSplitOptions.TrimEntries);
-        if (parts.Length > CompareScenariosUseCase.MaxScenarios)
-        {
-            errors.Add(new ValidationError("ids", InputErrorCodes.ComparisonTooMany));
-        }
-        else
-        {
-            foreach (var part in parts)
-            {
-                if (Guid.TryParse(part, out var id))
-                {
-                    parsed.Add(id);
-                }
-                else
-                {
-                    errors.Add(new ValidationError("ids", InputErrorCodes.ComparisonInvalidId));
-                    break;
-                }
-            }
-        }
+        var (parsed, errors) = ParseIds(parts);
 
         Guid? referenceId = null;
         if (!string.IsNullOrWhiteSpace(reference))
@@ -131,6 +111,49 @@ internal static class ApiEndpoints
         }
 
         return (parsed, referenceId, errors);
+    }
+
+    /// <summary>Parses the selected ids; the count is bounded before any parsing, so an oversized list costs nothing.</summary>
+    private static (List<Guid> Ids, List<ValidationError> Errors) ParseIds(IReadOnlyList<string> parts)
+    {
+        var errors = new List<ValidationError>();
+        var parsed = new List<Guid>();
+        if (parts.Count > CompareScenariosUseCase.MaxScenarios)
+        {
+            errors.Add(new ValidationError("ids", InputErrorCodes.ComparisonTooMany));
+        }
+        else
+        {
+            foreach (var part in parts)
+            {
+                if (Guid.TryParse(part?.Trim(), out var id))
+                {
+                    parsed.Add(id);
+                }
+                else
+                {
+                    errors.Add(new ValidationError("ids", InputErrorCodes.ComparisonInvalidId));
+                    break;
+                }
+            }
+        }
+
+        return (parsed, errors);
+    }
+
+    /// <summary>The assistant's failures, one mapping for both assistant endpoints: 404, 409 (real data), 503 (provider), else the 400 validation shape.</summary>
+    private static IResult AssistantFailure(IReadOnlyList<ValidationError> errors)
+    {
+        var error = errors[0];
+        return error.Code switch
+        {
+            InputErrorCodes.NotFound => Results.Problem(title: ErrorMessages.For("id", error.Code), statusCode: StatusCodes.Status404NotFound),
+            InputErrorCodes.AssistantRealData => Results.Problem(title: ErrorMessages.For(error.Field, error.Code), statusCode: StatusCodes.Status409Conflict,
+                extensions: new Dictionary<string, object?> { ["code"] = error.Code }),
+            InputErrorCodes.AssistantUnavailable => Results.Problem(title: ErrorMessages.For(error.Field, error.Code), statusCode: StatusCodes.Status503ServiceUnavailable,
+                extensions: new Dictionary<string, object?> { ["code"] = error.Code }),
+            _ => ErrorMessages.Validation(errors),
+        };
     }
 
     private static async Task<IResult> LoginAsync(
