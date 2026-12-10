@@ -17,7 +17,7 @@ işaretsiz sayının yönü, B-18'in ikinci yarısı (ayraçlar, işlem işareti
 sağlayıcının yanıt biçimleri (B-1).
 
 ## Requirements
-- R-1 — Açıkça işaretli sayı: bir sayının ilk rakamına bitişik yazılmış eksi işareti (`-` ya da `−` U+2212) o sayının eksi,
+- R-1 — Açıkça işaretli sayı: bir sayının ilk rakamına bitişik yazılmış eksi işareti (`-`, `−` U+2212, tam genişlikli `－` U+FF0D ya da küçük `﹣` U+FE63; A-5) o sayının eksi,
   artı işareti (`+`) artı olduğunu söyler. İşaretli bir sayı yalnızca motorun ya da girdinin tuttuğu, aynı işarete sahip bir
   değere eşitse geçer: eksi işaretli sayı yalnızca eksi bir değere, artı işaretli sayı yalnızca artı bir değere eşit olabilir.
   Sıfırın işareti yoktur: `-0` ve `+0` sıfıra eşit sayılır.
@@ -26,7 +26,7 @@ sağlayıcının yanıt biçimleri (B-1).
 - R-3 — Rakama bitişik bir eksi ya da artı işareti, solunda harf ya da rakam yoksa işaret sayılır: solunda boşluk, satır başı,
   noktalama ya da simge (`:`, `=`, `*`, `|`, `(`, tırnak) olan `-50.000.000`, `Fark:-50.000.000`, `**-50.000.000**` işaretlidir
   (A-3). Solunda harf ya da rakam olan (`Q3-2026`, `yıl-3`) ya da sağında boşluk olan (`- 50.000.000`, madde işareti) tire
-  işaret değildir ve o sayının davranışı bugünküyle aynı kalır. Orta çizgi (en dash, `–` U+2013) işaret sayılmaz. Bugünkü "iki sayı
+  işaret değildir ve o sayının davranışı bugünküyle aynı kalır. Orta çizgi (en dash, `–` U+2013), tire ve rakam çizgisi (U+2010 ile U+2012) işaret sayılmaz (bilinen sınır). Bugünkü "iki sayı
   arasındaki işlem işareti" kuralı aynen geçerlidir ve bu spec onu değiştirmez (spec 0022'nin konusu).
 - R-4 — Sözcükle yazılmış sayı: metinde bir sayı sözcüğü öbeği (ör. "yüz milyon", "sekiz yüz yirmi milyon", "iki bin") bir
   değere çevrilir ve bu değer motorun ya da girdinin tuttuğu bir değere (mutlak değeriyle) eşit değilse yanıt "veri yok"
