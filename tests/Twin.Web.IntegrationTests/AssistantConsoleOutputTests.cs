@@ -1,0 +1,85 @@
+using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using Twin.Application;
+
+namespace Twin.Web.IntegrationTests;
+
+/// <summary>
+/// Spec 0022, R-6 (A-3): the application writes the scenario id, the question and the provider's text neither to the log nor to the
+/// console (the framework's request line with the path is the one known exception). The log is watched by the log tests (<c>ILogger</c>); this one watches <c>Console.Out</c> and <c>Console.Error</c>, where
+/// a stray <c>Console.WriteLine</c> would land. The capture is set before the application starts (the console logger takes the writers
+/// when it is created) and put back at the end.
+/// </summary>
+[Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
+public class AssistantConsoleOutputTests(PostgresFixture postgres)
+{
+    private const string ScenarioName = "GizliSenaryoAdiKonsol";
+    private const string Question = "KonsolSorusuGizli";
+    private const string ProviderText = "SaglayiciYanitiGizliMetin";
+    private const string Probe = "KonsolYoklamaSatiri";
+
+    private sealed class ScriptedClient : IAssistantClient
+    {
+        public string Name => "scripted";
+
+        // No citation: the answer is refused and the fixed no-data text goes out, so the provider's own text must not leak anywhere.
+        public Task<AssistantReply> AskAsync(AssistantPrompt prompt, CancellationToken cancellationToken) =>
+            Task.FromResult(new AssistantReply(ProviderText, []));
+    }
+
+    [Fact]
+    public async Task AssistantRequest_WritesNothingToConsole()
+    {
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        var captured = new StringWriter();
+        var shared = TextWriter.Synchronized(captured);
+        Guid id;
+        Console.SetOut(shared);
+        Console.SetError(shared);
+        try
+        {
+            var factory = new TwinFactory(
+                await postgres.CreateDatabaseAsync(),
+                configureServices: services => services.AddSingleton<IAssistantClient>(new ScriptedClient()));
+            await using (factory)
+            {
+                var client = new ApiClient(factory.CreateClient());
+                Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync()).StatusCode);
+                var saved = await client.PostAsync("/api/scenarios", new
+                {
+                    name = ScenarioName,
+                    input = new { initialFundTry = "100000000", memberCount = "50000", monthlyDuesTry = "200", duesIncreaseRate = "0.20" },
+                });
+                Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+                using var doc = await ApiClient.Json(saved);
+                id = doc.RootElement.GetProperty("id").GetGuid();
+
+                var response = await client.PostAsync($"/api/scenarios/{id}/assistant", new { question = Question });
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+                // The probe shows that the capture sees what is written while the application runs (the check cannot pass empty).
+                Console.Out.WriteLine(Probe);
+                Console.Error.WriteLine(Probe);
+            }
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+
+        // The framework's own request line ("Request starting HTTP/1.1 POST http://localhost/api/scenarios/<id>/assistant") carries the
+        // request path, and with it the id the caller sent; that line is not written by the application and is a known limit (spec 0022,
+        // R-6 as amended by A-3). Everything else must be free of the id.
+        var output = System.Text.RegularExpressions.Regex.Replace(
+            captured.ToString(), $"/api/scenarios/{id}", "/api/scenarios/<path>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Assert.Equal(2, output.Split(Probe).Length - 1);
+        Assert.DoesNotContain(id.ToString(), output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(id.ToString("N"), output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(ScenarioName, output);
+        Assert.DoesNotContain(Question, output);
+        Assert.DoesNotContain(ProviderText, output);
+    }
+}
