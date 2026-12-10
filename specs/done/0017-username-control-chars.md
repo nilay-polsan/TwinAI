@@ -28,30 +28,30 @@ none — no user interface. Giriş ekranı, hata metni ("Kullanıcı adı veya p
 - Bölme: önerilmedi; tek yetenek, 8 ölçüt.
 
 ## Acceptance criteria
-- [ ] AC-1 — NUL (`"admin\u0000"`, `"\u0000"`, ortada `"adm\u0000in"`) ve diğer denetim karakterleri (`\u0001`, `\u001f`, `\u007f`, `\u0085`; kırpılmayan, kullanıcı adının içinde ya da sonunda) içeren bir kullanıcı adıyla giriş, var olmayan sıradan bir ad ile aynı 401'i verir (aynı gövde ve zamana bağlı olmayan başlıklar, oturum çerezi yok); hiçbiri 500 vermez.
-- [ ] AC-2 — JSON'da eşlenmemiş vekil karakter içeren bir kullanıcı adı (U+D800 tek başına, U+DC00 başka harflerin arasında) 500 vermez: istek bağlayıcısı gövdeyi hesabın varlığından bağımsız bir 400 ile reddeder (A-1: ölçüm, plan 0017); üretim yapılandırmasında bu 400'ün gövdesi ayrıntı taşımaz. (Aranabilirlik yardımcısı eşlenmemiş vekili yine aranamayan ad sayar; birim testiyle sınanır.)
-- [ ] AC-3 — Aranamayan her ad için (AC-1, AC-2'deki adlar ile boş, yalnız boşluk ve eksik kullanıcı adı) yanıt verilene kadar yapılan veritabanı komutlarının sayısı ve türü (SELECT/UPDATE) sıradan bir var olmayan kullanıcı adındakiyle aynıdır ve parola doğrulama sayısı bire eşittir (spec 0014'ün komut sayacı ve doğrulama sayacıyla ölçülür, süre eşiğiyle değil).
-- [ ] AC-4 — Bu denemelerde veritabanı hata üretmez (günlükte ve yakalanan istisnalarda Postgres hatası, `22021` ya da SQL yok), yanıtta ve günlükte girilen kullanıcı adı ve parola bulunmaz.
-- [ ] AC-5 — `admin` hesabına karşı 10 kez `"admin\u0000"` denemesi `admin` hesabını kilitlemez ve sayacını artırmaz: sonrasında doğru parolayla `admin` girişi 200 verir.
-- [ ] AC-6 — Identity'nin izin verdiği noktalama içeren bir kullanıcı adıyla tohumlanan hesap (ör. `yonetici.sc-1@polsan`) doğru parolayla 200 ile girer; baştaki/sondaki boşluklu ve büyük/küçük harfi farklı yazılış aynı hesaba çözülür; yazılan Türkçe/aksanlı harfli bir ad (Identity bunu bir hesap adı olarak kabul etmez, A-2: ölçüm) sıradan bir var olmayan ad gibi aynı 401'i alır, 500 değil; mevcut `SessionSecurityTests` ve `LoginTimingTests` değişmeden yeşildir.
-- [ ] AC-7 — Üretim yapılandırmasında (`environment: "Production"`): AC-1'deki kullanıcı adları 401 alır; girişte beklenmeyen bir istisna (testte kullanıcı aramasında hata veren depoyla) 500 ProblemDetails verir ve gövdede `exception`, yığın izi, SQL ya da Postgres/istisna metni yoktur.
-- [ ] AC-8 — `docs/security.md` aranamayan adın var olmayan ad gibi yanıtlandığını, eşit işi ve üretimde ayrıntısız hata davranışını anlatır; `specs/backlog.md`'deki B-21 kapanır.
+- [x] AC-1 — NUL (`"admin\u0000"`, `"\u0000"`, ortada `"adm\u0000in"`) ve diğer denetim karakterleri (`\u0001`, `\u001f`, `\u007f`, `\u0085`; kırpılmayan, kullanıcı adının içinde ya da sonunda) içeren bir kullanıcı adıyla giriş, var olmayan sıradan bir ad ile aynı 401'i verir (aynı gövde ve zamana bağlı olmayan başlıklar, oturum çerezi yok); hiçbiri 500 vermez.
+- [x] AC-2 — JSON'da eşlenmemiş vekil karakter içeren bir kullanıcı adı (U+D800 tek başına, U+DC00 başka harflerin arasında) 500 vermez: istek bağlayıcısı gövdeyi hesabın varlığından bağımsız bir 400 ile reddeder (A-1: ölçüm, plan 0017); üretim yapılandırmasında bu 400'ün gövdesi ayrıntı taşımaz. (Aranabilirlik yardımcısı eşlenmemiş vekili yine aranamayan ad sayar; birim testiyle sınanır.)
+- [x] AC-3 — Aranamayan her ad için (AC-1, AC-2'deki adlar ile boş, yalnız boşluk ve eksik kullanıcı adı) yanıt verilene kadar yapılan veritabanı komutlarının sayısı ve türü (SELECT/UPDATE) sıradan bir var olmayan kullanıcı adındakiyle aynıdır ve parola doğrulama sayısı bire eşittir (spec 0014'ün komut sayacı ve doğrulama sayacıyla ölçülür, süre eşiğiyle değil).
+- [x] AC-4 — Bu denemelerde veritabanı hata üretmez (günlükte ve yakalanan istisnalarda Postgres hatası, `22021` ya da SQL yok), yanıtta ve günlükte girilen kullanıcı adı ve parola bulunmaz.
+- [x] AC-5 — `admin` hesabına karşı 10 kez `"admin\u0000"` denemesi `admin` hesabını kilitlemez ve sayacını artırmaz: sonrasında doğru parolayla `admin` girişi 200 verir.
+- [x] AC-6 — Identity'nin izin verdiği noktalama içeren bir kullanıcı adıyla tohumlanan hesap (ör. `yonetici.sc-1@polsan`) doğru parolayla 200 ile girer; baştaki/sondaki boşluklu ve büyük/küçük harfi farklı yazılış aynı hesaba çözülür; yazılan Türkçe/aksanlı harfli bir ad (Identity bunu bir hesap adı olarak kabul etmez, A-2: ölçüm) sıradan bir var olmayan ad gibi aynı 401'i alır, 500 değil; mevcut `SessionSecurityTests` ve `LoginTimingTests` değişmeden yeşildir.
+- [x] AC-7 — Üretim yapılandırmasında (`environment: "Production"`): AC-1'deki kullanıcı adları 401 alır; girişte beklenmeyen bir istisna (testte kullanıcı aramasında hata veren depoyla) 500 ProblemDetails verir ve gövdede `exception`, yığın izi, SQL ya da Postgres/istisna metni yoktur.
+- [x] AC-8 — `docs/security.md` aranamayan adın var olmayan ad gibi yanıtlandığını, eşit işi ve üretimde ayrıntısız hata davranışını anlatır; `specs/backlog.md`'deki B-21 kapanır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 3 (original, A-1, A-2) |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 1 / 4 / 0 (B-22 recorded from G-5) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
 
 ## Self-critique
 Boşluklar ve kararlar (onayda kabul edilmesi istenir):
