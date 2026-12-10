@@ -27,9 +27,6 @@ public class ScenarioNameControlCharacterTests
     [InlineData("a\tb")]
     [InlineData("a\nb")]
     [InlineData("a\rb")]
-    [InlineData("a\ud800b")]
-    [InlineData("a\udc00b")]
-    [InlineData("\ud800")]
     public async Task Control_Characters_Inside_The_Name_Are_Rejected(string name)
     {
         var (save, repo) = Create();
@@ -39,6 +36,24 @@ public class ScenarioNameControlCharacterTests
         Assert.False(result.IsSuccess);
         Assert.Equal([InputErrorCodes.NameInvalidCharacters], NameCodes(result));
         Assert.Equal(0, repo.Count);
+    }
+
+    // An unpaired surrogate cannot be written in an attribute argument (the metadata turns it into U+FFFD), so it is built here.
+    [Fact]
+    public async Task An_Unpaired_Surrogate_Is_Rejected_But_A_Valid_Pair_Is_Not()
+    {
+        var (save, repo) = Create();
+        char high = (char)0xD800, low = (char)0xDC00;
+
+        foreach (var name in new[] { $"a{high}b", $"a{low}b", $"{high}", $"a{low}{high}b" })
+        {
+            var result = await save.ExecuteAsync(new SaveScenarioRequest(name, Reference), CancellationToken.None);
+            Assert.Equal([InputErrorCodes.NameInvalidCharacters], NameCodes(result));
+        }
+
+        Assert.Equal(0, repo.Count);
+        var pair = await save.ExecuteAsync(new SaveScenarioRequest($"a{high}{low}b", Reference), CancellationToken.None);
+        Assert.True(pair.IsSuccess);
     }
 
     // AC-4: a leading or trailing whitespace or control-looking whitespace is trimmed away and the name saves.
