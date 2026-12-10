@@ -118,6 +118,12 @@ internal static class RequestBodyLimit
                 await RefuseAsync(context);
                 return;
             }
+            catch (Exception exception) when (!context.Response.HasStarted && IsBrokenFraming(exception, context))
+            {
+                // Spec 0020: a body whose chunked framing is broken is the client's mistake: a 400, not a 500 and not an exception page.
+                await RefuseBrokenFramingAsync(context);
+                return;
+            }
 
             // The framework may have turned the stopped read into its own status (a 400, or the server's 413) without an exception.
             if ((limited.Exceeded || context.Response.StatusCode == StatusCodes.Status413PayloadTooLarge) && !context.Response.HasStarted)
@@ -125,6 +131,21 @@ internal static class RequestBodyLimit
                 await RefuseAsync(context);
             }
         });
+
+    /// <summary>
+    /// The server stops reading a chunked body with a 400 (a chunk size that is not hexadecimal, bytes where the chunk's line end belongs) or, for a chunk size
+    /// that does not fit 31 bits, with an <see cref="IOException"/> that has the overflow inside. A client that disappears in the middle of a body fails the
+    /// same read (a 400 too), but then the request is aborted and nobody is left to answer: that case is not ours (the exception goes on as it always did).
+    /// </summary>
+    private static bool IsBrokenFraming(Exception exception, HttpContext context) =>
+        !context.RequestAborted.IsCancellationRequested
+        && (exception is BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } || exception is IOException { InnerException: OverflowException });
+
+    private static Task RefuseBrokenFramingAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return ErrorMessages.RequestBodyInvalid().ExecuteAsync(context);
+    }
 
     private static Task RefuseAsync(HttpContext context)
     {

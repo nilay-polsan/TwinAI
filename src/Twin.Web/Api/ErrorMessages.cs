@@ -43,6 +43,13 @@ internal static class ErrorMessages
             statusCode: StatusCodes.Status413PayloadTooLarge,
             extensions: new Dictionary<string, object?> { ["code"] = "requestTooLarge" });
 
+    /// <summary>400 ProblemDetails (spec 0020): the body's chunked framing is broken; a Turkish title and the stable code, nothing of the exception, the body or the path.</summary>
+    public static IResult RequestBodyInvalid() =>
+        Results.Problem(
+            title: "İstek gövdesi geçersiz.",
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: new Dictionary<string, object?> { ["code"] = "requestBodyInvalid" });
+
     /// <summary>400 ProblemDetails: <c>errors</c> maps a field to Turkish messages, <c>codes</c> to the stable codes.</summary>
     public static IResult Validation(IReadOnlyList<ValidationError> errors)
     {
