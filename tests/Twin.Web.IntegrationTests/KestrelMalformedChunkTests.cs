@@ -72,6 +72,7 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
 
                 await context.Response.WriteAsync("raw " + total);
             }));
+            app.Map("/api/_test/disk", branch => branch.Run(_ => throw new IOException("disk is full")));
         };
     }
 
@@ -205,6 +206,16 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.DoesNotContain("requestTooLarge", response.Text);
     }
 
+    // The filter is narrow: an IOException that has nothing to do with the body stays a 500, and is not turned into the body refusal.
+    [Fact]
+    public async Task An_Unrelated_IOException_Stays_A_500()
+    {
+        var response = await SendAsync("GET", "/api/_test/disk", "0" + Crlf + Crlf, signedIn: true);
+
+        Assert.Equal(500, response.Status);
+        Assert.DoesNotContain("requestBodyInvalid", response.Text);
+    }
+
     // AC-6: valid bodies are not touched, whatever the chunk size.
     [Theory]
     [InlineData(1)]
@@ -235,5 +246,9 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
 
         Assert.Equal(200, next.Status);
         Assert.DoesNotContain(_factory!.Logs, line => line.Contains("Request finished") && line.Contains(" - 500 "));
+
+        // Nothing is written for the dropped request: it ends as an aborted request (499) without a body. A refusal written to the dead connection would show its problem+json type here.
+        Assert.Contains(_factory.Logs, line => line.Contains("Request finished") && line.Contains("/api/_test/raw - 499 - - "));
+        Assert.DoesNotContain(_factory.Logs, line => line.Contains("Request finished") && line.Contains("/api/_test/raw") && line.Contains("problem+json"));
     }
 }
