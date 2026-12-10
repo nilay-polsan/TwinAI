@@ -160,7 +160,10 @@ internal static class ApiEndpoints
         LoginRequest request, UserManager<IdentityUser> users, DummyPasswordCheck dummy, IServiceScopeFactory scopes, HttpContext context, ILoggerFactory loggers)
     {
         // One answer for "no such user", "wrong password" and "locked": the response never says which (AC-2, spec 0005 R-3).
-        var user = string.IsNullOrWhiteSpace(request.Username) ? null : await users.FindByNameAsync(request.Username.Trim());
+        // Spec 0017: a name the database cannot look up (a NUL, another control character, an unpaired surrogate) or no name at all is looked up
+        // as a neutral made-up name: the same commands as any unknown name, no database error, and no real account is touched.
+        var typed = request.Username?.Trim();
+        var user = await users.FindByNameAsync(LoginNames.IsLookable(typed) ? typed! : LoginNames.NeutralName());
         var password = request.Password ?? "";
         var outcome = LoginOutcome.Wrong;
         string? userName = null;
