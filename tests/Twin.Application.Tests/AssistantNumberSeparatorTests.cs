@@ -81,8 +81,8 @@ public class AssistantNumberSeparatorTests
     // AC-2
     [Theory]
     [InlineData("Yıl 3 - 820.000.000 TRY.")]
-    [InlineData("Yıl 3 – 820.000.000 TRY.")]
-    [InlineData("Yıl 3 — 820.000.000 TRY.")]
+    [InlineData("Yıl 3 \u2013 820.000.000 TRY.")]
+    [InlineData("Yıl 3 \u2014 820.000.000 TRY.")]
     [InlineData("Yıl 3-820.000.000 TRY.")]
     public async Task LabelDashForms_AreAccepted(string text) => await AssertAccepted(text);
 
@@ -101,6 +101,8 @@ public class AssistantNumberSeparatorTests
     [InlineData("Yıl 3: 820.000.000 - 770.000.000 TRY.")]
     [InlineData("Fon 3: 820.000.000 - 770.000.000 TRY.")]
     [InlineData("Yıl 3 + 5 TRY.")]
+    [InlineData("Yıl 200: 820.000.000 TRY.")]
+    [InlineData("Yıl 50000 - 820.000.000 TRY.")]
     public async Task SeparatorOutsideLabel_IsStillAnOperation(string text) => await AssertRefused(text);
 
     // A table cell border is not an operator: a row of a markdown table keeps working (spec 0022, R-3).
@@ -111,18 +113,18 @@ public class AssistantNumberSeparatorTests
 
     // AC-5
     [Theory]
-    [InlineData('⁄')]
-    [InlineData('＋')]
-    [InlineData('／')]
-    [InlineData('＊')]
-    [InlineData('∕')]
-    [InlineData('⋅')]
-    [InlineData('—')]
-    [InlineData('→')]
-    [InlineData('➕')]
-    [InlineData('➗')]
-    [InlineData('✖')]
-    [InlineData('：')]
+    [InlineData('\u2044')]
+    [InlineData('\uFF0B')]
+    [InlineData('\uFF0F')]
+    [InlineData('\uFF0A')]
+    [InlineData('\u2215')]
+    [InlineData('\u22C5')]
+    [InlineData('\u2014')]
+    [InlineData('\u2192')]
+    [InlineData('\u2795')]
+    [InlineData('\u2797')]
+    [InlineData('\u2716')]
+    [InlineData('\uFF1A')]
     public async Task EverySymbolOperator_IsRefused(char symbol)
     {
         await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
@@ -131,10 +133,10 @@ public class AssistantNumberSeparatorTests
 
     // AC-6: 34 is a stored value here, so "3<invisible operator>4" read as 34 would pass.
     [Theory]
-    [InlineData('⁡')]
-    [InlineData('⁢')]
-    [InlineData('⁣')]
-    [InlineData('⁤')]
+    [InlineData('\u2061')]
+    [InlineData('\u2062')]
+    [InlineData('\u2063')]
+    [InlineData('\u2064')]
     public async Task InvisibleMathOperators_AreRefused(char invisible)
     {
         await AssertAccepted("Üye sayısı 34.", members: 34);
@@ -143,19 +145,19 @@ public class AssistantNumberSeparatorTests
     }
 
     [Theory]
-    [InlineData('​')]
-    [InlineData('‍')]
+    [InlineData('\u200B')]
+    [InlineData('\u200D')]
     public async Task ZeroWidthMarks_AreStillIgnored(char invisible) =>
         await AssertAccepted($"Fon 820{invisible}.000.000 TRY.");
 
     // AC-7 and the astral invisibles of B-31: 0 and 1 are stored (a difference and a year), 1,000,000,000 is not.
     [Theory]
-    [InlineData("Fon 1̂000000000 TRY.")]
-    [InlineData("Fon 820́.000.000 TRY.")]
+    [InlineData("Fon 1\u0302000000000 TRY.")]
+    [InlineData("Fon 820\u0301.000.000 TRY.")]
     [InlineData("Fon 1\U000E0100000000000 TRY.")]
-    [InlineData("Fon 1ㅤ000000000 TRY.")]
-    [InlineData("Fon 1⠀000000000 TRY.")]
-    [InlineData("Fon 1‍̂000000000 TRY.")]
+    [InlineData("Fon 1\u3164000000000 TRY.")]
+    [InlineData("Fon 1\u2800000000000 TRY.")]
+    [InlineData("Fon 1\u200D\u0302000000000 TRY.")]
     public async Task CombiningMarkAfterDigit_IsRefused(string text) => await AssertRefused(text);
 
     // A format character outside the basic plane (a tag character) is dropped like a zero-width space: the number is read as it looks.
@@ -234,12 +236,12 @@ public class AssistantNumberSeparatorTests
         {
             var fund = stored[0].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
             var other = stored[1].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
-            return ($"Senaryo A {Money(fund)} ⁄ {Money(other)} TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
+            return ($"Senaryo A {Money(fund)} \u2044 {Money(other)} TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
         }));
         Assert.False(await ComparisonHasDataAsync(stored =>
         {
             var fund = stored[0].Scenario.Points.Single(p => p.Years == 5).ScenarioFundSizeTry;
-            return ($"Yıl 5: {Money(fund)}̂ TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
+            return ($"Yıl 5: {Money(fund)}\u0302 TRY.", [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, fund)]);
         }));
     }
 }
