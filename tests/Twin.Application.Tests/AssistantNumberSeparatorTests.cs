@@ -252,6 +252,56 @@ public class AssistantNumberSeparatorTests
     public async Task OperatorSymbolShapes_AreRefused(string symbol) =>
         await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
 
+    // Review round 3, Low-1: a character that is an operator before the normalization but folds into something longer or into a
+    // non-operator (::=, ==, repeated integrals, a/c, c/o) is still an operator.
+    [Theory]
+    [InlineData("\u2A74")]
+    [InlineData("\u2A75")]
+    [InlineData("\u2A76")]
+    [InlineData("\u222C")]
+    [InlineData("\u222D")]
+    [InlineData("\u222F")]
+    [InlineData("\u2230")]
+    [InlineData("\u2A0C")]
+    [InlineData("\u2100")]
+    [InlineData("\u2105")]
+    public async Task OperatorThatFoldsIntoSomethingLonger_IsRefused(string symbol) =>
+        await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
+
+    // Review round 3, Low-2: punctuation stars (named in the list), an emoji outside the basic plane (it is one rune but two UTF-16
+    // units), a basic-plane emoji and symbols that read as emoji are operations: refused, fail closed.
+    [Theory]
+    [InlineData("\u2042")]
+    [InlineData("\u066D")]
+    [InlineData("\U0001F642")]
+    [InlineData("\U0001F4B2")]
+    [InlineData("\u2705")]
+    [InlineData("\u263A")]
+    [InlineData("\u2605")]
+    [InlineData("\u2713")]
+    [InlineData("\u00B0")]
+    [InlineData("\u00A9")]
+    [InlineData("\u00B1")]
+    [InlineData("\u2248")]
+    [InlineData("\u2265")]
+    [InlineData("~")]
+    [InlineData("\u25B2")]
+    public async Task StarEmojiAndSymbolBetweenNumbers_AreRefused(string symbol) =>
+        await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
+
+    // Guards against over-tightening: plain punctuation, a currency sign, a per-mille sign, a bullet, an ellipsis, an ampersand and words
+    // between two numbers are not operations.
+    [Theory]
+    [InlineData("820.000.000 % 770.000.000 TRY.")]
+    [InlineData("820.000.000 \u20BA 770.000.000.")]
+    [InlineData("820.000.000 \u2030 770.000.000 TRY.")]
+    [InlineData("820.000.000 \u2022 770.000.000 TRY.")]
+    [InlineData("820.000.000 \u2026 770.000.000 TRY.")]
+    [InlineData("820.000.000 & 770.000.000 TRY.")]
+    [InlineData("Yıl 5 ay 3 gün.")]
+    [InlineData("820.000.000 ve 770.000.000 TRY.")]
+    public async Task PlainPunctuationCurrencyAndWords_AreNotOperators(string text) => await AssertAccepted(text);
+
     // Guards: a table border (box drawing, broken bar) and a plain letter are not operators.
     [Theory]
     [InlineData("\u2502 Yıl 3 \u2502 820.000.000 \u2502")]
