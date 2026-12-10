@@ -1,6 +1,6 @@
 # Spec 0020 — İstek gövdesi: bozuk parça çerçevesi 500 değil 400 verir
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0020-plan.md`
 - Self-critique: done
@@ -44,38 +44,38 @@ none — no user interface. (Yanıt başlığı Türkçedir: örn. "İstek gövd
 - Split: önerilmedi (tek yetenek, 7 ölçüt).
 
 ## Acceptance criteria
-- [ ] AC-1 — Gerçek Kestrel'de, ham `Request.Body` okuyan bir test uç noktasına parça boyutu `FFFFFFFFFFFFFFFF` olan bozuk bir
+- [x] AC-1 — Gerçek Kestrel'de, ham `Request.Body` okuyan bir test uç noktasına parça boyutu `FFFFFFFFFFFFFFFF` olan bozuk bir
   parçalı gövde gönderilince yanıt 500 değil 400'dür; başlık Türkçedir, kararlı kod `requestBodyInvalid`'dir; uç noktanın işi yapılmaz.
-- [ ] AC-2 — Aynı uç noktada diğer bozuk çerçeveler de (parça boyutu onaltılık olmayan bir değer, parça sonunda satır sonu yerine başka bayt) 400 verir; plan hangi bozuk çerçevelerin Kestrel'de okuma hatası ürettiğini ölçüp kanıta yazar,
+- [x] AC-2 — Aynı uç noktada diğer bozuk çerçeveler de (parça boyutu onaltılık olmayan bir değer, parça sonunda satır sonu yerine başka bayt) 400 verir; plan hangi bozuk çerçevelerin Kestrel'de okuma hatası ürettiğini ölçüp kanıta yazar,
   hata üretmeyenler (Kestrel'in kendi yanıtını verdiği) bu ölçütten çıkarılır ve planda gerekçelendirilir.
-- [ ] AC-3 — Sınır aşımı değişmedi: ham okuyan uç noktada 16 385 bayt (bildirilmiş ve parçalı) `requestTooLarge` kodlu 413 verir,
+- [x] AC-3 — Sınır aşımı değişmedi: ham okuyan uç noktada 16 385 bayt (bildirilmiş ve parçalı) `requestTooLarge` kodlu 413 verir,
   16 384 bayt 200 verir; mevcut spec 0018 testleri değiştirilmeden yeşildir.
-- [ ] AC-4 — Giriş ucu (JSON bağlayan) bozuk çerçevede 400 verir (500 ve 413 değil); `FFFFFFFFFFFFFFFF` ve onaltılık olmayan boyut için sınanır.
-- [ ] AC-5 — Yanıt gövdesi ve başlıkları ile günlük satırları (`Twin.*` kategorileri) istisna metnini ("Bad chunk size", yığın izi),
+- [x] AC-4 — Giriş ucu (JSON bağlayan) bozuk çerçevede 400 verir (500 ve 413 değil); `FFFFFFFFFFFFFFFF` ve onaltılık olmayan boyut için sınanır.
+- [x] AC-5 — Yanıt gövdesi ve başlıkları ile günlük satırları (`Twin.*` kategorileri) istisna metnini ("Bad chunk size", yığın izi),
   gönderilen gövdeyi ve yolu içermez; Development ortamında da istisna sayfası dönmez.
-- [ ] AC-6 — Geçerli parçalı ve bildirilmiş gövdeler (sınırın altında ve tam sınırda, 1 baytlık parçalar dahil) bugünkü
+- [x] AC-6 — Geçerli parçalı ve bildirilmiş gövdeler (sınırın altında ve tam sınırda, 1 baytlık parçalar dahil) bugünkü
   sonuçlarını verir; istemcinin bağlantıyı yarıda kesmesi 500 ya da ikinci bir yanıt üretmez (sunucu sonraki isteğe yanıt verir).
-- [ ] AC-7 — Yeni testler `Integration` etiketli, gerçek Kestrel dinleyicisinde ve spec 0018'in düzeneğindedir; bozuk çerçeve
+- [x] AC-7 — Yeni testler `Integration` etiketli, gerçek Kestrel dinleyicisinde ve spec 0018'in düzeneğindedir; bozuk çerçeve
   işleme satırı kaldırılınca AC-1 ve AC-2 testleri kırmızı olur (mutasyon kanıtı); duvar saati eşiği yoktur; toplam süre tam
   `scripts/check` süresine en fazla 15 saniye ekler.
-- [ ] AC-8 — `docs/security.md` R-7'yi anlatır; `specs/backlog.md` B-23'ü çıkarır; mevcut testler değişmez; `git diff main -- src`
+- [x] AC-8 — `docs/security.md` R-7'yi anlatır; `specs/backlog.md` B-23'ü çıkarır; mevcut testler değişmez; `git diff main -- src`
   yalnızca `RequestBodyLimit.cs` ve yanıt metni dosyasını gösterir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 after approval (A-1: "satır sonu eksik" bozuk çerçeve değil, Kestrel 408 veriyor; R-1 ve AC-2 daraltıldı) |
+| Fix rounds | 1 (fix-1: review round 1 F-1, bağlayıcı hataları gövde reddine çevriliyordu; re-review ve VERIFY temiz) |
+| Review findings: real / noise / deferred | 1 / 5 / 1 (B-27) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
 
 ## Self-critique
 Boşluklar ve kararlar (onay: Nilay Cezik, 2026-12-10, genel onay: PR aşamasına kadar):
