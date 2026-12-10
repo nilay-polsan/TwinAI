@@ -208,6 +208,21 @@ public class AssistantTests
             typeof(AssistantFacts).GetProperties().Select(p => p.Name).Order().ToArray());
     }
 
+    // Spec 0016 VERIFY round 1: a null element in the citations list is an invalid citation, not a crash.
+    [Fact]
+    public async Task AskAssistantUseCase_Answers_No_Data_When_A_Citation_In_The_List_Is_Null()
+    {
+        var (repo, synthetic, _) = await SeedAsync();
+        var valid = Year3Scenario(synthetic);
+        var text = $"Üçüncü yılın sonunda senaryo fonu {valid.ValueTry:N0} TRY.";
+
+        AssistantCitation[][] variants = [[null!], [valid, null!], [null!, valid]];
+        foreach (var citations in variants)
+        {
+            AssertNoData(await Ask(UseCase(repo, Replying(text, citations)), synthetic.Id));
+        }
+    }
+
     // AC-9
     [Theory]
     [InlineData(null)]

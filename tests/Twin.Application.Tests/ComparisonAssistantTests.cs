@@ -225,6 +225,113 @@ public class ComparisonAssistantTests
         }
     }
 
+    // VERIFY round 1: a null element in the citations list is an invalid citation, not a crash (it used to end as a 500).
+    [Fact]
+    public async Task AskComparisonAssistantUseCase_Answers_No_Data_When_A_Citation_In_The_List_Is_Null()
+    {
+        var (repo, ids) = await SeedAsync("0.20", "0.10");
+        var stored = await StoredAsync(repo, ids);
+        var valid = new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, Fund5(stored[0]));
+        var text = $"Senaryo A {Money(valid.ValueTry)} TRY.";
+
+        ComparisonCitation[][] variants = [[null!], [valid, null!], [null!, valid]];
+        foreach (var citations in variants)
+        {
+            AssertNoData(await Ask(UseCase(repo, Replying(text, citations)), ids));
+        }
+    }
+
+    // VERIFY round 1: a difference-to-reference citation is checked on its label, year and value together.
+    [Fact]
+    public async Task AskComparisonAssistantUseCase_Answers_No_Data_When_A_Difference_To_Reference_Citation_Does_Not_Match()
+    {
+        var (repo, ids) = await SeedAsync("0.20", "0.10");
+        var stored = await StoredAsync(repo, ids);
+        var diff5 = Diff5(stored[1]);
+        var diff3 = stored[1].DifferenceToReference!.Single(d => d.Years == 3).DifferenceTry;
+        Assert.NotEqual(diff5, diff3); // guard: the year decides which value is right
+        var text = $"Senaryo B, referansa göre 5. yılda {Money(diff5)} TRY fark gösterir.";
+
+        ComparisonCitation[][] variants =
+        [
+            [new ComparisonCitation("Senaryo B", 5, AssistantFigure.DifferenceToReference, diff5 + 1)], // a wrong value
+            [new ComparisonCitation("Senaryo B", 4, AssistantFigure.DifferenceToReference, diff5)], // a year the engine does not give
+            [new ComparisonCitation("Senaryo B", 3, AssistantFigure.DifferenceToReference, diff5)], // the year 5 value under year 3
+            [new ComparisonCitation("Senaryo A", 5, AssistantFigure.DifferenceToReference, diff5)], // the reference has no difference to itself
+        ];
+        foreach (var citations in variants)
+        {
+            AssertNoData(await Ask(UseCase(repo, Replying(text, citations)), ids));
+        }
+
+        var right = await Ask(UseCase(repo, Replying(text, new ComparisonCitation("Senaryo B", 5, AssistantFigure.DifferenceToReference, diff5))), ids);
+        Assert.True(right.Value!.HasData); // the same text with the right citation holds up, so the refusals above are the citation's doing
+    }
+
+    // VERIFY round 1: the base and difference figures are checked against the stored value too, not only the scenario figure.
+    [Fact]
+    public async Task AskComparisonAssistantUseCase_Answers_No_Data_When_A_Base_Or_Difference_Figure_Citation_Carries_Another_Value()
+    {
+        var (repo, ids) = await SeedAsync("0.20", "0.10");
+        var stored = await StoredAsync(repo, ids);
+        var p5 = stored[0].Scenario.Points.Single(p => p.Years == 5);
+        Assert.NotEqual(p5.BaseFundSizeTry, p5.ScenarioFundSizeTry); // guard: the figures differ
+        Assert.NotEqual(p5.DifferenceTry, p5.BaseFundSizeTry);
+        var text = $"Senaryo A: taban {Money(p5.BaseFundSizeTry)} TRY, senaryo {Money(p5.ScenarioFundSizeTry)} TRY, fark {Money(p5.DifferenceTry)} TRY.";
+
+        ComparisonCitation[][] variants =
+        [
+            [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Base, p5.BaseFundSizeTry + 1)],
+            [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Difference, p5.DifferenceTry + 1)],
+            [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Base, p5.ScenarioFundSizeTry)], // the scenario value under the base figure
+            [new ComparisonCitation("Senaryo A", 5, AssistantFigure.Difference, p5.BaseFundSizeTry)], // the base value under the difference figure
+        ];
+        foreach (var citations in variants)
+        {
+            AssertNoData(await Ask(UseCase(repo, Replying(text, citations)), ids));
+        }
+
+        var right = await Ask(
+            UseCase(repo, Replying(
+                text,
+                new ComparisonCitation("Senaryo A", 5, AssistantFigure.Base, p5.BaseFundSizeTry),
+                new ComparisonCitation("Senaryo A", 5, AssistantFigure.Difference, p5.DifferenceTry))),
+            ids);
+        Assert.True(right.Value!.HasData); // the right citations hold up, so the refusals above are the citations' doing
+    }
+
+    // VERIFY round 1: not only invented literals — the engine-true ratio and percentage between two selected scenarios are refused too,
+    // because the engine does not hold them (only the differences to the reference are held).
+    [Fact]
+    public async Task AskComparisonAssistantUseCase_Refuses_The_True_Ratio_And_Percentage_Between_Two_Selected_Scenarios()
+    {
+        var (repo, ids) = await SeedAsync("0.20", "0.10");
+        var stored = await StoredAsync(repo, ids);
+        var a5 = Fund5(stored[0]);
+        var b5 = Fund5(stored[1]);
+        var held = HeldValues(stored);
+
+        decimal[] exact = [b5 / a5, a5 / b5, ((b5 / a5) - 1m) * 100m, ((a5 / b5) - 1m) * 100m, b5 / a5 * 100m, a5 / b5 * 100m];
+        var candidates = exact
+            .SelectMany(v => new[] { Math.Round(v, 1), Math.Round(v, 2), Math.Round(v, 3) })
+            .Select(Math.Abs)
+            .Where(v => !held.Contains(v)) // a rounded value that happens to equal a held number would pass by coincidence: left out
+            .Distinct()
+            .ToList();
+        Assert.True(candidates.Count >= 8, $"guard: only {candidates.Count} derived candidates are not held numbers");
+
+        var turkish = CultureInfo.GetCultureInfo("tr-TR");
+        foreach (var value in candidates)
+        {
+            foreach (var written in new[] { value.ToString("0.###", turkish), value.ToString("0.###", CultureInfo.InvariantCulture) })
+            {
+                var text = $"Senaryo B, Senaryo A'ya göre {written} oranında; yani yüzde {written}.";
+                var citation = new ComparisonCitation("Senaryo A", 5, AssistantFigure.Scenario, a5);
+                AssertNoData(await Ask(UseCase(repo, Replying(text, citation)), ids));
+            }
+        }
+    }
+
     // AC-5
     [Fact]
     public async Task AskComparisonAssistantUseCase_Refuses_A_Selection_With_A_Real_Scenario_And_Never_Calls_The_Provider()

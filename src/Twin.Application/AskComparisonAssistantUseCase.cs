@@ -68,7 +68,7 @@ public sealed class AskComparisonAssistantUseCase(CompareScenariosUseCase compar
         var holdsUp = !string.IsNullOrWhiteSpace(reply?.Text)
                       && reply!.Text.Length <= AskAssistantUseCase.MaxReplyLength
                       && citations.Count > 0
-                      && citations.All(c => MatchesStoredResult(facts, c))
+                      && citations.All(c => c is not null && MatchesStoredResult(facts, c)) // a null element is an invalid citation, not a crash
                       && AssistantNumbers.AllNumbersAreAllowed(reply!.Text, AllowedValues(facts));
 
         return Result<ComparisonAnswer>.Success(holdsUp

@@ -23,7 +23,7 @@ veri, referans senaryoyu seçtirmek, sohbet geçmişi.
   harf içerir. Sağlayıcıya ve yanıta senaryonun adı ya da kimliği gitmez.
 - R-3 — İzinli sayılar kümesi, seçilen her senaryonun girdi değerleri (oran yüzde gösterimiyle birlikte) ve kayıtlı sonuçları
   (1, 3 ve 5. yıl için taban, senaryo, taban farkı) ile motorun referansa göre karşılaştırma farklarıdır; yıl numaraları
-  serbesttir. Yanıt metnindeki her sayı bu kümedeki bir değere **değer olarak** eşit olmak zorundadır (0009'daki yazım,
+  olarak yalnızca kayıtlı yıllar (1, 3 ve 5) kabul edilir ("7. yıl" geçersizdir, 0009'daki gibi; A-1). Yanıt metnindeki her sayı bu kümedeki bir değere **değer olarak** eşit olmak zorundadır (0009'daki yazım,
   bin ayracı ve işlem işareti kuralları aynen geçerlidir). Kümede olmayan bir sayı (seçilmemiş bir senaryonun değeri,
   iki senaryo arasında hesaplanmış ama motorun vermediği bir fark, oran, yüzde artış) geçersizdir.
 - R-4 — Sağlayıcı her dayanak için hangi senaryonun hangi yılının hangi rakamına dayandığını bildirir; her dayanak o etiketli

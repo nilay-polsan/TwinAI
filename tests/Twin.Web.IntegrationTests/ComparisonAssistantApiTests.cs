@@ -271,5 +271,30 @@ public class ComparisonAssistantApiTests(PostgresFixture postgres)
         Assert.Equal(compareBefore, compareAfter);
         Assert.DoesNotContain(factory.Logs, line => line.Contains(uniqueQuestion) || line.Contains(answerText));
         Assert.DoesNotContain(factory.Logs, line => line.Contains("Gizli senaryo adı"));
+        // No scenario id in the application's own log lines either (the framework logs the URLs of the two GET calls above, so only Twin.* lines are read).
+        var applicationLines = factory.Logs.Where(line => line.StartsWith("Twin.", StringComparison.Ordinal)).ToList();
+        Assert.DoesNotContain(applicationLines, line => ids.Any(id => line.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase) || line.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase)));
+    }
+
+    // VERIFY round 1: a provider citation list with a null element is the fixed no-data answer, never a 500.
+    [Fact]
+    public async Task Comparison_Assistant_Answers_The_Fixed_No_Data_Answer_And_Not_A_500_When_A_Provider_Citation_Is_Null()
+    {
+        var provider = new CountingClient(p =>
+        {
+            var valid = CitesEveryScenario(p, "x").Citations[0];
+            return new ComparisonReply("Cevap yok.", [valid, null!]);
+        });
+        var (factory, client, ids) = await StartAsync(provider);
+        await using var _ = factory;
+
+        var response = await AskAsync(client, ids.Take(2).Cast<object>());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var answer = await ApiClient.Json(response);
+        Assert.False(answer.RootElement.GetProperty("hasData").GetBoolean());
+        Assert.Equal("Bu soruyu yanıtlayacak veri yok.", answer.RootElement.GetProperty("text").GetString());
+        Assert.Equal(0, answer.RootElement.GetProperty("references").GetArrayLength());
+        Assert.Equal(1, provider.Calls);
     }
 }
