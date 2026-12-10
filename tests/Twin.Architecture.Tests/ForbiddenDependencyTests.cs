@@ -1,4 +1,6 @@
 using System.Reflection;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using NetArchTest.Rules;
 
 namespace Twin.Architecture.Tests;
@@ -368,6 +370,236 @@ public class ForbiddenDependencyTests
         var source = string.Join((char)10, "class C {", "    void Run(decimal d) {", "        var x =", "            decimal.ToDouble(d);", "    }", "}");
 
         Assert.Equal(["A.cs:3: var x =", "A.cs:4: decimal.ToDouble(d);"], Scan(source));
+    }
+
+    // Spec 0015: a type that CONTAINS float or double is a double too, and a compile error is never a quiet green. The sources of these
+    // examples carry a helper, a `Consume` method and a decimal list, written on one line so the reported line number is 1.
+    private static string WrapC(string statement) =>
+        "class Helper { public static decimal Rate(decimal r) => r; } class C { static void Consume(object o) { } "
+        + "void Run(decimal a, decimal d, int x, string s, IEnumerable<int> items, IEnumerable<decimal> ds) { " + statement + " } }";
+
+    // AC-1: collections and generic types; no keyword, literal or name of the syntax rules, so only the type gives them away.
+    [Theory]
+    [InlineData("var l = ds.Select(decimal.ToDouble).ToArray();")]
+    [InlineData("var e = ds.Select(decimal.ToDouble);")]
+    [InlineData("var m = ds.ToDictionary(k => k, k => decimal.ToDouble(k));")]
+    [InlineData("Consume(ds.Select(decimal.ToDouble).ToArray());")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Collection_Of_Doubles(string statement)
+    {
+        var source = WrapC(statement);
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-2: tuples, tasks and arrays whose element type is double; Array.ConvertAll gives an array with nothing else on the line to see.
+    [Theory]
+    [InlineData("var t = (1, decimal.ToDouble(d));")]
+    [InlineData("var u = (decimal.ToDouble(d), 1);")]
+    [InlineData("var q = Task.FromResult(decimal.ToDouble(d));")]
+    [InlineData("var z = ds.Select(decimal.ToDouble).Zip(items).First();")]
+    [InlineData("var c = Array.ConvertAll(ds.ToArray(), decimal.ToDouble);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_Doubles_Inside_Tuples_Tasks_And_Arrays(string statement)
+    {
+        var source = WrapC(statement);
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-3: the natural type of a method group is Func<decimal, double>; it is found where it is declared, not where it is used.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_The_Natural_Type_Of_A_Method_Group()
+    {
+        var source = WrapC("var f = decimal.ToDouble;");
+
+        Assert.Empty(FloatingPointScan.Offences([source]));
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // AC-4: a compile error whose expression still has a sound type is reported with its own message, once per line.
+    [Theory]
+    [InlineData("var r = Helper.Rate(1, 2, 3);", "CS1501")] // a single candidate, wrong number of arguments: the call keeps the type decimal
+    [InlineData("int n = s;", "CS0029")] // a string where an int is expected
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Compile_Error_Even_When_Every_Type_Looks_Sound(string statement, string code)
+    {
+        var source = WrapC(statement);
+
+        var offences = Scan(source);
+
+        var record = Assert.Single(offences);
+        Assert.StartsWith($"A.cs:1: derleme hatası {code}: ", record);
+        Assert.EndsWith(source, record);
+    }
+
+    // The exception of the compile error rule: a partial method that a source generator fills ([GeneratedRegex]).
+    [Theory]
+    [InlineData("using System.Text.RegularExpressions; partial class G { [GeneratedRegex(\"a\")] private static partial Regex R(); }")]
+    [InlineData("partial class G { [System.Text.RegularExpressions.GeneratedRegex(\"a\")] private static partial System.Text.RegularExpressions.Regex R(); }")]
+    [InlineData("partial class G { [System.Text.RegularExpressions.GeneratedRegexAttribute(\"a\")] private static partial System.Text.RegularExpressions.Regex R(); }")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Does_Not_Fail_On_A_Partial_Method_A_Source_Generator_Fills(string source)
+    {
+        Assert.Empty(Scan(source));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Partial_Method_Without_A_Body_And_Without_The_Generator_Attribute()
+    {
+        const string source = "partial class G { private static partial int R(); }";
+
+        var record = Assert.Single(Scan(source));
+
+        Assert.StartsWith("A.cs:1: derleme hatası CS8795: ", record);
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reports_A_Line_With_An_Offence_And_A_Compile_Error_Once_As_The_Offence()
+    {
+        var source = WrapC("double z = s;");
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    // Review round 1, Info 2: a type that holds a double, pinned with nothing else on the line to give it away. The declaration is on
+    // line 1 (where the double comes from); the use on line 2 holds no keyword, literal, name or call of its own, so only the TYPE of
+    // the variable can report line 2.
+    [Theory]
+    [InlineData("var t = ds.Select(decimal.ToDouble).Zip(items, (p, q) => (P: p, Q: q)).First();", "Consume(t);")] // a tuple with named elements
+    [InlineData("var t = ds.Select(decimal.ToDouble).Zip(items).Select(z => (ValueTuple<double, int>?)z).First();", "Consume(t);")] // a nullable tuple
+    [InlineData("var t = ds.Select(decimal.ToDouble).Zip(items).Select(z => (z, 1)).First();", "Consume(t);")] // a tuple inside a tuple
+    [InlineData("var m = new[,] { { decimal.ToDouble(d) } };", "Consume(m);")] // a multi-dimensional array
+    [InlineData("var m = new[] { ds.Select(decimal.ToDouble).ToArray() };", "Consume(m);")] // a jagged array
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Type_That_Holds_A_Double_On_The_Line_Where_It_Is_Used(string declaration, string use)
+    {
+        var source = WrapC(declaration + "\n" + use);
+
+        Assert.DoesNotContain(FloatingPointScan.Offences(source.Split('\n')), o => o.StartsWith("2:", StringComparison.Ordinal));
+        Assert.Contains(Scan(source), o => o.StartsWith("A.cs:2: ", StringComparison.Ordinal));
+    }
+
+    // Review round 1, Low 1: a type nested deeper than the scan reads is red, never a quiet green (the depth cap is 8).
+    [Theory]
+    [InlineData("decimal.ToDouble(d)")] // a double at the bottom of nine tasks
+    [InlineData("a")] // nothing binary at all: too deep to tell, so it is red too (a conservative limit)
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Type_Nested_Deeper_Than_It_Reads(string innermost)
+    {
+        var inner = innermost;
+        for (var i = 0; i < 9; i++)
+        {
+            inner = $"Task.FromResult({inner})";
+        }
+
+        var source = WrapC($"var n = {inner};\nConsume(n);");
+
+        Assert.Contains(Scan(source), o => o.StartsWith("A.cs:2: ", StringComparison.Ordinal));
+    }
+
+    // Review round 2, Info: the cap is pinned exactly. A type whose innermost argument sits at depth 7 or 8 is read; depth 9 is the red case above.
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_Eight_Levels_Of_Nesting_Without_Complaint(int wrappers)
+    {
+        var inner = "a";
+        for (var i = 0; i < wrappers; i++)
+        {
+            inner = $"Task.FromResult({inner})";
+        }
+
+        Assert.Empty(Scan(WrapC($"var n = {inner};\nConsume(n);")));
+    }
+
+    // Review round 1, Low 2: a type nested inside a generic type (the Values of a dictionary of doubles) holds its outer type's arguments.
+    [Theory]
+    [InlineData("ValueCollection")]
+    [InlineData("Enumerator")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Reads_The_Type_Arguments_Of_The_Type_A_Nested_Type_Sits_In(string nestedName)
+    {
+        var compilation = CSharpCompilation.Create("T", [], FloatingPointScan.RuntimeReferences);
+        var dictionary = compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2")!;
+        var text = compilation.GetSpecialType(SpecialType.System_String);
+
+        var ofDoubles = dictionary.Construct(text, compilation.GetSpecialType(SpecialType.System_Double));
+        var ofDecimals = dictionary.Construct(text, compilation.GetSpecialType(SpecialType.System_Decimal));
+
+        Assert.True(FloatingPointScan.IsBinaryFloatingPoint(ofDoubles.GetTypeMembers(nestedName).Single()));
+        Assert.False(FloatingPointScan.IsBinaryFloatingPoint(ofDecimals.GetTypeMembers(nestedName).Single()));
+    }
+
+    // Review round 1, Low 3: only the real [GeneratedRegex] of System.Text.RegularExpressions is a generator partial. An attribute of the
+    // same name that the source declares itself (alone or under another namespace) fills nothing: the partial method is still an error.
+    [Theory]
+    [InlineData("class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } partial class G { [GeneratedRegex(\"a\")] private static partial int R(); }")]
+    [InlineData("namespace My.Other { class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } } partial class G { [My.Other.GeneratedRegex(\"a\")] private static partial int R(); }")]
+    [InlineData("namespace System.Text.RegularExpressions { class GeneratedRegexAttribute : Attribute { public GeneratedRegexAttribute(string p) { } } } partial class G { [System.Text.RegularExpressions.GeneratedRegex(\"a\")] private static partial int R(); }")] // Review round 2: same namespace, declared by the source
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_A_Partial_Method_With_An_Attribute_Of_The_Same_Name_That_Is_Not_The_Generator(string source)
+    {
+        Assert.Contains(Scan(source), o => o.Contains("derleme hatası CS8795"));
+    }
+
+    // AC-5: the examples B-19 listed.
+    [Theory]
+    [InlineData("Func<decimal, object> f = z => (float)z;")]
+    [InlineData("var v = a > 0 ? decimal.ToDouble(a) : 0;")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Finds_A_Float_In_A_Lambda_And_A_Double_In_A_Ternary(string statement)
+    {
+        var source = WrapC(statement);
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Fails_On_Nameof_Of_A_Name_That_Does_Not_Exist()
+    {
+        var source = WrapC("var s2 = nameof(Bogus);");
+
+        Assert.Equal(["A.cs:1: çözülemedi: " + source], Scan(source));
+    }
+
+    // AC-6: generic types with decimal, int and string stay green.
+    [Theory]
+    [InlineData("var l = ds.Select(x => x).ToList();")]
+    [InlineData("var m = new Dictionary<string, decimal>();")]
+    [InlineData("var t = (1, d);")]
+    [InlineData("var k = Task.FromResult(a);")]
+    [InlineData("var h = decimal.Negate;")]
+    [InlineData("var e = items.Where(i => i > 0);")]
+    [InlineData("var c = Array.ConvertAll(ds.ToArray(), decimal.Negate);")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_Generic_Types_Of_Decimal_Int_And_String(string statement)
+    {
+        Assert.Empty(Scan(WrapC(statement)));
+    }
+
+    // VERIFY round 1: an array of decimal, int or string in a method body is lawful. Roslyn gives the omitted size of `new T[] { ... }`
+    // an error type, which must not be reported as unresolved.
+    [Theory]
+    [InlineData("decimal[] v = null!;")]
+    [InlineData("var v = new decimal[] { d };")]
+    [InlineData("var v = new decimal[2][];")]
+    [InlineData("var v = new List<decimal[]>();")]
+    [InlineData("var v = new Dictionary<string, decimal[]>();")]
+    [InlineData("string[] v = null!;")]
+    [InlineData("var v = new int[] { 1 };")]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Accepts_Arrays_Of_Decimal_Int_And_String(string statement)
+    {
+        Assert.Empty(Scan(WrapC(statement)));
+    }
+
+    // The skip of the omitted array size hides nothing: an array of doubles is still found and a real error inside the braces still fails.
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Still_Finds_An_Array_Of_Doubles_Written_With_An_Omitted_Size()
+    {
+        var source = WrapC("var v = new double[] { 1.5 };");
+
+        Assert.Equal(["A.cs:1: " + source], Scan(source));
+    }
+
+    [Fact]
+    public void Architecture_Money_Layers_Floating_Point_Scan_Still_Fails_On_An_Unknown_Name_Inside_An_Array_With_An_Omitted_Size()
+    {
+        var source = WrapC("var v = new int[] { Bogus() };");
+
+        Assert.Equal(["A.cs:1: çözülemedi: " + source], Scan(source));
     }
 
     [Theory]
