@@ -28,9 +28,32 @@ internal static partial class AssistantNumbers
         (char)0x0445, (char)0x0425, (char)0xFF58, (char)0xFF38, (char)0x5C, (char)0xFF3C, (char)0xFE68, (char)0x02C6,
     ];
 
-    private static bool IsOperator(char c) =>
-        Array.IndexOf(Operators, c) >= 0
-        || (c != '|' && char.GetUnicodeCategory(c) is UnicodeCategory.MathSymbol or UnicodeCategory.DashPunctuation);
+    // Compatibility look-alikes that a normalization may not fold (spelled out so that a host without full normalization still refuses them),
+    // and the asterisk, asterism and star forms that are punctuation, not symbols (review round 2, #1).
+    private static readonly char[] MoreOperators =
+    [
+        (char)0x02E3, (char)0x2093, (char)0x24CD, (char)0x24E7, (char)0x204E, (char)0x2051, (char)0x2042, (char)0x066D, (char)0x29F8, (char)0x29F9,
+    ];
+
+    // A single character between two numbers is an operation when it is on the list, a math symbol, a dash, or any other symbol or modifier
+    // symbol (box-drawing and broken-bar table borders excepted: "│ Yıl 3 │ 820.000.000 │" is a table row). A letter or a plain
+    // punctuation mark is not: "3 a 5" and "3, 5" are not operations.
+    private static bool IsOperator(Rune rune)
+    {
+        if (rune.IsBmp && (Array.IndexOf(Operators, (char)rune.Value) >= 0 || Array.IndexOf(MoreOperators, (char)rune.Value) >= 0))
+        {
+            return true;
+        }
+
+        var category = Rune.GetUnicodeCategory(rune);
+        if (rune.Value is '|' or 0xA6 or (>= 0x2500 and <= 0x2570) or (>= 0x2574 and <= 0x257F))
+        {
+            return false;
+        }
+
+        return category is UnicodeCategory.MathSymbol or UnicodeCategory.DashPunctuation
+            or UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol;
+    }
 
     // An invisible math operator (function application, invisible times, separator, plus) between two digits makes them a computed value
     // (spec 0022, R-3): they are format characters and would otherwise be dropped, and "3<invisible times>4" would read as 34.
@@ -230,7 +253,7 @@ internal static partial class AssistantNumbers
             var isGroupMark = IsGroupMark(text[i])
                               && i > 0 && char.IsAsciiDigit(text[i - 1])
                               && IsThreeDigits(text, i + 1)
-                              && !(IsYearLabelEnding(text, i - 1) && !IsZeroOrChainedGroup(text, i + 1));
+                              && !(IsYearLabelEnding(text, i - 1) && IsSpace(text[i]) && !IsZeroGroup(text, i + 1) && !IsChainedGroup(text, i + 1));
             if (!isGroupMark)
             {
                 joined.Append(text[i]);
@@ -240,11 +263,19 @@ internal static partial class AssistantNumbers
         return joined.ToString();
     }
 
-    // "Yıl 1 000 000" is 1,000,000 to a reader and "Yıl 1 820 000 000" is one long number too: a zero group or a group that another group
-    // follows is not un-glued from the label (review round 1, F-3), so the number is compared as written. "Yıl 3 200 üye" still is.
-    private static bool IsZeroOrChainedGroup(string text, int groupStart) =>
-        (text[groupStart] == '0' && text[groupStart + 1] == '0' && text[groupStart + 2] == '0')
-        || (groupStart + 3 < text.Length && IsGroupMark(text[groupStart + 3]) && IsThreeDigits(text, groupStart + 4));
+    // The label is un-glued only from a group after a space character (spec R-5), not an apostrophe, an underscore or a tab.
+    private static bool IsSpace(char c) => char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
+
+    // "Yıl 1 000 000" is 1,000,000 to a reader: a zero group is not un-glued from the label (review round 1, F-3), so the number is
+    // compared as written. Alone this clause fixes F-3.
+    private static bool IsZeroGroup(string text, int groupStart) =>
+        text[groupStart] == '0' && text[groupStart + 1] == '0' && text[groupStart + 2] == '0';
+
+    // "Yıl 1 820 000 000" and "Yıl 1 820.000.000" are one long number too: a group that another group (space, mark or dot grouped)
+    // follows is not un-glued either (A-5). Dropping only this clause, if the user wants "Yıl 1 820 000 000" read as year 1 and 820.000.000
+    // again, is deleting the `IsChainedGroup` call above and this method (the zero-group clause stays); its tests then flip.
+    private static bool IsChainedGroup(string text, int groupStart) =>
+        groupStart + 3 < text.Length && (IsGroupMark(text[groupStart + 3]) || text[groupStart + 3] is '.' or ',') && IsThreeDigits(text, groupStart + 4);
 
     private static bool IsYearLabelEnding(string text, int digitIndex) =>
         text[digitIndex] is '1' or '3' or '5' && (digitIndex == 0 || !char.IsAsciiDigit(text[digitIndex - 1])) && FollowsYearWord(text, digitIndex);
@@ -256,8 +287,21 @@ internal static partial class AssistantNumbers
 
     private static bool IsOperatorOnly(string between)
     {
-        var trimmed = between.Trim();
-        return trimmed.Length == 1 && IsOperator(trimmed[0]);
+        // The text between is read after a compatibility normalization (NFKC): the superscript x, the circled X, a mathematical x or a
+        // presentation-form colon are the plain character. Text that cannot be normalized cannot be read: refused. Two characters
+        // ("->", "--", "++") are not an operation here (known limit).
+        string folded;
+        try
+        {
+            folded = between.Normalize(NormalizationForm.FormKC);
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
+
+        var runes = folded.Trim().EnumerateRunes().ToArray();
+        return runes.Length == 1 && IsOperator(runes[0]);
     }
 
     /// <summary>
