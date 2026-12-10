@@ -268,6 +268,13 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fon yüz\u200Bmilyon TRY.")]
     [InlineData("Fon yüz\u00ADmilyon TRY.")]
     [InlineData("Fon mil\u00ADyon TRY.")]
+    [InlineData("Fon yüz\u034Fmilyon TRY.")]
+    [InlineData("Fon yüz\uFE0Fmilyon TRY.")]
+    [InlineData("Fon yüz\u3164milyon TRY.")]
+    [InlineData("Fon yüz\u115Fmilyon TRY.")]
+    [InlineData("Fon yüz\u1160milyon TRY.")]
+    [InlineData("Fon yüz\uFFA0milyon TRY.")]
+    [InlineData("Fon yüz\u2800milyon TRY.")]
     [InlineData("Fon bir milyonu geçer.")]
     public async Task Single_Reads_Inflected_And_Upper_Case_Magnitude_Words(string text) => await AssertRefused(text);
 
@@ -275,6 +282,17 @@ public class AssistantNumberSignWordsTests
     // would not carry the lone surrogate through the test runner.
     [Fact]
     public async Task Single_Refuses_A_Text_That_Is_Not_Valid_Utf16() => await AssertRefused("Fon " + (char)0xD800 + " TRY.");
+
+    // The word scan relies on the host's string normalization (ICU or NLS). A host that does not really normalize (for example one running in
+    // the invariant globalization mode) would read decomposed and fullwidth letters as they are: this test fails there, loudly, instead of
+    // letting the check go quiet. The catch around Normalize in the word scan fails closed but cannot be pinned without a seam.
+    [Fact]
+    public void Host_Normalization_Composes_Decomposed_And_Fullwidth_Letters()
+    {
+        Assert.Equal("M", "\uFF2D".Normalize(System.Text.NormalizationForm.FormKC));
+        Assert.Equal("\u00FC", "u\u0308".Normalize(System.Text.NormalizationForm.FormKC));
+        Assert.Equal("\u0130", "I\u0307".Normalize(System.Text.NormalizationForm.FormKC));
+    }
 
     // AC-8: words that are not numbers, and the known limit (a single small number word is not checked).
     [Theory]
