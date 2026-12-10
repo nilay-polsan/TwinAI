@@ -11,9 +11,9 @@ namespace Twin.Application;
 /// </summary>
 internal static class AssistantNumberSigns
 {
-    // The minus sign (U+2212), the fullwidth hyphen-minus (U+FF0D) and the small hyphen-minus (U+FE63). Not the hyphen and figure dash
-    // (U+2010 to U+2012) and not the en dash (U+2013): they are not read as a minus (a known limit; the en dash is a range mark, spec Q-3).
-    private static bool IsMinus(char c) => c is '-' or (char)0x2212 or (char)0xFF0D or (char)0xFE63;
+    // The minus sign (U+2212), the fullwidth hyphen-minus (U+FF0D), the small hyphen-minus (U+FE63), the superscript minus (U+207B) and
+    // the heavy minus sign (U+2796). Not the hyphen, non-breaking hyphen and figure dash (U+2010 to U+2012) and not the en dash (U+2013): they are not read as a minus (a known limit; the en dash is a range mark, spec Q-3).
+    private static bool IsMinus(char c) => c is '-' or (char)0x2212 or (char)0xFF0D or (char)0xFE63 or (char)0x207B or (char)0x2796;
 
     /// <summary>-1 for an explicit minus, +1 for an explicit plus, 0 when the number at <paramref name="numberIndex"/> carries no sign.</summary>
     public static int ExplicitSign(string text, int numberIndex)
