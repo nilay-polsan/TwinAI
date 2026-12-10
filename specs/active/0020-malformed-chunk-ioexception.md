@@ -17,7 +17,7 @@ yol 500 vermez. Bu spec'te yapılmayanlar: sınırın değeri, yeni uç nokta, h
 
 ## Requirements
 - R-1 Bozuk çerçeve: istek gövdesinin parçalı çerçevesi bozuksa (parça boyutu 0x7FFFFFFF'i aşıyor, parça boyutu onaltılık sayı
-  değil, parça sonu işareti eksik ya da yanlış) ve uygulama gövdeyi ham okuyorsa istek 500 değil, Türkçe başlıklı ve kararlı
+  değil, parça sonunda satır sonu yerine başka bayt var) ve uygulama gövdeyi ham okuyorsa istek 500 değil, Türkçe başlıklı ve kararlı
   kodlu bir 400 yanıtı alır. Gövde kabul edilmez, uç noktanın işi yapılmaz.
 - R-2 Sınır aşımı değişmez: sınırı aşan gövde (bildirilmiş ya da parçalı) bugünkü gibi `requestTooLarge` kodlu 413 alır.
   Bozuk çerçeve 413 sayılmaz (gövde büyük olduğu için değil, bozuk olduğu için reddedilir); büyük ama geçerli çerçeve 400 sayılmaz.
@@ -46,8 +46,7 @@ none — no user interface. (Yanıt başlığı Türkçedir: örn. "İstek gövd
 ## Acceptance criteria
 - [ ] AC-1 — Gerçek Kestrel'de, ham `Request.Body` okuyan bir test uç noktasına parça boyutu `FFFFFFFFFFFFFFFF` olan bozuk bir
   parçalı gövde gönderilince yanıt 500 değil 400'dür; başlık Türkçedir, kararlı kod `requestBodyInvalid`'dir; uç noktanın işi yapılmaz.
-- [ ] AC-2 — Aynı uç noktada diğer bozuk çerçeveler de (parça boyutu onaltılık olmayan bir değer, parça verisinden sonra
-  satır sonu eksik) 400 verir; plan hangi bozuk çerçevelerin Kestrel'de okuma hatası ürettiğini ölçüp kanıta yazar,
+- [ ] AC-2 — Aynı uç noktada diğer bozuk çerçeveler de (parça boyutu onaltılık olmayan bir değer, parça sonunda satır sonu yerine başka bayt) 400 verir; plan hangi bozuk çerçevelerin Kestrel'de okuma hatası ürettiğini ölçüp kanıta yazar,
   hata üretmeyenler (Kestrel'in kendi yanıtını verdiği) bu ölçütten çıkarılır ve planda gerekçelendirilir.
 - [ ] AC-3 — Sınır aşımı değişmedi: ham okuyan uç noktada 16 385 bayt (bildirilmiş ve parçalı) `requestTooLarge` kodlu 413 verir,
   16 384 bayt 200 verir; mevcut spec 0018 testleri değiştirilmeden yeşildir.
