@@ -26,7 +26,7 @@ internal static partial class AssistantNumberWords
 
     private readonly record struct NumberWord(Kind Kind, long Value);
 
-    private static readonly Dictionary<string, NumberWord> Words = new()
+    private static readonly Dictionary<string, NumberWord> Words = new Dictionary<string, NumberWord>()
     {
         ["sıfır"] = new(Kind.Unit, 0),
         ["bir"] = new(Kind.Unit, 1),
@@ -52,10 +52,10 @@ internal static partial class AssistantNumberWords
         ["milyon"] = new(Kind.Scale, 1_000_000),
         ["milyar"] = new(Kind.Scale, 1_000_000_000),
         ["trilyon"] = new(Kind.Scale, 1_000_000_000_000),
-    };
+    }.ToDictionary(pair => Fold(pair.Key), pair => pair.Value);
 
     // Case endings that keep a magnitude word a number word ("milyonu", "milyonunun", "milyonuna", "bini", "binlik", "yüzlük"). A million, a
-    // billion or a trillion takes any ending except the plural ("milyonlarca" names no amount) and "milyoner" (a person). "bin" and
+    // billion or a trillion takes any ending except the plural ("milyonlarca" names no amount) and "milyoner", "milyarder" (a person). "bin" and
     // "yüz" take only the endings listed: "yüzde", "yüzünden", "binlerce", "bina" and "bindi" are other words. Known limit: "yüz yüze"
     // (face to face) reads "yüz" as a hundred and is refused.
     private static readonly string[] BinEndings = ["i", "e", "in", "de", "den", "lik"];
@@ -65,7 +65,8 @@ internal static partial class AssistantNumberWords
     private static bool IsEnding(string stem, string rest) => stem switch
     {
         "milyon" or "milyar" or "trilyon" => !rest.StartsWith("lar", StringComparison.Ordinal)
-            && !rest.StartsWith("ler", StringComparison.Ordinal) && !rest.StartsWith("er", StringComparison.Ordinal),
+            && !rest.StartsWith("ler", StringComparison.Ordinal) && !rest.StartsWith("er", StringComparison.Ordinal)
+            && !rest.StartsWith("der", StringComparison.Ordinal),
         "bin" => Array.IndexOf(BinEndings, rest) >= 0,
         "yüz" => rest == "lük",
         _ => false,
@@ -78,7 +79,7 @@ internal static partial class AssistantNumberWords
         var runEnd = 0;
         foreach (Match match in WordToken().Matches(text))
         {
-            var isNumberWord = TryRead(Lower(match.Value), out var word);
+            var isNumberWord = TryRead(Fold(match.Value), out var word);
 
             // A run goes on only across white space: a comma, a digit or any other word ends it.
             var continuesRun = isNumberWord && run.Count > 0 && IsWhiteSpace(text, runEnd, match.Index);
@@ -136,16 +137,20 @@ internal static partial class AssistantNumberWords
         return true;
     }
 
-    /// <summary>Lower case without the culture: the Turkish dotted and dotless I are mapped by hand, so the result does not depend on the host.</summary>
-    private static string Lower(string word)
+    /// <summary>
+    /// Lower case with the dotted and dotless I folded into one letter, without the culture (so the result does not depend on the host):
+    /// "MİLYON", "MILYON", "milyon" and "mılyon" are one word, and so are "KIRK" and "kırk". The word list is folded the same way. The
+    /// other Turkish letters keep their marks: a spelling without them ("yuz", "dort", "uc") is not read (a known limit).
+    /// </summary>
+    private static string Fold(string word)
     {
-        var lower = new StringBuilder(word.Length);
+        var folded = new StringBuilder(word.Length);
         foreach (var c in word)
         {
-            lower.Append(c switch { 'I' => 'ı', 'İ' => 'i', _ => char.ToLowerInvariant(c) });
+            folded.Append(c is 'I' or 'İ' or 'ı' ? 'i' : char.ToLowerInvariant(c));
         }
 
-        return lower.ToString();
+        return folded.ToString();
     }
 
     private static bool TryRead(string word, out NumberWord numberWord)
