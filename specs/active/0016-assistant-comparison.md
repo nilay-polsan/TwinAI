@@ -1,9 +1,9 @@
 # Spec 0016 — Asistan: karşılaştırma soruları
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
-- Self-critique: pending (kullanıcı onayı bekleniyor)
+- Self-critique: done
 
 ## Intent
 Yöneticiler 2 ile 5 kayıtlı senaryoyu yan yana karşılaştırırken "hangi senaryo 5. yılda daha yüksek?" ya da "A ile B arasındaki
