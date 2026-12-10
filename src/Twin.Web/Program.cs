@@ -15,6 +15,7 @@ builder.Services.AddScoped<ScenarioQueries>();
 builder.Services.AddScoped<CompareScenariosUseCase>();
 builder.Services.AddSingleton(new AssistantOptions(TimeSpan.FromSeconds(builder.Configuration.GetValue("Assistant:TimeoutSeconds", 10))));
 builder.Services.AddScoped<AskAssistantUseCase>();
+builder.Services.AddSingleton<DummyPasswordCheck>();
 
 // Spec 0012: one request body limit for the whole API (16 KiB unless set); zero, a negative or a non-numeric value stops the start.
 var maxRequestBodyBytes = builder.Configuration.GetValue("Http:MaxRequestBodyBytes", 16384L);
@@ -111,6 +112,7 @@ app.MapApi();
 app.MapFallbackToFile("{*path:regex(^(?!api(/|$))(?!.*\\.(?!.*/)).*$)}", "index.html").AllowAnonymous();
 
 await app.Services.InitializeDatabaseAsync();
+_ = app.Services.GetRequiredService<DummyPasswordCheck>(); // the dummy password hash is made now, not on the first sign-in
 app.Run();
 
 // Needed by WebApplicationFactory<Program> in the integration tests.

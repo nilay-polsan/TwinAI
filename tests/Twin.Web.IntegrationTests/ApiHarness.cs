@@ -18,10 +18,13 @@ public sealed class TwinFactory(string connectionString, string? adminUser = "ad
     /// <summary>Every log line the application wrote: category, level and rendered message.</summary>
     public ConcurrentQueue<string> Logs { get; } = new();
 
+    /// <summary>Every log entry that carried an exception: category, level and the exception's full text (spec 0014 review L-1).</summary>
+    public ConcurrentQueue<string> LogExceptions { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
-        builder.ConfigureLogging(logging => logging.AddProvider(new CaptureLoggerProvider(Logs)));
+        builder.ConfigureLogging(logging => logging.AddProvider(new CaptureLoggerProvider(Logs, LogExceptions)));
         builder.UseSetting("ConnectionStrings:TwinDb", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         if (webRoot is not null)
@@ -76,21 +79,27 @@ public sealed class ApiClient(HttpClient http)
         JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 }
 
-internal sealed class CaptureLoggerProvider(ConcurrentQueue<string> sink) : ILoggerProvider
+internal sealed class CaptureLoggerProvider(ConcurrentQueue<string> sink, ConcurrentQueue<string> exceptions) : ILoggerProvider
 {
-    public ILogger CreateLogger(string categoryName) => new Capture(categoryName, sink);
+    public ILogger CreateLogger(string categoryName) => new Capture(categoryName, sink, exceptions);
 
     public void Dispose()
     {
     }
 
-    private sealed class Capture(string category, ConcurrentQueue<string> sink) : ILogger
+    private sealed class Capture(string category, ConcurrentQueue<string> sink, ConcurrentQueue<string> exceptions) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
             sink.Enqueue($"{category}|{logLevel}|{formatter(state, exception)}");
+            if (exception is not null)
+            {
+                exceptions.Enqueue($"{category}|{logLevel}|{exception}");
+            }
+        }
     }
 }

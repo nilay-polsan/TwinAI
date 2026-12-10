@@ -134,7 +134,7 @@ internal static class ApiEndpoints
     }
 
     private static async Task<IResult> LoginAsync(
-        LoginRequest request, UserManager<IdentityUser> users, IServiceScopeFactory scopes, HttpContext context, ILoggerFactory loggers)
+        LoginRequest request, UserManager<IdentityUser> users, DummyPasswordCheck dummy, IServiceScopeFactory scopes, HttpContext context, ILoggerFactory loggers)
     {
         // One answer for "no such user", "wrong password" and "locked": the response never says which (AC-2, spec 0005 R-3).
         var user = string.IsNullOrWhiteSpace(request.Username) ? null : await users.FindByNameAsync(request.Username.Trim());
@@ -142,17 +142,20 @@ internal static class ApiEndpoints
         var outcome = LoginOutcome.Wrong;
         string? userName = null;
         string? stamp = null;
+        var logger = loggers.CreateLogger("Twin.Web.Auth");
         if (user is null)
         {
-            DummyHashCheck.Run(users, password);
+            // Spec 0014: the same hashing time and the same database commands as a wrong password or a locked account.
+            dummy.Run(users.PasswordHasher, password);
+            await LoginAttempts.DecoyAsync(scopes, logger);
         }
         else
         {
-            (outcome, userName, stamp) = await LoginAttempts.TryAsync(scopes, user.Id, password, loggers.CreateLogger("Twin.Web.Auth"));
+            (outcome, userName, stamp) = await LoginAttempts.TryAsync(scopes, user.Id, password, logger);
             if (outcome == LoginOutcome.Locked)
             {
                 // A locked account never checks the password but spends the same hashing time.
-                DummyHashCheck.Run(users, password);
+                dummy.Run(users.PasswordHasher, password);
             }
         }
 
@@ -167,20 +170,6 @@ internal static class ApiEndpoints
             CookieAuthenticationDefaults.AuthenticationScheme);
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
         return Results.Ok(new UserDto(userName!));
-    }
-
-    /// <summary>Spends comparable hashing time when the user is unknown, so response time does not reveal valid usernames.</summary>
-    private static class DummyHashCheck
-    {
-        private static readonly IdentityUser Placeholder = new("placeholder");
-        private static string? _hash;
-
-        public static bool Run(UserManager<IdentityUser> users, string password)
-        {
-            _hash ??= users.PasswordHasher.HashPassword(Placeholder, Guid.NewGuid().ToString("N"));
-            users.PasswordHasher.VerifyHashedPassword(Placeholder, _hash, password);
-            return false;
-        }
     }
 }
 
