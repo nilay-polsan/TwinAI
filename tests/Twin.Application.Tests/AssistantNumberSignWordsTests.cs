@@ -280,6 +280,11 @@ public class AssistantNumberSignWordsTests
     [InlineData("Fon bir milyonu geçer.")]
     public async Task Single_Reads_Inflected_And_Upper_Case_Magnitude_Words(string text) => await AssertRefused(text);
 
+    // "i" + U+0307 (the non-Turkish lowercase of İ) splits "iki" in the spaced reading, so "iki yüz" (200, held) is refused: the safe side.
+    [Fact]
+    public async Task Single_Refuses_Lowercase_Dotted_I_Split_By_A_Combining_Dot_Even_When_The_Phrase_Is_Held() =>
+        await AssertRefused("Aylık aidat i" + (char)0x0307 + "ki yüz TRY.");
+
     // A text that is not valid UTF-16 (a lone surrogate) cannot be read and is refused, never an error. Built at run time: a theory argument
     // would not carry the lone surrogate through the test runner.
     [Fact]

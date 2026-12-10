@@ -211,7 +211,8 @@ internal static partial class AssistantNumberWords
 
     /// <summary>
     /// Lower case with the dotted and dotless I folded into one letter, without the culture (so the result does not depend on the host):
-    /// "MİLYON", "MILYON", "milyon" and "mılyon" are one word, and so are "KIRK" and "kırk". The word list is folded the same way. The
+    /// "MİLYON", "MILYON", "milyon" and "mılyon" are one word, and so are "KIRK" and "kırk". The word list is folded the same way.
+    /// <c>char.ToLowerInvariant</c> leaves "İ" (U+0130) unchanged, so the explicit arm is needed ("İKİ YÜZ" is read only with it). The
     /// other Turkish letters keep their marks: a spelling without them ("yuz", "dort", "uc") is not read (a known limit).
     /// </summary>
     private static string Fold(string word)
