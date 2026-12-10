@@ -55,6 +55,12 @@ export interface FakeServer {
   assistantBadRequest: unknown;
   /** When set, the next assistant call fails as if the server were unreachable. */
   failAssistantOnce: boolean;
+  /** When set, saving a scenario waits for it (to observe a save answer that arrives late). */
+  saveGate: Promise<void> | null;
+  /** When set, saving a scenario answers this status with a body the UI has no field message for. */
+  saveStatus: number | null;
+  /** When set, opening a saved scenario waits for it (to observe a save made while the open is pending). */
+  openGate: Promise<void> | null;
   /** What a valid question gets. */
   assistantAnswer: AssistantAnswer;
   scenarios: Scenario[];
@@ -156,6 +162,9 @@ export function installFakeServer(): FakeServer {
     assistantStatus: null,
     assistantBadRequest: null,
     failAssistantOnce: false,
+    saveGate: null,
+    saveStatus: null,
+    openGate: null,
     assistantAnswer: ASSISTANT_ANSWER,
     scenarios: [],
     requests: [],
@@ -212,6 +221,8 @@ export function installFakeServer(): FakeServer {
         return json(server.scenarios.map(({ id, name, createdUtc }) => ({ id, name, createdUtc })));
       }
       if (input === '/api/scenarios' && method === 'POST') {
+        if (server.saveGate) await server.saveGate;
+        if (server.saveStatus) return json({ title: 'boom' }, server.saveStatus);
         const request = body as {
           name: string;
           input: Scenario['input'] & { memberCount: string };
@@ -244,6 +255,7 @@ export function installFakeServer(): FakeServer {
       if (asked && method === 'POST') return assistant(server, asked[1] as string, body);
       const opened = /^\/api\/scenarios\/(.+)$/.exec(input);
       if (opened) {
+        if (server.openGate) await server.openGate;
         const found = server.scenarios.find((s) => s.id === opened[1]);
         return found ? json(found) : json({ title: 'Senaryo bulunamadı.' }, 404);
       }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ProjectionNote, SampleDataBadge } from '../components/Badges';
 import { AssistantPanel } from '../components/AssistantPanel';
@@ -74,6 +74,8 @@ interface Shown {
   openedId?: string;
   openedName?: string;
   openedAt?: string;
+  /** Set only when this result was just saved: the assistant is asked about the scenario the save returned (spec 0013). */
+  savedId?: string;
 }
 
 export function SimulationPage() {
@@ -81,6 +83,8 @@ export function SimulationPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [calculating, setCalculating] = useState(false);
   const [shown, setShown] = useState<Shown | null>(null);
+  // Bumped by every edit, calculation and "Aç": a save answer that finds it changed arrives late and is not used (spec 0013, R-5).
+  const epoch = useRef(0);
 
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -127,17 +131,25 @@ export function SimulationPage() {
 
   const key = JSON.stringify(toWire(form));
   const result = shown?.key === key ? shown : null;
+  // The assistant is asked about the scenario that is open, or else the one the last save of these figures returned.
+  const askedId = result?.openedId ?? result?.savedId;
 
   function change(field: keyof FormState, value: string) {
+    epoch.current += 1;
     setForm((current) => ({ ...current, [field]: value }));
+    // An edit ends the link to the saved scenario for good: undoing the edit brings the figures back, not the section.
+    setShown((current) => (current?.savedId ? { ...current, savedId: undefined } : current));
     setSavedMessage(null);
   }
 
   function calculate(event: SubmitEvent) {
     event.preventDefault();
+    epoch.current += 1;
     setCalculating(true);
     setErrors({});
     setSavedMessage(null);
+    // Pressing "Hesapla" again ends the link to the saved scenario now, not only when the new answer lands.
+    setShown((current) => (current?.savedId ? { ...current, savedId: undefined } : current));
     api.simulate(toWire(form)).then(
       (response) => {
         setShown({ key, points: response.points });
@@ -156,11 +168,21 @@ export function SimulationPage() {
     setSaving(true);
     setErrors({});
     setSavedMessage(null);
+    const startedAt = epoch.current;
+    const startedKey = key;
     api.saveScenario(name, toWire(form)).then(
       (saved) => {
         setSaving(false);
         setSavedMessage(tr.sim.saved(saved.name));
         setName('');
+        // The assistant section opens only if the screen still shows the figures this save was made for.
+        if (epoch.current === startedAt) {
+          setShown((current) =>
+            current?.key === startedKey && !current.openedId
+              ? { ...current, savedId: saved.id }
+              : current,
+          );
+        }
         api.listScenarios().then(setList, () => {
           setListFailed(true);
         });
@@ -173,6 +195,7 @@ export function SimulationPage() {
   }
 
   function open(id: string) {
+    epoch.current += 1;
     setOpeningId(id);
     setErrors({});
     setSavedMessage(null);
@@ -311,7 +334,7 @@ export function SimulationPage() {
         )}
       </section>
 
-      {result?.openedId && <AssistantPanel key={result.openedId} scenarioId={result.openedId} />}
+      {askedId && <AssistantPanel key={askedId} scenarioId={askedId} />}
 
       <section aria-labelledby="saved-title" className="flex flex-col gap-3">
         <h2 id="saved-title" className="text-lg font-semibold">
