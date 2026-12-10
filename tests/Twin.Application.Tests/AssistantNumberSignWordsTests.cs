@@ -125,6 +125,8 @@ public class AssistantNumberSignWordsTests
     [Theory]
     [InlineData("Fon - 820.000.000 TRY.")]
     [InlineData("Fon –820.000.000 TRY.")]
+    [InlineData("Fon ‐820.000.000 TRY.")]
+    [InlineData("Fon ‒820.000.000 TRY.")]
     [InlineData("Senaryo-820.000.000 TRY.")]
     [InlineData("Yıl-3 sonunda fon 820.000.000 TRY.")]
     public async Task Single_Keeps_Todays_Result_For_Marks_That_Are_Not_A_Sign(string text) => await AssertAccepted(text);
