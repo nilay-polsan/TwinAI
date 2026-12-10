@@ -1,6 +1,6 @@
 # Spec 0021 — Asistan sayı denetimi: sayının işareti ve sözcükle yazılmış sayılar (B-18, ilk yarı)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
 - Self-critique: done
