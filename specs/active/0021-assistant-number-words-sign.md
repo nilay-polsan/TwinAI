@@ -1,9 +1,9 @@
 # Spec 0021 — Asistan sayı denetimi: sayının işareti ve sözcükle yazılmış sayılar (B-18, ilk yarı)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
-- Self-critique: pending (Q-1 kullanıcı kararı bekliyor)
+- Self-critique: done
 
 ## Intent
 Yöneticiler asistanın yanıtındaki her sayıya, simülasyon motorunun ürettiği bir değer olarak güvenir (spec 0009 R-2, spec 0016).
@@ -58,21 +58,16 @@ Arayüz zaten sabit "veri yok" yanıtını gösteriyor, spec 0010.)
 - Çakışma uyarısı: spec 0022 aynı `AssistantNumbers.cs` dosyasını değiştirir; ikisi birlikte build edilmez, biri bitince diğeri
   `main`'i birleştirerek başlar (işaret kuralı R-3 ile 0022'nin ayırıcı kuralı arasındaki sınır orada tekrar okunur).
 - Split: önerilen — işaret (AC-1..AC-6) ve sözcükle sayılar (AC-7..AC-11) iki ayrı spec olabilir (AC sayısı 12, tek dosya);
-  kullanıcı Q-1'de karar verir. Bugünkü hâliyle tek spec olarak yazıldı (öneri: tek spec, aynı dosya ve aynı test sınıfları).
+  tek spec olarak tutuldu (bkz. Decisions).
 
-## Open questions
-- **Q-1 (karar gerekli, kapıyı bu bekletir) — Sözcükle yazılmış sayılar nasıl ele alınsın?** Seçenekler:
-  1. **Büyüklük sözcüğü ya da öbek ise değere çevir ve karşılaştır (R-4..R-6, önerilen).** Para tutarını sızdıran asıl yol
-     budur (yüz, bin, milyon, milyar); tek başına küçük sözcükler ("bir", "altı") dışarıda kalır. Gerekçe: R-2 "motorda olmayan
-     sayı kullanıcıya gitmez" der; yanlış ret (false refusal) riski yalnızca "yüz/bin/milyon" geçen cümlelerde.
-  2. **Yalnızca işaret bu spec'te; sözcükle sayılar belgelenmiş sınır olarak kalır (B-30).** Gerekçe: sahte istemci sözcükle sayı
-     üretmiyor, gerçek sağlayıcı yok; çözüm Türkçe sayı ayrıştırıcısı ister. Risk: gerçek sağlayıcı gelince delik açık.
-  3. **Her sayı sözcüğü, tek başına olsa bile, değere çevrilsin.** Gerekçe: en sıkı denetim. Risk: "bir fark", "altı ay" gibi
-     sıradan cümleler yanlış reddedilir; önerilmez.
-- **Q-2 (öneriyle birlikte, karar gerekli değil ama onayla) — İşaretsiz sayı (R-2) bugünkü gibi mutlak değerle mi?** Öneri: evet.
-  Gerekçe: Türkçede yön sözcükle söylenir ("50 milyon eksik"); işareti zorunlu kılmak doğru cümleleri reddeder.
-- **Q-3 (öneriyle birlikte) — Orta çizgi (`–`) eksi işareti sayılsın mı?** Öneri: hayır (R-3). Gerekçe: aralık ve ayırıcı olarak
-  kullanılır (`2026–2030`); ayırıcı kuralı spec 0022'ye ait.
+## Decisions
+- **Q-1 — karar:** seçenek 1. Büyüklük sözcüğü (`yüz`, `bin`, `milyon`, `milyar`, `trilyon`) ya da iki ya da daha fazla sayı
+  sözcüğünden oluşan öbek bir değere çevrilip karşılaştırılır; tek başına küçük sayı sözcükleri (`bir`, `altı`, `yedi`)
+  denetlenmez (R-4..R-6) — Nilay Cezik, 2026-12-10.
+- **Q-2 — karar:** işaretsiz sayı bugünkü gibi mutlak değerle karşılaştırılır (R-2) — Nilay Cezik, 2026-12-10.
+- **Q-3 — karar:** orta çizgi (en dash, `–`) eksi işareti sayılmaz (R-3) — Nilay Cezik, 2026-12-10.
+- Self-critique G-1..G-6 önerileri olduğu gibi kabul edildi (Nilay Cezik, 2026-12-10, genel onay: PR aşamasına kadar). Split:
+  önerilen iki spec; tek spec olarak tutuldu — Nilay Cezik, 2026-12-10, iki kavram aynı dosyada ve aynı test sınıflarında.
 
 ## Acceptance criteria
 - [ ] AC-1 — Saklanan değer eksi iken (ör. fark −50.000.000) yanıtta `-50.000.000` ya da `−50.000.000` (U+2212) geçerse yanıt
@@ -108,8 +103,7 @@ Arayüz zaten sabit "veri yok" yanıtını gösteriyor, spec 0010.)
   işaret sayar; `+` sonrası boşluk bırakılan biçim bugünkü kurala gider. Öneri: aynen bırak.
 - G-4 — Yüzde değeri (`%20` ↔ 0,20) için eksi işareti: oran negatif olamaz; `-%20` yalnızca işaret denetimine takılır. Öneri:
   ek kural yok.
-- G-5 — AC sayısı 12 (>8–10). Öneri: tek spec (iki kavram aynı dosyada ve aynı test sınıflarında); kullanıcı isterse Q-1'in 2.
-  seçeneğiyle bölünür.
+- G-5 — AC sayısı 12 (>8–10). Öneri: tek spec (iki kavram aynı dosyada ve aynı test sınıflarında); onaylandı.
 - G-6 — Spec 0022 ile aynı dosya. Öneri: build'leri sıraya koy; 0022'nin ayırıcı kuralı `-` ile ilgili olduğundan R-3'ün sınırı
   (bitişik + solda boşluk) 0022 build'inden önce yeniden okunur.
 
