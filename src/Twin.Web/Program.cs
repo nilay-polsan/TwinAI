@@ -15,6 +15,7 @@ builder.Services.AddScoped<ScenarioQueries>();
 builder.Services.AddScoped<CompareScenariosUseCase>();
 builder.Services.AddSingleton(new AssistantOptions(TimeSpan.FromSeconds(builder.Configuration.GetValue("Assistant:TimeoutSeconds", 10))));
 builder.Services.AddScoped<AskAssistantUseCase>();
+builder.Services.AddScoped<AskComparisonAssistantUseCase>();
 builder.Services.AddSingleton<DummyPasswordCheck>();
 
 // Spec 0012: one request body limit for the whole API (16 KiB unless set); zero, a negative or a non-numeric value stops the start.

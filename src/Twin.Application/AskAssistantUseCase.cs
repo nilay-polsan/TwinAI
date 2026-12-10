@@ -74,7 +74,7 @@ public sealed class AskAssistantUseCase(IScenarioRepository repository, IAssista
         var holdsUp = !string.IsNullOrWhiteSpace(reply?.Text)
                       && reply!.Text.Length <= MaxReplyLength
                       && citations.Count > 0
-                      && citations.All(c => MatchesStoredResult(facts, c))
+                      && citations.All(c => c is not null && MatchesStoredResult(facts, c)) // a null element is an invalid citation, not a crash
                       && AssistantNumbers.AllNumbersAreAllowed(reply!.Text, AllowedValues(facts));
 
         return Result<AssistantAnswer>.Success(holdsUp
@@ -98,7 +98,7 @@ public sealed class AskAssistantUseCase(IScenarioRepository repository, IAssista
     /// Every value the answer may state: the scenario's inputs (the rate also as a percentage) and the stored results with their
     /// years. A number computed from two of them (a difference, a ratio, a growth rate) is not here, so it is refused.
     /// </summary>
-    private static List<decimal> AllowedValues(AssistantFacts facts)
+    internal static List<decimal> AllowedValues(AssistantFacts facts)
     {
         List<decimal> allowed =
         [
