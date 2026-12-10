@@ -23,15 +23,17 @@ sağlayıcının yanıt biçimleri (B-1).
   Sıfırın işareti yoktur: `-0` ve `+0` sıfıra eşit sayılır.
 - R-2 — İşaretsiz sayı bugünkü gibi mutlak değeriyle karşılaştırılır: saklanan değer eksi olsa bile "50.000.000 TRY eksik"
   gibi bir cümle geçer; yön sözcükle anlatılır ve niteliksel iddialar denetlenmez (kapsam dışı).
-- R-3 — Bir işaret yalnızca rakama bitişikse ve solunda boşluk, satır başı ya da açan bir ayraç (`(`, `[`, tırnak) varsa işaret
-  sayılır. Solunda harf ya da rakam olan (`Q3-2026`, `yıl-3`) ya da sağında boşluk olan (`- 50.000.000`, madde işareti) tire
+- R-3 — Rakama bitişik bir eksi ya da artı işareti, solunda harf ya da rakam yoksa işaret sayılır: solunda boşluk, satır başı,
+  noktalama ya da simge (`:`, `=`, `*`, `|`, `(`, tırnak) olan `-50.000.000`, `Fark:-50.000.000`, `**-50.000.000**` işaretlidir
+  (A-3). Solunda harf ya da rakam olan (`Q3-2026`, `yıl-3`) ya da sağında boşluk olan (`- 50.000.000`, madde işareti) tire
   işaret değildir ve o sayının davranışı bugünküyle aynı kalır. Orta çizgi (en dash, `–` U+2013) işaret sayılmaz. Bugünkü "iki sayı
   arasındaki işlem işareti" kuralı aynen geçerlidir ve bu spec onu değiştirmez (spec 0022'nin konusu).
 - R-4 — Sözcükle yazılmış sayı: metinde bir sayı sözcüğü öbeği (ör. "yüz milyon", "sekiz yüz yirmi milyon", "iki bin") bir
   değere çevrilir ve bu değer motorun ya da girdinin tuttuğu bir değere (mutlak değeriyle) eşit değilse yanıt "veri yok"
   yanıtıdır. Öbek şu hâllerde sayılır: büyüklük sözcüğü (`yüz`, `bin`, `milyon`, `milyar`, `trilyon`) içerirse ya da iki ya da
   daha fazla sayı sözcüğünden oluşursa. Sayı sözcükleri: sıfır, bir, iki, üç, dört, beş, altı, yedi, sekiz, dokuz, on, yirmi,
-  otuz, kırk, elli, altmış, yetmiş, seksen, doksan, yüz, bin, milyon, milyar, trilyon.
+  otuz, kırk, elli, altmış, yetmiş, seksen, doksan, yüz, bin, milyon, milyar, trilyon. Bir değere çevrilemeyen öbek (ör. "iki üç
+  ay", "yüz yüz") büyüklük sözcüğü içermiyorsa sayı sayılmaz ve yok sayılır; büyüklük sözcüğü içeriyorsa reddedilir (A-4).
 - R-5 — Tek başına duran küçük sayı sözcükleri (`bir`, `altı`, `yedi`, `yirmi`...) bu spec'te denetlenmez: `bir` belirsizlik
   (article) olarak her cümlede geçer, `altı` ve `yedi` başka anlamlara da gelir. Bu bilinen bir sınırdır ve belgelenir.
 - R-6 — Sayı sözcüğü olmayan sözcükler etkilenmez: `yüzde` ("yüzde 20"), `yüzünden`, `binlerce` ve çekim eki almış büyüklük
@@ -73,7 +75,8 @@ Arayüz zaten sabit "veri yok" yanıtını gösteriyor, spec 0010.)
 - [ ] AC-1 — Saklanan değer eksi iken (ör. fark −50.000.000) yanıtta `-50.000.000` ya da `−50.000.000` (U+2212) geçerse yanıt
   verilir; saklanan değer artı iken (+50.000.000) `+50.000.000` geçerse yanıt verilir.
 - [ ] AC-2 — Yalnızca artı bir değer tutulurken yanıtta `-820.000.000` (ve `−820.000.000`) geçerse yanıt "veri yok" yanıtıdır;
-  yalnızca eksi bir değer tutulurken `+50.000.000` geçerse de aynı.
+  yalnızca eksi bir değer tutulurken `+50.000.000` geçerse de aynı. Aynı sonuç, işaretin solunda noktalama ya da simge olduğunda da
+  geçerlidir: `**-820.000.000**`, `Fark:-75.000.000`, `| -75.000.000 |`, `=-820.000.000` (A-3).
 - [ ] AC-3 — İşaretsiz `50.000.000` saklanan değer eksi olduğunda bugünkü gibi geçer ("50.000.000 TRY eksik"); işaret kuralı
   bunu bozmaz.
 - [ ] AC-4 — İşaret sayılmayan biçimler bugünkü sonucu verir: `yıl-3` ve `Q3-2026` (solunda harf/rakam), `- 50.000.000` (sağında
