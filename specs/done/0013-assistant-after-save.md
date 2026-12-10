@@ -1,6 +1,6 @@
 # Spec 0013 — Asistan: kaydedilen senaryo için doğrudan soru
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
 - Self-critique: done
@@ -50,38 +50,38 @@ Bu spec 0010'un "Constraints & out of scope" satırındaki "yeni kaydedilmiş se
 - Split: önerilmedi; tek yetenek, 6 ölçüt.
 
 ## Acceptance criteria
-- [ ] AC-1 — Kaydetme başarılı olunca sonuç tablosunun altında "Asistana sor" bölümü ("Sorunuz" kutusu, "0 / 500" sayacı,
+- [x] AC-1 — Kaydetme başarılı olunca sonuç tablosunun altında "Asistana sor" bölümü ("Sorunuz" kutusu, "0 / 500" sayacı,
   "Sor") belirir; sonuç tablosu aynı rakamlarla durur, ad kutusu boşalır, "kaydedildi" mesajı görünür, kaydetme formu hâlâ
   vardır ve "Açıldı" bilgi satırı çıkmaz.
-- [ ] AC-2 — Bölümden gönderilen soru, kaydetme yanıtındaki kimlikle sunucuya gider (gövdede yalnızca kırpılmış soru, CSRF
+- [x] AC-2 — Bölümden gönderilen soru, kaydetme yanıtındaki kimlikle sunucuya gider (gövdede yalnızca kırpılmış soru, CSRF
   jetonu diğer çağrılardaki gibi); sahte sağlayıcıdan gelen yanıtta spec 0010'daki etiketler ("Sentetik (ÖRNEK VERİ)", "Örnek
   yanıt (sahte sağlayıcı)"), soru, metin ve referanslar görünür.
-- [ ] AC-3 — Kaydetme başarısızken (400 ad hatası, aynı ad dahil, ağ hatası, 500) ilk kayıtta bölüm görünmez ve bugünkü hata mesajı
+- [x] AC-3 — Kaydetme başarısızken (400 ad hatası, aynı ad dahil, ağ hatası, 500) ilk kayıtta bölüm görünmez ve bugünkü hata mesajı
   aynen görünür; kaydedilmemiş bir hesaplamada bölüm yoktur.
-- [ ] AC-4 — Kaydetmeden sonra bir girdi düzenlenince ya da "Hesapla" yeniden basılınca bölüm kalkar; sonuç aynı kayıtlı
+- [x] AC-4 — Kaydetmeden sonra bir girdi düzenlenince ya da "Hesapla" yeniden basılınca bölüm kalkar; sonuç aynı kayıtlı
   senaryo olarak geri gelmez; daha önce yazılmış soru, yanıt ve hata ekranda kalmaz.
-- [ ] AC-5 — Aynı sonuç ikinci bir adla kaydedilince bölüm boş başlar ve sorulan soru ikinci kaydın kimliğiyle gider.
-- [ ] AC-6 — Kaydetme yanıtı geç gelirse (araya girdi düzenlemesi ya da başka bir senaryonun "Aç" ile açılması girmişse)
+- [x] AC-5 — Aynı sonuç ikinci bir adla kaydedilince bölüm boş başlar ve sorulan soru ikinci kaydın kimliğiyle gider.
+- [x] AC-6 — Kaydetme yanıtı geç gelirse (araya girdi düzenlemesi ya da başka bir senaryonun "Aç" ile açılması girmişse)
   bölüm bu yanıt yüzünden açılmaz ve açılmış senaryonun bölümünün kimliği değişmez.
-- [ ] AC-7 — Değişmeyenler: "Aç" ile açılan kayıtlı senaryoda bölüm bugünkü gibi görünür ve "Açıldı" satırı çıkar; spec 0010'un
+- [x] AC-7 — Değişmeyenler: "Aç" ile açılan kayıtlı senaryoda bölüm bugünkü gibi görünür ve "Açıldı" satırı çıkar; spec 0010'un
   tüm testleri ve mevcut kaydetme testleri değiştirilmeden yeşil kalır; soru ve yanıt kaydetme sonrasında da adres satırına
   ve tarayıcı depolamasına yazılmaz.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 after approval (A-1: a same-name or refused save is a 400 field error, not 409; after a successful save a failed second save leaves the first save's section visible) |
+| Fix rounds | 2 (fix-1 one line of code and tests, fix-2 test-only) |
+| Review findings: real / noise / deferred | 6 / 4 / 0 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
 
 ## Self-critique (hostile reader)
 - G-1 (iki kez kaydetme): aynı sonuç iki adla kaydedilirse hangi senaryoya sorulduğu belirsiz kalırdı. Karar: bölüm en
@@ -100,3 +100,5 @@ Bu spec 0010'un "Constraints & out of scope" satırındaki "yeni kaydedilmiş se
 - G-6 (etiketler ve kaynak): sunucu kaydedilen senaryoyu her zaman `Synthetic` yazar ve etiketler yanıttan gelir; yeni bir
   yol açılmadığı için etiketleri atlamak mümkün değildir, AC-2 etiketleri kaydetme sonrası yolda da sınar.
 - G-7 (odak): kaydetme sonrası odağı bölüme taşımak ek bir davranış ve ek ölçüt olurdu; kapsam dışı bırakıldı.
+
+Evidence notes: CHECK GREEN (full, 8 steps, 137 s) at fix-2 @04d3faf (Web 142, Application 133, Architecture 109, Simulation 33, Web integration 95); the commits since are plan docs and a merge of main, which CI checks. The diff is only web/ and specs/. VERIFY broke the page on purpose in a copy outside the repo (panel before the save answer or on a failed save, a wrong id, the epoch counter, each of the three 'another scenario opened' layers alone and in pairs, clearing of the saved id, the panel key, a failed second save, storage and address writes, the labels) and ran nine exploratory scenarios (none bound the wrong id). Two gaps (edit then undo before the late save answer, no section while the first save is pending) were closed in fix-2 with the mutations red. The three 'another scenario opened' layers cover each other: only removing the `!current.openedId` check together with the priority swap is caught; each alone stays green (documented defense in depth). The panel asks the fake provider only; the real provider, comparison questions and real data are separate specs.
