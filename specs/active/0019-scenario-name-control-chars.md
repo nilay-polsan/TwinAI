@@ -26,8 +26,8 @@ Akış bugünküyle aynıdır: kullanıcı kaydetme alanına adı yazar ve kayde
 - Kapsam dışı: görünmez biçim karakterleri (U+200B sıfır genişlikli boşluk, U+202E yön değiştirici vb.) ve görsel taklit; ad uzunluk ve benzersizlik politikası; mevcut kayıtların taranıp temizlenmesi; senaryo adı dışındaki metin alanları (asistan sorusu vb.); kullanıcı adı (spec 0017 kapattı).
 - Eşlenmemiş vekil karakterin JSON'da nasıl karşılandığı (istek bağlayıcısı 400 mü verir, değiştirme karakterine mi çevirir) ölçülür (spec 0017'nin A-1 deneyimi: bağlayıcı 400 verdi); ölçüt iki sonucu da kabul eder, yeter ki 500 ve saklama olmasın.
 - Bölme: önerilmedi; tek yetenek, 9 ölçüt.
-- Ölçüt değişikliği A-2: başarılı kayıt yanıtı 201 (spec 200 yazmıştı; davranış değişmedi, plan 0019 Amendments).
 - Ölçüt değişikliği A-1: AC-6'nın `nameRequired` kapsamı (plan 0019, Amendments).
+- Ölçüt değişikliği A-2: başarılı kayıt yanıtı 201 (spec 200 yazmıştı; davranış değişmedi, plan 0019 Amendments).
 
 ## Acceptance criteria
 - [ ] AC-1 — Kırpmadan sonra içinde `"\u0000"`, `"\u0001"`, `"\u001f"`, `"\u007f"`, `"\u0085"`, ortada sekme ya da satır sonu bulunan bir senaryo adıyla kayıt (ör. `"a\u0000b"`, `"a\tb"`, `"a\nb"`) 400 verir ve ad alanında aynı kararlı hata kodunu taşır; hiçbiri 500 vermez.

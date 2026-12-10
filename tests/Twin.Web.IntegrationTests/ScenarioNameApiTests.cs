@@ -100,7 +100,7 @@ public class ScenarioNameApiTests(PostgresFixture postgres)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var body = await ApiClient.Json(response);
-        Assert.False(body.RootElement.TryGetProperty("codes", out var codes) && codes.TryGetProperty("name", out var nameCodes), "the binder answers before the name rule: no name code");
+        Assert.False(body.RootElement.TryGetProperty("codes", out var codes) && codes.TryGetProperty("name", out JsonElement _), "the binder answers before the name rule: no name code");
         Assert.Equal(0, await ListCountAsync(s));
     }
 
