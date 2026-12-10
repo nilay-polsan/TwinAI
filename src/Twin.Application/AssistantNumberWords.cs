@@ -54,12 +54,22 @@ internal static partial class AssistantNumberWords
         ["trilyon"] = new(Kind.Scale, 1_000_000_000_000),
     };
 
-    // Case endings a million, a billion or a trillion can carry ("milyonu", "milyondan", "milyonluk"). Not "yüz" and "bin": "yüzde",
-    // "yüzünden" and "binlerce" are other words. Not the plural: "milyonlarca" names no amount.
-    private static readonly string[] Endings =
-        ["u", "ü", "ı", "i", "a", "e", "un", "ün", "ın", "in", "da", "de", "dan", "den", "luk", "lük", "lık", "lik", "la", "le"];
+    // Case endings that keep a magnitude word a number word ("milyonu", "milyonunun", "milyonuna", "bini", "binlik", "yüzlük"). A million, a
+    // billion or a trillion takes any ending except the plural ("milyonlarca" names no amount) and "milyoner" (a person). "bin" and
+    // "yüz" take only the endings listed: "yüzde", "yüzünden", "binlerce", "bina" and "bindi" are other words. Known limit: "yüz yüze"
+    // (face to face) reads "yüz" as a hundred and is refused.
+    private static readonly string[] BinEndings = ["i", "e", "in", "de", "den", "lik"];
 
-    private static readonly string[] Inflectable = ["milyon", "milyar", "trilyon"];
+    private static readonly string[] Inflectable = ["milyon", "milyar", "trilyon", "bin", "yüz"];
+
+    private static bool IsEnding(string stem, string rest) => stem switch
+    {
+        "milyon" or "milyar" or "trilyon" => !rest.StartsWith("lar", StringComparison.Ordinal)
+            && !rest.StartsWith("ler", StringComparison.Ordinal) && !rest.StartsWith("er", StringComparison.Ordinal),
+        "bin" => Array.IndexOf(BinEndings, rest) >= 0,
+        "yüz" => rest == "lük",
+        _ => false,
+    };
 
     /// <summary>True when every number written in words in the text has a value that equals one of the held values (sign ignored).</summary>
     public static bool AreAllowed(string text, IReadOnlySet<decimal> absoluteValues)
@@ -147,7 +157,7 @@ internal static partial class AssistantNumberWords
 
         foreach (var stem in Inflectable)
         {
-            if (word.Length > stem.Length && word.StartsWith(stem, StringComparison.Ordinal) && Array.IndexOf(Endings, word[stem.Length..]) >= 0)
+            if (word.Length > stem.Length && word.StartsWith(stem, StringComparison.Ordinal) && IsEnding(stem, word[stem.Length..]))
             {
                 numberWord = Words[stem];
                 return true;
