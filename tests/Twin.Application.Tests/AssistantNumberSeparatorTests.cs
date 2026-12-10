@@ -103,6 +103,12 @@ public class AssistantNumberSeparatorTests
     [InlineData("Yıl 3 + 5 TRY.")]
     public async Task SeparatorOutsideLabel_IsStillAnOperation(string text) => await AssertRefused(text);
 
+    // A table cell border is not an operator: a row of a markdown table keeps working (spec 0022, R-3).
+    [Theory]
+    [InlineData("| Yıl 3 | 820.000.000 |")]
+    [InlineData("| Yıl 5 | 1.200.000.000 | Yıl 3 | 820.000.000 |")]
+    public async Task TableCellBorder_IsNotAnOperator(string text) => await AssertAccepted(text);
+
     // AC-5
     [Theory]
     [InlineData('⁄')]

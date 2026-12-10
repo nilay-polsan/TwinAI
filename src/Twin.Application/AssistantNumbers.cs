@@ -17,16 +17,34 @@ internal static partial class AssistantNumbers
     [GeneratedRegex(@"\d+(?:[.,]\d+)*(?:[eE][-+]?\d+)?")]
     private static partial Regex Token();
 
-    // Between two numbers, an operator alone (with spaces around it) makes the pair a computed value: / * + - x : ^ and the
-    // multiplication, division, en dash and minus signs.
-    private static readonly char[] Operators = ['/', '*', '+', '-', 'x', 'X', ':', '^', (char)0xB7, (char)0xD7, (char)0xF7, (char)0x2013, (char)0x2212];
+    // Between two numbers, an operator alone (with spaces around it) makes the pair a computed value (spec 0022, R-3): the letters x and X
+    // and these signs, and by character kind every math symbol and every dash, so the list cannot be walked around with a look-alike
+    // (the fraction slash, a full-width / + * :, an em dash, an arrow, a heavy plus). The pipe is a table cell border and is not an operator.
+    private static readonly char[] Operators =
+    [
+        '/', '*', '+', '-', 'x', 'X', ':', '^', (char)0xB7, (char)0xD7, (char)0xF7, (char)0x2013, (char)0x2212,
+        (char)0xFF0F, (char)0xFF0A, (char)0xFF1A, (char)0xFF3E, (char)0xFE55, (char)0xFE61, (char)0x2715, (char)0x2716, (char)0x2795, (char)0x2796, (char)0x2797,
+    ];
+
+    private static bool IsOperator(char c) =>
+        Array.IndexOf(Operators, c) >= 0
+        || (c != '|' && char.GetUnicodeCategory(c) is UnicodeCategory.MathSymbol or UnicodeCategory.DashPunctuation);
+
+    // An invisible math operator (function application, invisible times, separator, plus) between two digits makes them a computed value
+    // (spec 0022, R-3): they are format characters and would otherwise be dropped, and "3<invisible times>4" would read as 34.
+    [GeneratedRegex(@"[0-9][\s\p{Cf}]*[\u2061-\u2064][\s\p{Cf}]*[0-9]")]
+    private static partial Regex InvisibleOperatorBetweenDigits();
+
+    // The stored years (ProjectionEngine.HorizonYears): only these numbers are a year label (spec 0022, K-1).
+    private static readonly string[] YearNumbers = ["1", "3", "5"];
 
     // Any space character (a space, a no-break, thin, figure or narrow space), an apostrophe or an underscore between digit groups
     // of three is a thousands mark.
     private static readonly char[] GroupMarks = ['\'', (char)0x2019, '_'];
 
+    // A tab is drawn as a space and is a thousands mark like one (spec 0022, R-4); a line break is not (it starts another line).
     private static bool IsGroupMark(char c) =>
-        Array.IndexOf(GroupMarks, c) >= 0 || char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
+        c == '\t' || Array.IndexOf(GroupMarks, c) >= 0 || char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
 
     /// <summary>True when every number in the text equals one of the allowed values (sign ignored); false at the first one that does not.</summary>
     public static bool AllNumbersAreAllowed(string text, IReadOnlyCollection<decimal> allowed)
@@ -47,8 +65,21 @@ internal static partial class AssistantNumbers
             return false;
         }
 
-        // An invisible format character (a zero-width space or joiner) is dropped: the number is read as it looks.
-        text = string.Concat(text.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
+        if (InvisibleOperatorBetweenDigits().IsMatch(text))
+        {
+            return false;
+        }
+
+        // An invisible format character (a zero-width space or joiner, a tag character outside the basic plane) is dropped: the number is
+        // read as it looks. This reads whole characters (runes), as the check for a number written with another digit does.
+        text = DropFormatCharacters(text);
+
+        // A combining mark or an invisible filler against a digit changes what the number looks like and cannot be compared: refused.
+        if (HasUnreadableCharacterAgainstDigit(text))
+        {
+            return false;
+        }
+
         text = JoinSplitNumbers(text);
 
         Match? previous = null;
@@ -60,9 +91,13 @@ internal static partial class AssistantNumbers
                 return false;
             }
 
-            if (previous is not null && IsOperatorOnly(text[(previous.Index + previous.Length)..match.Index]))
+            if (previous is not null)
             {
-                return false;
+                var between = text[(previous.Index + previous.Length)..match.Index];
+                if (IsOperatorOnly(between) && !IsLabelSeparator(text, previous, between))
+                {
+                    return false;
+                }
             }
 
             // An explicit sign (spec 0021) has to match the sign of a held value; a number without one is compared by its absolute value.
@@ -81,7 +116,70 @@ internal static partial class AssistantNumbers
         return true;
     }
 
-    /// <summary>"3 200" and "1'200" are one number (3200, 1200), not "3" and "200": a group mark between digits and exactly three more digits joins them.</summary>
+    private static string DropFormatCharacters(string text)
+    {
+        var kept = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) != UnicodeCategory.Format)
+            {
+                kept.Append(rune.ToString());
+            }
+        }
+
+        return kept.ToString();
+    }
+
+    private static bool HasUnreadableCharacterAgainstDigit(string text)
+    {
+        var runes = text.EnumerateRunes().ToArray();
+        for (var i = 0; i < runes.Length; i++)
+        {
+            var category = Rune.GetUnicodeCategory(runes[i]);
+            var isMark = category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+            var isFiller = runes[i].IsBmp && AssistantNumberWords.IsInvisibleFiller((char)runes[i].Value);
+            var afterDigit = i > 0 && IsAsciiDigit(runes[i - 1]);
+            var beforeDigit = i + 1 < runes.Length && IsAsciiDigit(runes[i + 1]);
+            if ((isMark && afterDigit) || (isFiller && (afterDigit || beforeDigit)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsAsciiDigit(Rune rune) => rune.Value is >= '0' and <= '9';
+
+    /// <summary>
+    /// A year label is a stored year number written after the word "yıl" ("Yıl 3"); the separator right after it ("Yıl 3: 820.000.000",
+    /// "Yıl 3 - 820.000.000") names the year, it is not an operation (spec 0022, R-1). The number after it is still checked.
+    /// </summary>
+    private static bool IsLabelSeparator(string text, Match previous, string between)
+    {
+        var separator = between.Trim();
+        return separator.Length == 1 && separator[0] is ':' or '-' or (char)0x2013 or (char)0x2014
+            && Array.IndexOf(YearNumbers, previous.Value) >= 0
+            && FollowsYearWord(text, previous.Index);
+    }
+
+    /// <summary>True when the number starting at <paramref name="numberIndex"/> is written after the word "yıl" and a space ("Yıl 3", "yıl 3", "YIL 3").</summary>
+    private static bool FollowsYearWord(string text, int numberIndex)
+    {
+        var j = numberIndex - 1;
+        var spaces = 0;
+        while (j >= 0 && IsGroupMark(text[j]) && text[j] is not ('\'' or (char)0x2019 or '_'))
+        {
+            j--;
+            spaces++;
+        }
+
+        return spaces > 0 && j >= 2
+            && text[j] is 'l' or 'L' && text[j - 1] is 'ı' or 'I' && text[j - 2] is 'y' or 'Y'
+            && (j == 2 || !char.IsLetterOrDigit(text[j - 3]));
+    }
+
+    /// <summary>"3 200" and "1'200" are one number (3200, 1200), not "3" and "200": a group mark between digits and exactly three more digits joins them. A year label is not joined ("Yıl 3 200 üye" is year 3 and 200 members).</summary>
     private static string JoinSplitNumbers(string text)
     {
         var joined = new StringBuilder(text.Length);
@@ -89,7 +187,8 @@ internal static partial class AssistantNumbers
         {
             var isGroupMark = IsGroupMark(text[i])
                               && i > 0 && char.IsAsciiDigit(text[i - 1])
-                              && IsThreeDigits(text, i + 1);
+                              && IsThreeDigits(text, i + 1)
+                              && !IsYearLabelEnding(text, i - 1);
             if (!isGroupMark)
             {
                 joined.Append(text[i]);
@@ -99,6 +198,9 @@ internal static partial class AssistantNumbers
         return joined.ToString();
     }
 
+    private static bool IsYearLabelEnding(string text, int digitIndex) =>
+        text[digitIndex] is '1' or '3' or '5' && (digitIndex == 0 || !char.IsAsciiDigit(text[digitIndex - 1])) && FollowsYearWord(text, digitIndex);
+
     private static bool IsThreeDigits(string text, int start) =>
         start + 3 <= text.Length
         && char.IsAsciiDigit(text[start]) && char.IsAsciiDigit(text[start + 1]) && char.IsAsciiDigit(text[start + 2])
@@ -107,7 +209,7 @@ internal static partial class AssistantNumbers
     private static bool IsOperatorOnly(string between)
     {
         var trimmed = between.Trim();
-        return trimmed.Length == 1 && Array.IndexOf(Operators, trimmed[0]) >= 0;
+        return trimmed.Length == 1 && IsOperator(trimmed[0]);
     }
 
     /// <summary>
