@@ -15,6 +15,9 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
 
     public bool Exceeded { get; private set; }
 
+    /// <summary>The exception the server threw when a read of the body itself failed (a broken chunk framing, a reset connection); null while no read has failed. Spec 0020.</summary>
+    public Exception? ReadFailure { get; private set; }
+
     public override bool CanRead => true;
 
     public override bool CanSeek => false;
@@ -32,7 +35,16 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         var remaining = maxBytes - _total;
-        var read = await inner.ReadAsync(buffer[..SliceLength(buffer.Length, remaining)], cancellationToken);
+        int read;
+        try
+        {
+            read = await inner.ReadAsync(buffer[..SliceLength(buffer.Length, remaining)], cancellationToken);
+        }
+        catch (Exception exception) when (Remember(exception))
+        {
+            throw;
+        }
+
         return Count(read, remaining);
     }
 
@@ -44,7 +56,16 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
     public override int Read(Span<byte> buffer)
     {
         var remaining = maxBytes - _total;
-        var read = inner.Read(buffer[..SliceLength(buffer.Length, remaining)]);
+        int read;
+        try
+        {
+            read = inner.Read(buffer[..SliceLength(buffer.Length, remaining)]);
+        }
+        catch (Exception exception) when (Remember(exception))
+        {
+            throw;
+        }
+
         return Count(read, remaining);
     }
 
@@ -60,6 +81,17 @@ internal sealed class LimitedReadStream(Stream inner, long maxBytes, HttpContext
 
     /// <summary>One byte more than what is left, so an excess shows up, but never more than the buffer (and never an overflow for a huge limit).</summary>
     private static int SliceLength(int bufferLength, long remaining) => remaining >= bufferLength ? bufferLength : (int)remaining + 1;
+
+    /// <summary>Notes the failure of a read of the underlying body and lets it go on (an exception filter that never catches).</summary>
+    private bool Remember(Exception exception)
+    {
+        if (exception is not OperationCanceledException)
+        {
+            ReadFailure = exception;
+        }
+
+        return false;
+    }
 
     private int Count(int read, long remaining)
     {
@@ -118,7 +150,7 @@ internal static class RequestBodyLimit
                 await RefuseAsync(context);
                 return;
             }
-            catch (Exception exception) when (!context.Response.HasStarted && IsBrokenFraming(exception, context))
+            catch (Exception exception) when (!context.Response.HasStarted && IsBrokenFraming(exception, limited, context))
             {
                 // Spec 0020: a body whose chunked framing is broken is the client's mistake: a 400, not a 500 and not an exception page.
                 await RefuseBrokenFramingAsync(context);
@@ -133,13 +165,30 @@ internal static class RequestBodyLimit
         });
 
     /// <summary>
+    /// Only a failure of the body read itself counts (the exception is the one the stream saw, or has it inside): a binding failure of the framework (bad JSON,
+    /// a missing parameter) travels through here as a 400 in Development too, but the body was read well, so it stays the framework's own answer (spec 0020, R-3).
     /// The server stops reading a chunked body with a 400 (a chunk size that is not hexadecimal, bytes where the chunk's line end belongs) or, for a chunk size
     /// that does not fit 31 bits, with an <see cref="IOException"/> that has the overflow inside. A client that disappears in the middle of a body fails the
     /// same read (a 400 too), but then the request is aborted and nobody is left to answer: that case is not ours (the exception goes on as it always did).
     /// </summary>
-    private static bool IsBrokenFraming(Exception exception, HttpContext context) =>
+    private static bool IsBrokenFraming(Exception exception, LimitedReadStream limited, HttpContext context) =>
         !context.RequestAborted.IsCancellationRequested
-        && (exception is BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } || exception is IOException { InnerException: OverflowException });
+        && limited.ReadFailure is { } failure
+        && CameFrom(exception, failure)
+        && (failure is BadHttpRequestException { StatusCode: StatusCodes.Status400BadRequest } || failure is IOException { InnerException: OverflowException });
+
+    private static bool CameFrom(Exception exception, Exception failure)
+    {
+        for (var current = exception; current is not null; current = current.InnerException!)
+        {
+            if (ReferenceEquals(current, failure))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static Task RefuseBrokenFramingAsync(HttpContext context)
     {
