@@ -285,6 +285,12 @@ internal static partial class AssistantNumbers
         && char.IsAsciiDigit(text[start]) && char.IsAsciiDigit(text[start + 1]) && char.IsAsciiDigit(text[start + 2])
         && (start + 3 == text.Length || !char.IsAsciiDigit(text[start + 3]));
 
+    private static bool IsSingleOperator(string text)
+    {
+        var runes = text.Trim().EnumerateRunes().ToArray();
+        return runes.Length == 1 && IsOperator(runes[0]);
+    }
+
     private static bool IsOperatorOnly(string between)
     {
         // The text between is read after a compatibility normalization (NFKC): the superscript x, the circled X, a mathematical x or a
@@ -300,8 +306,9 @@ internal static partial class AssistantNumbers
             return true;
         }
 
-        var runes = folded.Trim().EnumerateRunes().ToArray();
-        return runes.Length == 1 && IsOperator(runes[0]);
+        // An operator before the normalization stays one after it, even when it folds into something longer or into a non-operator
+        // ("⩵" becomes "==", "℅" becomes "c/o"): either reading is enough (review round 3, Low-1).
+        return IsSingleOperator(between) || IsSingleOperator(folded);
     }
 
     /// <summary>
