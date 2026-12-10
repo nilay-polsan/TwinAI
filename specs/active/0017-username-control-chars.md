@@ -1,9 +1,9 @@
 # Spec 0017 — Giriş: kullanıcı adında denetim karakteri
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0017-plan.md`
-- Self-critique: pending (kullanıcı onayı bekleniyor)
+- Self-critique: done
 
 ## Intent
 Yerel girişte kullanıcı adına bir NUL ya da başka bir denetim karakteri yazılırsa kullanıcı adı aramasının sorgusu veritabanında hata verir (Postgres `22021`, "geçersiz bayt dizisi"): yanıt 500 olur ve geliştirme ortamında gövde iç ayrıntı taşır (B-21, spec 0014'ün VERIFY turunda bulundu). Yanıt hesabın var olup olmamasına bağlı değildir, yani kullanıcı varlığı sızmaz; ama bir giriş denemesinin 500 vermesi hem kullanıcıya yanlış sinyal hem ayrıntı sızıntısı riskidir ve spec 0014'ün "tüm hatalı girişler aynı 401" sözüyle çelişir. Başarı: böyle bir kullanıcı adı, var olmayan bir ad gibi aynı genel 401'i, aynı iş miktarını ve türünü verir, veritabanına hiç hata üretmez; üretim yapılandırmasında bir giriş hatasının 500 gövdesinin ayrıntı taşımadığı bir testle doğrulanır. Bilinçli olarak yapılmayanlar: parola kuralları, kullanıcı adı biçim politikası, başka uç noktalardaki metin alanları.
