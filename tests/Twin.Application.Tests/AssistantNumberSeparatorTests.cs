@@ -232,6 +232,59 @@ public class AssistantNumberSeparatorTests
     public async Task OperatorLookAlike_IsRefused(char symbol) =>
         await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
 
+    // Review round 2 #1: more shapes of the same kind. Normalization (NFKC) folds the compatibility forms, and any remaining single
+    // other-symbol or modifier-symbol between two stored values is an operation (fail closed). 820.000.000 and 770.000.000 are stored.
+    [Theory]
+    [InlineData("\u2571")]
+    [InlineData("\u2572")]
+    [InlineData("\u2573")]
+    [InlineData("\u2731")]
+    [InlineData("\u204E")]
+    [InlineData("\u2051")]
+    [InlineData("\uFE13")]
+    [InlineData("\uA789")]
+    [InlineData("\u02C4")]
+    [InlineData("\u02E3")]
+    [InlineData("\u2093")]
+    [InlineData("\u24CD")]
+    [InlineData("\U0001D431")]
+    [InlineData("\U0001D7D0")]
+    public async Task OperatorSymbolShapes_AreRefused(string symbol) =>
+        await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
+
+    // Guards: a table border (box drawing, broken bar) and a plain letter are not operators.
+    [Theory]
+    [InlineData("\u2502 Yıl 3 \u2502 820.000.000 \u2502")]
+    [InlineData("\u00A6 Yıl 3 \u00A6 820.000.000 \u00A6")]
+    [InlineData("Fon 3 a 5 TRY.")]
+    public async Task BorderAndLetter_AreNotOperators(string text) => await AssertAccepted(text);
+
+    // Review round 2 #2: a dot-grouped number right after the label is one chain like a space-grouped one.
+    [Theory]
+    [InlineData("Yıl 1 820.000.000 TRY.")]
+    [InlineData("Yıl 3 200.000 üye.")]
+    public async Task YearLabelWithDotGroupedNumber_IsNotUnGlued(string text) => await AssertRefused(text);
+
+    // Review round 2 #5: "Yıl 3 200 000" with 200,000 stored is refused too (the chained-group rule of A-5 fails closed).
+    [Fact]
+    public async Task YearLabelWithChainedGroups_FailsClosedEvenWhenTheRemainderIsStored() =>
+        await AssertRefused("Yıl 3 200 000 TRY.", dues: 200_000m);
+
+    // Review round 2 #3: only a space character un-glues the label from the group after it (spec R-5): an apostrophe, an underscore and a
+    // tab keep the number together (200 is stored, 3200 is not).
+    [Theory]
+    [InlineData("Yıl 3'200 üye.")]
+    [InlineData("Yıl 3\u2019200 üye.")]
+    [InlineData("Yıl 3_200 üye.")]
+    [InlineData("Yıl 3\u0009200 üye.")]
+    public async Task YearLabelIsUnGluedOnlyBySpaces_Refused(string text) => await AssertRefused(text);
+
+    [Theory]
+    [InlineData("Yıl 3 200 üye.")]
+    [InlineData("Yıl 3\u00A0200 üye.")]
+    [InlineData("Yıl 3\u2009200 üye.")]
+    public async Task YearLabelIsUnGluedOnlyBySpaces_Accepted(string text) => await AssertAccepted(text);
+
     // F-3: zero groups and a following group are not un-glued from the label: "Yıl 1 000 000" is 1,000,000 to a reader, not year 1 and 0.
     [Theory]
     [InlineData("Yıl 1 000 000 TRY.")]
