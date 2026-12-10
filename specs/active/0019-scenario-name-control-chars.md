@@ -26,6 +26,7 @@ Akış bugünküyle aynıdır: kullanıcı kaydetme alanına adı yazar ve kayde
 - Kapsam dışı: görünmez biçim karakterleri (U+200B sıfır genişlikli boşluk, U+202E yön değiştirici vb.) ve görsel taklit; ad uzunluk ve benzersizlik politikası; mevcut kayıtların taranıp temizlenmesi; senaryo adı dışındaki metin alanları (asistan sorusu vb.); kullanıcı adı (spec 0017 kapattı).
 - Eşlenmemiş vekil karakterin JSON'da nasıl karşılandığı (istek bağlayıcısı 400 mü verir, değiştirme karakterine mi çevirir) ölçülür (spec 0017'nin A-1 deneyimi: bağlayıcı 400 verdi); ölçüt iki sonucu da kabul eder, yeter ki 500 ve saklama olmasın.
 - Bölme: önerilmedi; tek yetenek, 9 ölçüt.
+- Ölçüt değişikliği A-2: başarılı kayıt yanıtı 201 (spec 200 yazmıştı; davranış değişmedi, plan 0019 Amendments).
 - Ölçüt değişikliği A-1: AC-6'nın `nameRequired` kapsamı (plan 0019, Amendments).
 
 ## Acceptance criteria
@@ -34,7 +35,7 @@ Akış bugünküyle aynıdır: kullanıcı kaydetme alanına adı yazar ve kayde
 - [ ] AC-3 — JSON'da eşlenmemiş vekil karakter içeren ad (`"a\ud800b"`, `"a\udc00b"`) 500 vermez ve hiçbir şey saklamaz; yanıt R-1'in ad hatası ya da isteğin bağlayıcıda reddedildiği 400'dür (hangisi olduğu planın ilk ölçümüyle yazılır, ölçüt değişikliği kaydıyla).
 - [ ] AC-4 — Baştaki ya da sondaki denetim/boşluk karakteri kırpılır ve ad kaydedilir: `"  Ad  "`, `"Ad\n"`, `"\u0085Ad"` → kayıtlı ad `Ad`; kırpmadan sonra bu ad aynı adı taşıyan bir kayda karşı "alınmış" kuralına bugünkü gibi girer.
 - [ ] AC-5 — Türkçe/aksanlı ad (`"Şükrü’nün Ağır Senaryosu"`), noktalama, geçerli vekil çifti içeren ad (`"Plan 🙂"`) ve tam 100 karakterlik ad 201 ile kaydedilir ve açıldığında aynen döner; 101 karakter `nameTooLong`, boş ve yalnız boşluk `nameRequired`, alınmış ad `nameTaken` kodlarını bugünkü gibi alır.
-- [ ] AC-6 — 101 karakterlik ve içinde NUL olan ad tek bir ad hata kodu alır (`nameTooLong`); kırpmadan sonra boş kalan ad (yalnız boşluk, sekme, satır sonu ya da U+0085) `nameRequired` alır, yalnız `` gibi boşluk olmayan bir denetim karakterinden oluşan ad ise yeni hata kodunu alır (A-1); içinde denetim karakteri olan geçerli uzunlukta ad yeni hata kodunu alır. Ad hatası ile bozuk girdi alanı aynı istekte birlikte raporlanır.
+- [ ] AC-6 — 101 karakterlik ve içinde NUL olan ad tek bir ad hata kodu alır (`nameTooLong`); kırpmadan sonra boş kalan ad (yalnız boşluk, sekme, satır sonu ya da U+0085) `nameRequired` alır, yalnız `\u0001` gibi boşluk olmayan bir denetim karakterinden oluşan ad ise yeni hata kodunu alır (A-1); içinde denetim karakteri olan geçerli uzunlukta ad yeni hata kodunu alır. Ad hatası ile bozuk girdi alanı aynı istekte birlikte raporlanır.
 - [ ] AC-7 — Yeni hata kodunun Türkçe metni R-3'e uygundur ve kayıt formunda ad alanının altında gösterilir (arayüz ya da API'nin ürettiği ileti testle sabitlenir); mevcut ad hatalarının metinleri değişmez.
 - [ ] AC-8 — Daha önce saklanmış, içinde NUL dışı bir denetim karakteri bulunan bir ad (testte veritabanına doğrudan yazılır) listelenir ve açılır; oturumsuz kayıt isteği yeni kuraldan bağımsız olarak 401 alır.
 - [ ] AC-9 — `docs/security.md` (ya da planın seçtiği doküman) senaryo adında denetim karakterlerinin reddedildiğini anlatır; `specs/backlog.md`'deki B-22 kapanır.
