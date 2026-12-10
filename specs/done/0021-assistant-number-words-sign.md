@@ -1,6 +1,6 @@
 # Spec 0021 — Asistan sayı denetimi: sayının işareti ve sözcükle yazılmış sayılar (B-18, ilk yarı)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
 - Self-critique: done
@@ -72,28 +72,28 @@ Arayüz zaten sabit "veri yok" yanıtını gösteriyor, spec 0010.)
   önerilen iki spec; tek spec olarak tutuldu — Nilay Cezik, 2026-12-10, iki kavram aynı dosyada ve aynı test sınıflarında.
 
 ## Acceptance criteria
-- [ ] AC-1 — Saklanan değer eksi iken (ör. fark −50.000.000) yanıtta `-50.000.000` ya da `−50.000.000` (U+2212) geçerse yanıt
+- [x] AC-1 — Saklanan değer eksi iken (ör. fark −50.000.000) yanıtta `-50.000.000` ya da `−50.000.000` (U+2212) geçerse yanıt
   verilir; saklanan değer artı iken (+50.000.000) `+50.000.000` geçerse yanıt verilir.
-- [ ] AC-2 — Yalnızca artı bir değer tutulurken yanıtta `-820.000.000` (ve `−820.000.000`) geçerse yanıt "veri yok" yanıtıdır;
+- [x] AC-2 — Yalnızca artı bir değer tutulurken yanıtta `-820.000.000` (ve `−820.000.000`) geçerse yanıt "veri yok" yanıtıdır;
   yalnızca eksi bir değer tutulurken `+50.000.000` geçerse de aynı. Aynı sonuç, işaretin solunda noktalama ya da simge olduğunda da
   geçerlidir: `**-820.000.000**`, `Fark:-75.000.000`, `| -75.000.000 |`, `=-820.000.000` (A-3).
-- [ ] AC-3 — İşaretsiz `50.000.000` saklanan değer eksi olduğunda bugünkü gibi geçer ("50.000.000 TRY eksik"); işaret kuralı
+- [x] AC-3 — İşaretsiz `50.000.000` saklanan değer eksi olduğunda bugünkü gibi geçer ("50.000.000 TRY eksik"); işaret kuralı
   bunu bozmaz.
-- [ ] AC-4 — İşaret sayılmayan biçimler bugünkü sonucu verir: `yıl-3` ve `Q3-2026` (solunda harf/rakam), `- 50.000.000` (sağında
+- [x] AC-4 — İşaret sayılmayan biçimler bugünkü sonucu verir: `yıl-3` ve `Q3-2026` (solunda harf/rakam), `- 50.000.000` (sağında
   boşluk), `2026–2030` (orta çizgi). Sıfır için `-0` ve `+0` işaret denetimine takılmaz.
-- [ ] AC-5 — Tek senaryolu asistan ve karşılaştırma asistanı AC-1..AC-4 için aynı sonucu verir (iki use case ile ayrı test).
-- [ ] AC-6 — "Sekiz yüz yirmi milyon" saklanan 820.000.000 değerine eşit olduğunda yanıt verilir; "yüz milyon", "bir milyon",
+- [x] AC-5 — Tek senaryolu asistan ve karşılaştırma asistanı AC-1..AC-4 için aynı sonucu verir (iki use case ile ayrı test).
+- [x] AC-6 — "Sekiz yüz yirmi milyon" saklanan 820.000.000 değerine eşit olduğunda yanıt verilir; "yüz milyon", "bir milyon",
   "iki bin" ya da "kırk beş" motorda olmayan bir değer olduğunda yanıt "veri yok" yanıtıdır.
-- [ ] AC-7 — Çekim ekli ve büyük harfli biçimler de okunur: "yüz milyonu", "yüz milyonluk", "YÜZ MİLYON" motorda olmayan
+- [x] AC-7 — Çekim ekli ve büyük harfli biçimler de okunur: "yüz milyonu", "yüz milyonluk", "YÜZ MİLYON" motorda olmayan
   değerde reddedilir.
-- [ ] AC-8 — Sıradan cümleler etkilenmez: "yüzde 20", "yüzünden", "binlerce", tek başına "bir", "altı ay", "yedi" yanıtı
+- [x] AC-8 — Sıradan cümleler etkilenmez: "yüzde 20", "yüzünden", "binlerce", tek başına "bir", "altı ay", "yedi" yanıtı
   reddetmez (bilinen sınır, R-5; testle sabitlenir).
-- [ ] AC-9 — `820 milyon` biçimi bugünkü gibi reddedilir (R-7); sözcük denetimi bunu değiştirmez.
-- [ ] AC-10 — Hiçbir yeni günlük alanı, yanıt alanı ya da sağlayıcıya giden içerik eklenmez; "veri yok" yanıtında sayı ve
+- [x] AC-9 — `820 milyon` biçimi bugünkü gibi reddedilir (R-7); sözcük denetimi bunu değiştirmez.
+- [x] AC-10 — Hiçbir yeni günlük alanı, yanıt alanı ya da sağlayıcıya giden içerik eklenmez; "veri yok" yanıtında sayı ve
   referans bulunmaz (spec 0009 AC-2 aynen).
-- [ ] AC-11 — Mevcut testlerde hiçbir assert değişmez ya da silinmez; yalnızca yeni testler eklenir (dokunulan mevcut test
+- [x] AC-11 — Mevcut testlerde hiçbir assert değişmez ya da silinmez; yalnızca yeni testler eklenir (dokunulan mevcut test
   dosyası olursa plan bunu amendment olarak kaydeder).
-- [ ] AC-12 — `docs/security.md` (ya da asistan sayı denetimini anlatan belge) işaret kuralını, sözcük kuralını ve bilinen
+- [x] AC-12 — `docs/security.md` (ya da asistan sayı denetimini anlatan belge) işaret kuralını, sözcük kuralını ve bilinen
   sınırları (R-2, R-5, R-7, niteliksel iddialar) açıkça yazar.
 
 ## Self-critique (düşmanca okuyucu; bekleyen boşluklar ve önerilerim)
@@ -111,17 +111,17 @@ Arayüz zaten sabit "veri yok" yanıtını gösteriyor, spec 0010.)
   (bitişik + solda boşluk) 0022 build'inden önce yeniden okunur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 4 (Draft → Approved, A-3, A-4, A-5) |
+| Fix rounds | 4 (fix-1 .. fix-4) |
+| Review findings: real / noise / deferred | 14 / 6 / 3 (review round 1-4 ve VERIFY round 1; deferred: B-31) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz yayında değil) |
