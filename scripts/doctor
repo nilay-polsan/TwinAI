@@ -346,11 +346,14 @@ dups=$(for f in "$ROOT/specs/active/"[0-9]*.md "$ROOT/specs/done/"[0-9]*.md; do
 done | sort | uniq -d)
 for n in $dups; do gate "duplicate spec number $n (twin spec) across specs/active/ and specs/done/"; done
 
-# --- shipped specs must say so ---
-for s in "$ROOT/specs/done/"[0-9]*.md; do
-  [ -f "$s" ] || continue
-  grep -q '^- Status:[[:space:]]*Shipped' "$s" || warn "specs/done/$(basename "$s") is not marked 'Status: Shipped'"
-done
+# --- shipped specs must say so: judged for new ships only (below, inside the git base block);
+# without a usable git base every spec in specs/done/ is judged, as before ---
+judge_all_shipped() {
+  for s in "$ROOT/specs/done/"[0-9]*.md; do
+    [ -f "$s" ] || continue
+    grep -q '^- Status:[[:space:]]*Shipped' "$s" || warn "specs/done/$(basename "$s") is not marked 'Status: Shipped'"
+  done
+}
 
 # --- shipped specs are immutable: no edit, deletion or rename under specs/done/ vs a base ref ---
 # gate() = WARN locally, FAIL under --strict (CI). Base ref: $ANEW_BASE_REF, else the merge-base
@@ -400,6 +403,7 @@ $(git -C "$ROOT" -c core.quotePath=false ls-files --others --exclude-standard --
     for f in $new_ships; do
       case "$f" in specs/done/[0-9]*.md) ;; *) continue ;; esac
       [ -f "$ROOT/$f" ] || continue
+      grep -q '^- Status:[[:space:]]*Shipped' "$ROOT/$f" || warn "$f is not marked 'Status: Shipped'"
       self=$(basename "$f" | sed 's/-.*//')
       # Sensitive: a line that starts (after bullet / emphasis) with "sensitive area(s)" and a
       # separator (: — -); its value, past emphasis, quotes or brackets, starts with none or n/a,
@@ -460,9 +464,11 @@ EOF
     IFS=$oldifs
   else
     warn "immutability check skipped — base ref '${base:-?}' cannot be resolved (CI needs fetch-depth: 0)"
+    judge_all_shipped
   fi
 else
   warn "immutability check skipped — not a git repository"
+  judge_all_shipped
 fi
 
 # --- adapter parity: every Claude Code command has a Cursor, a Copilot and a Codex counterpart ---
