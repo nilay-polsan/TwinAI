@@ -126,7 +126,7 @@ internal static partial class AssistantNumberWords
         return prepared.ToString();
     }
 
-    private static bool IsInvisibleFiller(char c) => c is (char)0x115F or (char)0x1160 or (char)0x3164 or (char)0xFFA0 or (char)0x2800;
+    internal static bool IsInvisibleFiller(char c) => c is (char)0x115F or (char)0x1160 or (char)0x3164 or (char)0xFFA0 or (char)0x2800;
 
     private static bool HasLoneSurrogate(string text)
     {
