@@ -397,6 +397,12 @@ doctor;            has "duplicate spec number 0005" "twin spec numbers are caugh
 
 reset; put specs/done/0006-c.md '# Spec 0006' '- Status: Approved'
 doctor;            has "specs/done/0006-c.md is not marked 'Status: Shipped'" "unmarked shipped spec is caught"
+# Spec 0023: only a spec NEW on this branch is judged; a shipped one in the base is never judged again.
+reset; put specs/done/0006-c.md '# Spec 0006' '- Status: Approved'; commit "ship 0006 (legacy)"
+doctor;            hasnt "is not marked 'Status: Shipped'" "an already shipped spec with an unmarked Status is not judged again"
+put specs/done/0007-d.md '# Spec 0007' '- Status: Approved'
+doctor;            has "specs/done/0007-d.md is not marked 'Status: Shipped'" "a new unmarked ship is still caught beside a legacy one"
+hasnt "specs/done/0006-c.md is not marked" "… and the legacy one stays quiet"
 
 # Self-critique status: pending on a Draft warns; past approval it is a gate.
 reset; put specs/active/0030-sc.md '# Spec 0030' '- Status: Draft' '- Self-critique: pending (after 0029 ships)'
