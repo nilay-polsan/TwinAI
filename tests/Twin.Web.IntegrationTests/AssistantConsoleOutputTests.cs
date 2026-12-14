@@ -6,7 +6,7 @@ namespace Twin.Web.IntegrationTests;
 
 /// <summary>
 /// Spec 0022, R-6 (A-3): the application writes the scenario id, the question and the provider's text neither to the log nor to the
-/// console (the framework's request line with the path is the one known exception). The log is watched by the log tests (<c>ILogger</c>); this one watches <c>Console.Out</c> and <c>Console.Error</c>, where
+/// console. The log is watched by the log tests (<c>ILogger</c>); this one watches <c>Console.Out</c> and <c>Console.Error</c>, where
 /// a stray <c>Console.WriteLine</c> would land. The capture is set before the application starts (the console logger takes the writers
 /// when it is created) and put back at the end.
 /// </summary>
@@ -139,11 +139,8 @@ public class AssistantConsoleOutputTests(PostgresFixture postgres)
             Console.SetError(originalError);
         }
 
-        // The framework's own request line ("Request starting HTTP/1.1 POST http://localhost/api/scenarios/<id>/assistant") carries the
-        // request path, and with it the id the caller sent; that line is not written by the application and is a known limit (spec 0022,
-        // R-6 as amended by A-3). Everything else must be free of the id.
-        var output = System.Text.RegularExpressions.Regex.Replace(
-            captured.ToString(), $"/api/scenarios/{id}", "/api/scenarios/<path>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // Spec 0027 (B-33): the framework's request lines are held at Warning, so no line carries the id, not even in the request path.
+        var output = captured.ToString();
         Assert.Equal(2, output.Split(Probe).Length - 1);
         Assert.DoesNotContain(id.ToString(), output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(id.ToString("N"), output, StringComparison.OrdinalIgnoreCase);
