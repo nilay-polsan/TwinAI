@@ -95,6 +95,13 @@ internal static partial class AssistantNumbers
             return false;
         }
 
+        // A bidirectional control character changes how the digits of the answer are drawn (U+202E reverses them), so the number read here
+        // is not the number on the screen: an answer with a digit and such a character is refused (spec 0024, backlog B-36).
+        if (text.Any(IsAsciiDigitChar) && text.Any(IsBidiControl))
+        {
+            return false;
+        }
+
         // An invisible format character (a zero-width space or joiner, a tag character outside the basic plane) is dropped: the number is
         // read as it looks. This reads whole characters (runes), as the check for a number written with another digit does.
         text = DropFormatCharacters(text);
@@ -140,6 +147,12 @@ internal static partial class AssistantNumbers
 
         return true;
     }
+
+    private static bool IsAsciiDigitChar(char c) => c is >= '0' and <= '9';
+
+    // Arabic letter mark, left/right marks, embeddings and overrides, isolates.
+    private static bool IsBidiControl(char c) =>
+        c is (char)0x061C or (char)0x200E or (char)0x200F or (>= (char)0x202A and <= (char)0x202E) or (>= (char)0x2066 and <= (char)0x2069);
 
     private static string DropFormatCharacters(string text)
     {
