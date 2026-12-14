@@ -7,6 +7,10 @@ using Twin.Web.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Spec 0027: the framework's request lines ("Request starting ... /api/scenarios/<id>/assistant") carry the path and with it the scenario id;
+// information level of this category is dropped, warnings and errors still go out.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SimulateUseCase>();
