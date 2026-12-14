@@ -85,6 +85,24 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStatusCodePages();
+
+// Spec 0026 (B-27): in Development the framework's own 400 for a body it cannot bind (bad JSON, an empty body) reaches the developer exception page and
+// comes back with the exception, the request headers (CSRF token, cookies) and the path. It is the client's mistake, not an unexpected error: it gets the
+// same detail-free answer Production gives (the status code only; UseStatusCodePages above writes the body). Other exceptions keep the exception page.
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        try
+        {
+            await next();
+        }
+        catch (BadHttpRequestException exception) when (!context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested)
+        {
+            context.Response.StatusCode = exception.StatusCode;
+        }
+    });
+}
 app.Use(async (context, next) =>
 {
     context.Response.Headers.XContentTypeOptions = "nosniff";

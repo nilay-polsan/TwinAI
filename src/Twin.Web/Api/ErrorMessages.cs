@@ -27,6 +27,7 @@ internal static class ErrorMessages
         (InputErrorCodes.NameRequired, _) => "Senaryo adı boş olamaz.",
         (InputErrorCodes.NameTooLong, _) => "Senaryo adı en çok 100 karakter olabilir.",
         (InputErrorCodes.NameInvalidCharacters, _) => "Senaryo adı denetim karakteri içeremez.",
+        (InputErrorCodes.NameInvisibleCharacters, _) => "Senaryo adı görünmez biçim karakteri içeremez.",
         (InputErrorCodes.NameTaken, _) => "Bu ada sahip bir senaryo zaten kayıtlı; başka bir ad girin.",
         (InputErrorCodes.NotFound, _) => "Senaryo bulunamadı.",
         (InputErrorCodes.ComparisonTooFew, _) => "Karşılaştırmak için en az 2 senaryo seçin.",
