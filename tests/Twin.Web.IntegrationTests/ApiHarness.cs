@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Twin.Web.IntegrationTests;
 
 /// <summary>The real application (all layers) against a real PostgreSQL database.</summary>
-public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null, string environment = "Development", Action<IServiceCollection>? configureServices = null, IReadOnlyDictionary<string, string>? settings = null)
+public sealed class TwinFactory(string connectionString, string? adminUser = "admin", string? adminPassword = TwinFactory.AdminPassword, string? webRoot = null, string environment = "Development", Action<IServiceCollection>? configureServices = null, IReadOnlyDictionary<string, string>? settings = null, bool keepRequestLines = false)
     : WebApplicationFactory<Program>
 {
     public const string AdminPassword = "Seed-Password-12345";
@@ -25,6 +25,13 @@ public sealed class TwinFactory(string connectionString, string? adminUser = "ad
     {
         builder.UseEnvironment(environment);
         builder.ConfigureLogging(logging => logging.AddProvider(new CaptureLoggerProvider(Logs, LogExceptions)));
+        // Spec 0027: the application holds the framework's request lines (they carry the scenario id) at Warning. A test that reads them as
+        // evidence (the 499 of an aborted request, spec 0020) asks for them back here; no other test does.
+        if (keepRequestLines)
+        {
+            builder.ConfigureServices(services => services.PostConfigure<LoggerFilterOptions>(options =>
+                options.Rules.Add(new LoggerFilterRule(null, "Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Information, null))));
+        }
         builder.UseSetting("ConnectionStrings:TwinDb", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         if (webRoot is not null)

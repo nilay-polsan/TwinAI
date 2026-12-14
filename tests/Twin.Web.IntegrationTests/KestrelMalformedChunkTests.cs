@@ -36,7 +36,8 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
     {
         var factory = new TwinFactory(
             await postgres.CreateDatabaseAsync(),
-            configureServices: services => services.AddSingleton<IStartupFilter>(new RawEndpoint()));
+            configureServices: services => services.AddSingleton<IStartupFilter>(new RawEndpoint()),
+            keepRequestLines: true);
         factory.UseKestrel(0);
         factory.StartServer();
         var login = await new ApiClient(factory.CreateClient()).LoginAsync();
