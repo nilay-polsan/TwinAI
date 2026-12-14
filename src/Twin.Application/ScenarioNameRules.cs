@@ -1,3 +1,4 @@
+using System.Globalization;
 using Twin.Simulation;
 
 namespace Twin.Application;
@@ -24,9 +25,39 @@ internal static class ScenarioNameRules
             return Result<string>.Failure([new ValidationError("name", InputErrorCodes.NameTooLong)]);
         }
 
-        return HasInvalidCharacters(trimmed)
-            ? Result<string>.Failure([new ValidationError("name", InputErrorCodes.NameInvalidCharacters)])
+        if (HasInvalidCharacters(trimmed))
+        {
+            return Result<string>.Failure([new ValidationError("name", InputErrorCodes.NameInvalidCharacters)]);
+        }
+
+        return HasInvisibleCharacters(trimmed)
+            ? Result<string>.Failure([new ValidationError("name", InputErrorCodes.NameInvisibleCharacters)])
             : Result<string>.Success(trimmed);
+    }
+
+    /// <summary>
+    /// Spec 0025: a format character (Unicode Cf: soft hyphen, zero-width space, bidi controls, BOM, tag characters) or a line/paragraph
+    /// separator is invisible or reorders the text, so a name could imitate another. The joiners U+200C and U+200D stay allowed:
+    /// emoji sequences and Persian/Indic text depend on them. Runs after <see cref="HasInvalidCharacters"/>, so surrogates are paired.
+    /// </summary>
+    private static bool HasInvisibleCharacters(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            var category = CharUnicodeInfo.GetUnicodeCategory(text, i);
+            if (char.IsHighSurrogate(text[i]))
+            {
+                i++;
+            }
+
+            if (category is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
+                || (category == UnicodeCategory.Format && text[i] is not ('\u200c' or '\u200d')))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool HasInvalidCharacters(string text)
