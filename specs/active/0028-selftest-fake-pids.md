@@ -1,6 +1,6 @@
 # Spec 0028 — selftest: residue senaryosunun sahte işlem numaraları gerçek PID ile çakışmasın (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0028-plan.md`
 - Self-critique: done
