@@ -54,6 +54,14 @@ export const tr = {
     open: (name: string) => `${name} senaryosunu aç`,
     openShort: 'Aç',
     opening: 'Açılıyor…',
+    chart: {
+      title: 'Fon büyüklüğü projeksiyonu (TRY)',
+      label: (from: number, to: number) =>
+        `Fon büyüklüğü projeksiyonu: ${String(from)}. yıl ile ${String(to)}. yıl arası, baz ve aidat artışlı senaryo`,
+      legend: 'Gösterge',
+      base: 'Baz',
+      scenario: 'Aidat artışlı',
+    },
   },
   assistant: {
     title: 'Asistana sor',
