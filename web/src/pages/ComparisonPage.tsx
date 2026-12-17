@@ -63,29 +63,42 @@ export function ComparisonPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{tr.compare.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {tr.compare.title}
+          </h1>
           <SampleDataBadge />
           <ProjectionNote />
         </div>
-        <p>{tr.compare.intro}</p>
+        <p className="text-slate-600">{tr.compare.intro}</p>
         <Link
           to={backTo}
-          className="self-start rounded border border-slate-600 px-3 py-1 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          className="self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 motion-safe:active:scale-95"
         >
           {tr.compare.back}
         </Link>
       </header>
 
       {state.status === 'loading' && !refreshing && (
-        <p role="status" aria-live="polite">
+        <p
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-700 shadow-sm"
+        >
+          <span
+            aria-hidden="true"
+            className="size-4 shrink-0 rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-safe:animate-spin"
+          />
           {tr.compare.loading}
         </p>
       )}
 
       {state.status === 'invalid' && (
-        <div role="alert" className="font-medium text-red-800">
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 p-4 font-medium text-rose-900"
+        >
           <p>{tr.compare.invalid}</p>
           <ul className="list-disc pl-6">
             {state.messages.map((m) => (
@@ -96,8 +109,8 @@ export function ComparisonPage() {
       )}
 
       {(state.status === 'network' || state.status === 'error') && (
-        <div className="flex flex-col items-start gap-2">
-          <p role="alert" className="font-medium text-red-800">
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4">
+          <p role="alert" className="font-medium text-rose-900">
             {state.status === 'network' ? tr.networkError : tr.unexpectedError}
           </p>
           <button
@@ -105,7 +118,7 @@ export function ComparisonPage() {
             onClick={() => {
               setAttempt((n) => n + 1);
             }}
-            className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900"
+            className="rounded-xl bg-indigo-600 px-5 py-2 font-medium text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-safe:active:scale-95"
           >
             {tr.compare.retry}
           </button>
@@ -114,8 +127,8 @@ export function ComparisonPage() {
 
       {shown && (
         <>
-          <div className="flex items-center gap-3">
-            <label htmlFor="reference" className="font-medium">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <label htmlFor="reference" className="font-medium text-slate-700">
               {tr.compare.referenceLabel}
             </label>
             <select
@@ -124,7 +137,7 @@ export function ComparisonPage() {
               onChange={(event) => {
                 setParams({ ids: idsText, reference: event.target.value });
               }}
-              className="min-w-0 max-w-full rounded border border-slate-600 bg-white px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="max-w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               {shown.data.scenarios.map((c) => (
                 <option key={c.scenario.id} value={c.scenario.id}>
@@ -134,13 +147,13 @@ export function ComparisonPage() {
             </select>
           </div>
           {refreshing && (
-            <p role="status" aria-live="polite">
+            <p role="status" aria-live="polite" className="text-sm text-slate-600">
               {tr.compare.loading}
             </p>
           )}
           <div
             aria-busy={refreshing ? true : undefined}
-            className={refreshing ? 'opacity-50' : undefined}
+            className={refreshing ? 'opacity-50 transition-opacity' : undefined}
           >
             <ComparisonTable
               scenarios={shown.data.scenarios}
