@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ProjectionNote, SampleDataBadge } from '../components/Badges';
 import { AssistantPanel } from '../components/AssistantPanel';
+import { ProjectionChart } from '../components/ProjectionChart';
 import { Field } from '../components/Field';
 import { ResultsTable } from '../components/ResultsTable';
 import {
@@ -225,17 +226,21 @@ export function SimulationPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold">{tr.sim.title}</h1>
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <header className="flex flex-col gap-2 px-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{tr.sim.title}</h1>
           <SampleDataBadge />
         </div>
-        <p>{tr.sim.intro}</p>
+        <p className="max-w-2xl text-slate-700">{tr.sim.intro}</p>
         <ProjectionNote />
       </header>
 
-      <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form
+        onSubmit={calculate}
+        className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6 sm:grid-cols-2"
+        noValidate
+      >
         <Field
           label={tr.sim.fields.initialFund}
           value={form.initialFund}
@@ -277,23 +282,29 @@ export function SimulationPage() {
         />
         <div className="flex flex-col gap-2 sm:col-span-2">
           {errors.form && (
-            <p role="alert" className="font-medium text-red-800">
+            <p
+              role="alert"
+              className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-medium text-rose-900"
+            >
               {errors.form}
             </p>
           )}
           <button
             type="submit"
             disabled={calculating}
-            className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-70"
+            className="self-start rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white shadow-sm motion-safe:transition motion-safe:duration-150 hover:bg-indigo-700 active:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-70"
           >
             {calculating ? tr.sim.calculating : tr.sim.calculate}
           </button>
         </div>
       </form>
 
-      <section aria-labelledby="results-title" className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <h2 id="results-title" className="text-lg font-semibold">
+      <section
+        aria-labelledby="results-title"
+        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="results-title" className="text-xl font-semibold tracking-tight">
             {tr.sim.resultsTitle}
           </h2>
           <SampleDataBadge />
@@ -309,9 +320,14 @@ export function SimulationPage() {
             {result.openedName && result.openedAt && (
               <p role="status">{tr.sim.opened(result.openedName, result.openedAt)}</p>
             )}
+            <ProjectionChart points={result.points} />
             <ResultsTable points={result.points} />
             {!result.openedName && (
-              <form onSubmit={save} className="flex flex-wrap items-end gap-3" noValidate>
+              <form
+                onSubmit={save}
+                className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-4"
+                noValidate
+              >
                 <Field
                   label={tr.sim.fields.name}
                   value={name}
@@ -321,13 +337,20 @@ export function SimulationPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded border border-blue-800 px-4 py-2 font-medium text-blue-900 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-70"
+                  className="rounded-xl border border-indigo-300 bg-white px-4 py-2.5 font-medium text-indigo-900 motion-safe:transition motion-safe:duration-150 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-70"
                 >
                   {saving ? tr.sim.saving : tr.sim.save}
                 </button>
               </form>
             )}
-            {savedMessage && <p role="status">{savedMessage}</p>}
+            {savedMessage && (
+              <p
+                role="status"
+                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-medium text-emerald-900"
+              >
+                {savedMessage}
+              </p>
+            )}
           </>
         ) : (
           !calculating && <p>{tr.sim.empty}</p>
@@ -336,12 +359,18 @@ export function SimulationPage() {
 
       {askedId && <AssistantPanel key={askedId} scenarioId={askedId} />}
 
-      <section aria-labelledby="saved-title" className="flex flex-col gap-3">
-        <h2 id="saved-title" className="text-lg font-semibold">
+      <section
+        aria-labelledby="saved-title"
+        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
+      >
+        <h2 id="saved-title" className="text-xl font-semibold tracking-tight">
           {tr.sim.savedTitle}
         </h2>
         {listFailed && (
-          <p role="alert" className="font-medium text-red-800">
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-medium text-rose-900"
+          >
             {tr.sim.savedLoadFailed}
           </p>
         )}
@@ -350,7 +379,10 @@ export function SimulationPage() {
         {list && list.length > 0 && (
           <ul className="flex flex-col gap-2">
             {list.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-3">
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 motion-safe:transition motion-safe:duration-150 hover:bg-slate-50"
+              >
                 <label className="flex min-w-0 items-center gap-2">
                   <input
                     type="checkbox"
@@ -358,7 +390,7 @@ export function SimulationPage() {
                     onChange={(event) => {
                       toggle(item.id, event.target.checked);
                     }}
-                    className="size-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    className="size-4 accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
                 </label>
@@ -369,11 +401,11 @@ export function SimulationPage() {
                   onClick={() => {
                     open(item.id);
                   }}
-                  className="rounded border border-slate-600 px-3 py-1 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  className="rounded-lg border border-slate-400 px-3 py-1 text-left motion-safe:transition motion-safe:duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
                   {openingId === item.id ? tr.sim.opening : tr.sim.openShort}
                 </button>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-slate-600 tabular-nums">
                   {new Date(item.createdUtc).toLocaleString('tr-TR')}
                 </span>
               </li>
@@ -389,7 +421,7 @@ export function SimulationPage() {
               onClick={() => {
                 void navigate({ pathname: '/compare', search: `?ids=${selected.join(',')}` });
               }}
-              className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-60"
+              className="rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white shadow-sm motion-safe:transition motion-safe:duration-150 hover:bg-indigo-700 active:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60"
             >
               {tr.compare.action}
             </button>

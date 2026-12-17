@@ -22,7 +22,8 @@ const BASE_COLOR = '#475569'; // slate-600
  * on the screen is the original text through `formatMoney`.
  */
 export function ProjectionChart({ points }: { points: Point[] }) {
-  if (points.length === 0) {
+  const last = points.at(-1);
+  if (!last) {
     return null;
   }
 
@@ -52,7 +53,6 @@ export function ProjectionChart({ points }: { points: Point[] }) {
   const line = (values: number[]) =>
     points.map((p, i) => `${x(p.years).toFixed(1)},${y(values[i] ?? low).toFixed(1)}`).join(' ');
 
-  const last = points[points.length - 1]!;
   let scenarioLabelY = y(Number(last.scenarioFundSizeTry));
   let baseLabelY = y(Number(last.baseFundSizeTry));
   if (Math.abs(scenarioLabelY - baseLabelY) < LABEL_GAP) {

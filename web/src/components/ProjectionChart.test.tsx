@@ -49,12 +49,16 @@ describe('ProjectionChart', () => {
   // CB-1
   it('rises to the right: later and larger values sit higher on the screen', () => {
     render(<ProjectionChart points={GROWING} />);
-    const pairs = seriesPoints(chart(), 'scenario').map((p) => p.split(',').map(Number));
+    const pairs = seriesPoints(chart(), 'scenario').map((p) => {
+      const [px = NaN, py = NaN] = p.split(',').map(Number);
+      return { px, py };
+    });
 
-    expect(pairs[0]![0]).toBeLessThan(pairs[1]![0]!);
-    expect(pairs[1]![0]).toBeLessThan(pairs[2]![0]!);
-    expect(pairs[0]![1]).toBeGreaterThan(pairs[1]![1]!);
-    expect(pairs[1]![1]).toBeGreaterThan(pairs[2]![1]!);
+    expect(pairs).toHaveLength(3);
+    for (let i = 1; i < pairs.length; i += 1) {
+      expect(pairs[i]?.px).toBeGreaterThan(pairs[i - 1]?.px ?? Infinity);
+      expect(pairs[i]?.py).toBeLessThan(pairs[i - 1]?.py ?? -Infinity);
+    }
   });
 
   // CB-1
