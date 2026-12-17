@@ -1,6 +1,6 @@
 # Spec 0031 — Giriş sayfası: yeni, ferah görünüm (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0031-plan.md`
 - Self-critique: done
