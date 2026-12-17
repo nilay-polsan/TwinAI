@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { Point } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { tr } from '../lib/tr';
@@ -13,8 +14,11 @@ const PLOT_HEIGHT = HEIGHT - TOP - BOTTOM;
 // Two end labels closer than this (in chart units) are pushed apart so they stay readable.
 const LABEL_GAP = 18;
 
-const SCENARIO_COLOR = '#4f46e5'; // indigo-600
-const BASE_COLOR = '#475569'; // slate-600
+// Vivid palette (spec 0036). Colour is identity only; the series stay apart by line style, marker shape and legend too.
+const SCENARIO_FROM = '#6d28d9'; // violet-700
+const SCENARIO_TO = '#c026d3'; // fuchsia-600
+const SCENARIO_COLOR = '#7c3aed'; // violet-600: markers, legend, label
+const BASE_COLOR = '#0369a1'; // sky-700
 
 /**
  * Fund size over the years for the base and the dues-increase scenario, drawn from the result points only (no value is
@@ -22,6 +26,9 @@ const BASE_COLOR = '#475569'; // slate-600
  * on the screen is the original text through `formatMoney`.
  */
 export function ProjectionChart({ points }: { points: Point[] }) {
+  const uid = useId().replace(/:/g, '');
+  const lineGradient = `line-${uid}`;
+  const areaGradient = `area-${uid}`;
   const last = points.at(-1);
   if (!last) {
     return null;
@@ -69,17 +76,31 @@ export function ProjectionChart({ points }: { points: Point[] }) {
     }
   }
   const labelX = x(last.years) + 12;
+  const baselineY = y(0);
+  const areaPoints = `${x(firstYear).toFixed(1)},${baselineY.toFixed(1)} ${line(scenario)} ${x(lastYear).toFixed(1)},${baselineY.toFixed(1)}`;
   const gridY = [0, 1, 2, 3].map((i) => TOP + (PLOT_HEIGHT / 3) * i);
 
   return (
     <figure className="flex flex-col gap-3">
-      <figcaption className="text-sm font-medium text-slate-700">{tr.sim.chart.title}</figcaption>
+      <figcaption className="text-sm font-semibold text-violet-900">
+        {tr.sim.chart.title}
+      </figcaption>
       <svg
         role="img"
         aria-label={tr.sim.chart.label(firstYear, lastYear)}
         viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
-        className="h-auto w-full max-w-md"
+        className="h-auto w-full"
       >
+        <defs>
+          <linearGradient id={lineGradient} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor={SCENARIO_FROM} />
+            <stop offset="100%" stopColor={SCENARIO_TO} />
+          </linearGradient>
+          <linearGradient id={areaGradient} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={SCENARIO_COLOR} stopOpacity={0.32} />
+            <stop offset="100%" stopColor={SCENARIO_TO} stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
         {gridY.map((gy) => (
           <line
             key={gy}
@@ -87,10 +108,11 @@ export function ProjectionChart({ points }: { points: Point[] }) {
             x2={WIDTH - RIGHT}
             y1={gy}
             y2={gy}
-            stroke="#e2e8f0"
+            stroke="#ede9fe"
             strokeWidth={1}
           />
         ))}
+        <polygon data-area="scenario" points={areaPoints} fill={`url(#${areaGradient})`} />
         <polyline
           data-series="base"
           points={line(base)}
@@ -105,7 +127,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
           data-series="scenario"
           points={line(scenario)}
           fill="none"
-          stroke={SCENARIO_COLOR}
+          stroke={`url(#${lineGradient})`}
           strokeWidth={3}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -153,7 +175,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
           dominantBaseline="middle"
           fontSize={14}
           fontWeight={600}
-          fill="#3730a3"
+          fill="#5b21b6"
           className="tabular-nums"
         >
           {formatMoney(last.scenarioFundSizeTry)}
@@ -163,7 +185,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
           y={baseLabelY}
           dominantBaseline="middle"
           fontSize={14}
-          fill="#334155"
+          fill="#075985"
           className="tabular-nums"
         >
           {formatMoney(last.baseFundSizeTry)}

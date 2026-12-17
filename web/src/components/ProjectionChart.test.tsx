@@ -179,3 +179,38 @@ describe('ProjectionChart', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('ProjectionChart area fill (spec 0036)', () => {
+  it('draws a finite filled area under the scenario line and keeps the dashed base line', () => {
+    const { container } = render(
+      <ProjectionChart
+        points={[
+          {
+            years: 1,
+            baseFundSizeTry: '110.00',
+            scenarioFundSizeTry: '120.00',
+            differenceTry: '10.00',
+          },
+          {
+            years: 3,
+            baseFundSizeTry: '110.00',
+            scenarioFundSizeTry: '100.00',
+            differenceTry: '-10.00',
+          },
+          {
+            years: 5,
+            baseFundSizeTry: '110.00',
+            scenarioFundSizeTry: '110.00',
+            differenceTry: '0.00',
+          },
+        ]}
+      />,
+    );
+    const area = container.querySelector('polygon[data-area="scenario"]');
+    expect(area).not.toBeNull();
+    expect(area?.getAttribute('points')).not.toMatch(/NaN|Infinity/);
+    expect(
+      container.querySelector('polyline[data-series="base"]')?.getAttribute('stroke-dasharray'),
+    ).toBeTruthy();
+  });
+});
