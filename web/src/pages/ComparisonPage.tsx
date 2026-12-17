@@ -79,7 +79,7 @@ export function ComparisonPage() {
             <ProjectionNote />
           </span>
         </div>
-        <p className="max-w-3xl text-indigo-50">{tr.compare.intro}</p>
+        <p className="max-w-3xl text-white">{tr.compare.intro}</p>
         <Link
           to={backTo}
           className="self-start rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-900 shadow-md transition hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:active:scale-95"
