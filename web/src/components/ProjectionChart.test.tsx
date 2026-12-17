@@ -1,0 +1,181 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { Point } from '../lib/api';
+import { formatMoney } from '../lib/format';
+import { ProjectionChart } from './ProjectionChart';
+
+const GROWING: Point[] = [
+  {
+    years: 1,
+    baseFundSizeTry: '110000000.00',
+    scenarioFundSizeTry: '112000000.00',
+    differenceTry: '2000000.00',
+  },
+  {
+    years: 3,
+    baseFundSizeTry: '135000000.00',
+    scenarioFundSizeTry: '150000000.00',
+    differenceTry: '15000000.00',
+  },
+  {
+    years: 5,
+    baseFundSizeTry: '160000000.00',
+    scenarioFundSizeTry: '195000000.00',
+    differenceTry: '35000000.00',
+  },
+];
+
+function chart() {
+  return screen.getByRole('img', { name: /1\. yıl.*5\. yıl/ });
+}
+
+function seriesPoints(svg: Element, series: 'base' | 'scenario'): string[] {
+  const line = svg.querySelector(`polyline[data-series="${series}"]`);
+  return (line?.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean);
+}
+
+describe('ProjectionChart', () => {
+  // CB-1
+  it('draws one point per result point for each series, and only those', () => {
+    render(<ProjectionChart points={GROWING} />);
+    const svg = chart();
+
+    expect(seriesPoints(svg, 'base')).toHaveLength(3);
+    expect(seriesPoints(svg, 'scenario')).toHaveLength(3);
+    expect(svg.querySelectorAll('[data-marker="base"]')).toHaveLength(3);
+    expect(svg.querySelectorAll('[data-marker="scenario"]')).toHaveLength(3);
+  });
+
+  // CB-1 (review round 1: the axis must not be cut off)
+  it('starts the vertical axis at zero, so a value twice as large is drawn twice as high', () => {
+    const one: Point[] = [
+      {
+        years: 1,
+        baseFundSizeTry: '100.00',
+        scenarioFundSizeTry: '200.00',
+        differenceTry: '100.00',
+      },
+    ];
+    render(<ProjectionChart points={one} />);
+    const svg = screen.getByRole('img', { name: /Fon büyüklüğü/ });
+    const baseline = 20 + (240 - 20 - 36); // TOP + PLOT_HEIGHT of the component
+    const heightOf = (series: 'base' | 'scenario') => {
+      const [, py = NaN] = (seriesPoints(svg, series)[0] ?? '').split(',').map(Number);
+      return baseline - py;
+    };
+
+    expect(heightOf('scenario') / heightOf('base')).toBeCloseTo(2, 1);
+  });
+
+  // CB-1
+  it('rises to the right: later and larger values sit higher on the screen', () => {
+    render(<ProjectionChart points={GROWING} />);
+    const pairs = seriesPoints(chart(), 'scenario').map((p) => {
+      const [px = NaN, py = NaN] = p.split(',').map(Number);
+      return { px, py };
+    });
+
+    expect(pairs).toHaveLength(3);
+    for (let i = 1; i < pairs.length; i += 1) {
+      expect(pairs[i]?.px).toBeGreaterThan(pairs[i - 1]?.px ?? Infinity);
+      expect(pairs[i]?.py).toBeLessThan(pairs[i - 1]?.py ?? -Infinity);
+    }
+  });
+
+  // CB-1
+  it('writes the last value of each series with the money format, straight from the given texts', () => {
+    render(<ProjectionChart points={GROWING} />);
+    const svg = chart();
+
+    expect(within(svg).getByText(formatMoney('195000000.00'))).toBeInTheDocument();
+    expect(within(svg).getByText(formatMoney('160000000.00'))).toBeInTheDocument();
+    for (const years of [1, 3, 5]) {
+      expect(within(svg).getByText(`${String(years)}. yıl`)).toBeInTheDocument();
+    }
+  });
+
+  // CB-2
+  it('is an image with a name that says the year range, and has a visible legend', () => {
+    render(<ProjectionChart points={GROWING} />);
+
+    expect(chart()).toHaveAccessibleName(/1\. yıl.*5\. yıl/);
+    const legend = screen.getByRole('list', { name: /gösterge/i });
+    expect(within(legend).getByText('Baz')).toBeInTheDocument();
+    expect(within(legend).getByText('Aidat artışlı')).toBeInTheDocument();
+  });
+
+  // CB-2: not by colour alone
+  it('tells the series apart by line style and marker shape, not by colour alone', () => {
+    render(<ProjectionChart points={GROWING} />);
+    const svg = chart();
+
+    const base = svg.querySelector('polyline[data-series="base"]');
+    const scenario = svg.querySelector('polyline[data-series="scenario"]');
+    expect(base?.getAttribute('stroke-dasharray')).toBeTruthy();
+    expect(scenario?.getAttribute('stroke-dasharray')).toBeFalsy();
+    expect(svg.querySelector('circle[data-marker="scenario"]')).not.toBeNull();
+    expect(svg.querySelector('rect[data-marker="base"]')).not.toBeNull();
+  });
+
+  // CB-2
+  it.each([
+    [
+      'flat series',
+      [
+        {
+          years: 1,
+          baseFundSizeTry: '100.00',
+          scenarioFundSizeTry: '100.00',
+          differenceTry: '0.00',
+        },
+        {
+          years: 3,
+          baseFundSizeTry: '100.00',
+          scenarioFundSizeTry: '100.00',
+          differenceTry: '0.00',
+        },
+      ] satisfies Point[],
+    ],
+    [
+      'a shrinking scenario (negative difference)',
+      [
+        {
+          years: 1,
+          baseFundSizeTry: '100.00',
+          scenarioFundSizeTry: '90.00',
+          differenceTry: '-10.00',
+        },
+        {
+          years: 5,
+          baseFundSizeTry: '120.00',
+          scenarioFundSizeTry: '60.00',
+          differenceTry: '-60.00',
+        },
+      ] satisfies Point[],
+    ],
+    [
+      'a single point',
+      [
+        {
+          years: 1,
+          baseFundSizeTry: '100.00',
+          scenarioFundSizeTry: '110.00',
+          differenceTry: '10.00',
+        },
+      ] satisfies Point[],
+    ],
+  ])('never produces NaN or Infinity for %s', (_name, points) => {
+    const { container } = render(<ProjectionChart points={points} />);
+    const markup = container.innerHTML;
+
+    expect(markup).not.toMatch(/NaN|Infinity/);
+    expect(container.querySelector('svg')).not.toBeNull();
+  });
+
+  // CB-1
+  it('draws nothing for no points', () => {
+    const { container } = render(<ProjectionChart points={[]} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

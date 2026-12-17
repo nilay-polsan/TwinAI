@@ -28,8 +28,8 @@ export function Field({
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ');
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-slate-800">
         {label}
       </label>
       <input
@@ -43,17 +43,17 @@ export function Field({
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           onChange(e.target.value);
         }}
-        className={`rounded border px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
-          error ? 'border-red-700' : 'border-slate-500'
+        className={`rounded-xl border bg-white px-3.5 py-2.5 text-slate-900 shadow-sm tabular-nums motion-safe:transition motion-safe:duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+          error ? 'border-rose-700' : 'border-slate-400 hover:border-slate-500'
         }`}
       />
       {hint && (
-        <p id={hintId} className="text-xs text-slate-700">
+        <p id={hintId} className="text-xs text-slate-600">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-sm font-medium text-red-800">
+        <p id={errorId} role="alert" className="text-sm font-medium text-rose-800">
           {error}
         </p>
       )}
