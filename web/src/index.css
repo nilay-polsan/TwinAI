@@ -1,1 +1,21 @@
 @import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Varsayılan klavye odağı: her etkileşimli öğede görünür indigo halka (öğenin kendi sınıfı bunu ezebilir). */
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-600);
+    outline-offset: 2px;
+  }
+}
