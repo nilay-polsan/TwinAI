@@ -27,18 +27,16 @@ export function ResultTiles({ points }: { points: Point[] }) {
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-white/15 blur-sm"
+              className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-white/10 blur-sm"
             />
-            <span className="relative inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold tracking-wide">
+            <span className="relative inline-block rounded-full bg-black/20 px-2.5 py-0.5 text-xs font-bold tracking-wide">
               {tr.sim.year(p.years)}
             </span>
-            <p className="relative mt-2 text-xs font-medium text-white/90">
-              {tr.sim.chart.scenario}
-            </p>
+            <p className="relative mt-2 text-xs font-medium text-white">{tr.sim.chart.scenario}</p>
             <p className="relative text-xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">
               {formatMoney(p.scenarioFundSizeTry)}
             </p>
-            <p className="relative mt-1 text-xs text-white/90">{tr.sim.chart.base}</p>
+            <p className="relative mt-1 text-xs text-white">{tr.sim.chart.base}</p>
             <p className="relative text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
               {formatMoney(p.baseFundSizeTry)}
             </p>

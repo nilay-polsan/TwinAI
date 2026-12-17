@@ -287,19 +287,19 @@ export function SimulationPage() {
       <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-700 via-violet-700 to-fuchsia-700 p-6 text-white shadow-lg shadow-violet-500/20 md:p-8">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-cyan-300/30 blur-3xl"
+          className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-cyan-300/15 blur-3xl"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-pink-300/30 blur-3xl"
+          className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-pink-300/15 blur-3xl"
         />
         <div className="relative flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight">{tr.sim.title}</h1>
             <SampleDataBadge />
           </div>
-          <p className="max-w-2xl text-white/95">{tr.sim.intro}</p>
-          <ProjectionNote className="text-indigo-100" />
+          <p className="max-w-2xl text-white">{tr.sim.intro}</p>
+          <ProjectionNote className="text-white" />
         </div>
       </header>
 

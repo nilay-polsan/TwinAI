@@ -214,3 +214,22 @@ describe('ProjectionChart area fill (spec 0036)', () => {
     ).toBeTruthy();
   });
 });
+
+describe('ProjectionChart flat line gradient (spec 0036 review O-3)', () => {
+  it('paints the scenario line with a gradient that works even when every value is equal', () => {
+    const flat = [1, 3, 5].map((years) => ({
+      years,
+      baseFundSizeTry: '100.00',
+      scenarioFundSizeTry: '100.00',
+      differenceTry: '0.00',
+    })) satisfies Point[];
+    const { container } = render(<ProjectionChart points={flat} />);
+
+    const line = container.querySelector('polyline[data-series="scenario"]');
+    const gradientId = /url\(#(.+)\)/.exec(line?.getAttribute('stroke') ?? '')?.[1];
+    const gradient = container.querySelector(`linearGradient[id="${gradientId ?? ''}"]`);
+
+    // A bounding-box gradient is not drawn on a zero-height horizontal line.
+    expect(gradient?.getAttribute('gradientUnits')).toBe('userSpaceOnUse');
+  });
+});

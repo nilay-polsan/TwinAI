@@ -92,7 +92,14 @@ export function ProjectionChart({ points }: { points: Point[] }) {
         className="h-auto w-full"
       >
         <defs>
-          <linearGradient id={lineGradient} x1="0" x2="1" y1="0" y2="0">
+          <linearGradient
+            id={lineGradient}
+            gradientUnits="userSpaceOnUse"
+            x1={LEFT}
+            x2={LEFT + PLOT_WIDTH}
+            y1="0"
+            y2="0"
+          >
             <stop offset="0%" stopColor={SCENARIO_FROM} />
             <stop offset="100%" stopColor={SCENARIO_TO} />
           </linearGradient>
