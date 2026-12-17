@@ -63,18 +63,26 @@ export function ComparisonPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+      <header className="relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-700 p-6 text-white shadow-lg shadow-violet-500/25 md:p-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-12 -z-10 size-64 rounded-full bg-white/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 size-56 rounded-full bg-cyan-300/25 blur-3xl"
+        />
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {tr.compare.title}
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">{tr.compare.title}</h1>
           <SampleDataBadge />
-          <ProjectionNote />
+          <span className="rounded-full bg-white/90 px-3 py-0.5">
+            <ProjectionNote />
+          </span>
         </div>
-        <p className="text-slate-600">{tr.compare.intro}</p>
+        <p className="max-w-3xl text-indigo-50">{tr.compare.intro}</p>
         <Link
           to={backTo}
-          className="self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 motion-safe:active:scale-95"
+          className="self-start rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-900 shadow-md transition hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:active:scale-95"
         >
           {tr.compare.back}
         </Link>
@@ -127,8 +135,8 @@ export function ComparisonPage() {
 
       {shown && (
         <>
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <label htmlFor="reference" className="font-medium text-slate-700">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50/60 px-4 py-3 shadow-sm">
+            <label htmlFor="reference" className="font-semibold text-violet-950">
               {tr.compare.referenceLabel}
             </label>
             <select
@@ -137,7 +145,7 @@ export function ComparisonPage() {
               onChange={(event) => {
                 setParams({ ids: idsText, reference: event.target.value });
               }}
-              className="max-w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="max-w-full min-w-0 rounded-xl border border-violet-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
             >
               {shown.data.scenarios.map((c) => (
                 <option key={c.scenario.id} value={c.scenario.id}>

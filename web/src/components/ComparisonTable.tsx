@@ -10,8 +10,56 @@ function signed(text: string): string {
   return shown.startsWith('−') || shown === '0,00' ? shown : `+${shown}`;
 }
 
+/**
+ * A scenario column's colour is only its identity: it follows the column's position in the list, never a value, so no
+ * colour reads as better or worse (spec 0002 R-6/AC-8; spec 0037). White text sits only on 600+ tones (AA contrast);
+ * the light amber stripe carries dark text. Class names are written out in full so Tailwind can see them.
+ */
+const palette = [
+  {
+    head: 'bg-linear-to-br from-indigo-600 to-indigo-800 text-white',
+    cell: 'bg-indigo-50/70',
+    ref: 'bg-indigo-100',
+    mark: 'text-indigo-900',
+  },
+  {
+    head: 'bg-linear-to-br from-violet-600 to-violet-800 text-white',
+    cell: 'bg-violet-50/70',
+    ref: 'bg-violet-100',
+    mark: 'text-violet-900',
+  },
+  {
+    head: 'bg-linear-to-br from-fuchsia-700 to-fuchsia-900 text-white',
+    cell: 'bg-fuchsia-50/70',
+    ref: 'bg-fuchsia-100',
+    mark: 'text-fuchsia-900',
+  },
+  {
+    head: 'bg-linear-to-br from-cyan-700 to-cyan-900 text-white',
+    cell: 'bg-cyan-50/70',
+    ref: 'bg-cyan-100',
+    mark: 'text-cyan-900',
+  },
+  {
+    head: 'bg-linear-to-br from-amber-300 to-amber-400 text-amber-950',
+    cell: 'bg-amber-50/70',
+    ref: 'bg-amber-100',
+    mark: 'text-amber-950',
+  },
+  {
+    head: 'bg-linear-to-br from-teal-700 to-teal-900 text-white',
+    cell: 'bg-teal-50/70',
+    ref: 'bg-teal-100',
+    mark: 'text-teal-900',
+  },
+] as const;
+
+function colourOf(index: number) {
+  return palette[index % palette.length] ?? palette[0];
+}
+
 const rowHeader =
-  'sticky left-0 z-10 border-r border-slate-200 bg-white py-3 pr-4 pl-4 text-left align-top text-sm font-medium text-slate-700';
+  'sticky left-0 z-10 w-36 min-w-36 border-r border-slate-200 bg-white py-3 pr-3 pl-4 text-left align-top text-sm leading-snug font-semibold text-slate-700 sm:w-56 sm:min-w-56 sm:pr-4';
 
 /** The first row of a year: a stronger rule above it sets the years apart. */
 const yearStart = 'border-t-2 border-t-slate-200';
@@ -31,18 +79,18 @@ export function ComparisonTable({
 
   function row(label: string, cell: (c: ComparedScenario) => ReactNode, startsYear = false) {
     return (
-      <tr key={label} className="group">
+      <tr key={label}>
         <th
           scope="row"
           className={`${rowHeader} border-b border-b-slate-100 ${startsYear ? yearStart : ''}`}
         >
           {label}
         </th>
-        {scenarios.map((c) => (
+        {scenarios.map((c, index) => (
           <td
             key={c.scenario.id}
             className={`border-b border-slate-100 px-4 py-3 text-right align-top text-slate-900 tabular-nums ${
-              c.scenario.id === referenceId ? 'bg-indigo-50/70' : ''
+              c.scenario.id === referenceId ? colourOf(index).ref : colourOf(index).cell
             } ${startsYear ? yearStart : ''}`}
           >
             {cell(c)}
@@ -63,20 +111,18 @@ export function ComparisonTable({
         <caption className="sr-only">{tr.compare.tableCaption}</caption>
         <thead>
           <tr className="text-sm">
-            <td className="sticky left-0 z-10 border-r border-b-2 border-r-slate-200 border-b-slate-200 bg-slate-50" />
-            {scenarios.map((c) => (
+            <td className="sticky left-0 z-10 w-36 min-w-36 border-r border-r-slate-200 bg-slate-50 sm:w-56 sm:min-w-56" />
+            {scenarios.map((c, index) => (
               <th
                 key={c.scenario.id}
                 scope="col"
-                className={`max-w-64 min-w-40 border-b-2 border-b-slate-200 px-4 py-3 text-right align-bottom font-semibold tracking-tight [overflow-wrap:anywhere] ${
-                  c.scenario.id === referenceId
-                    ? 'bg-indigo-50 text-indigo-950'
-                    : 'bg-slate-50 text-slate-900'
-                }`}
+                className={`max-w-64 min-w-40 px-4 py-4 text-right align-bottom font-semibold tracking-tight [overflow-wrap:anywhere] ${colourOf(index).head}`}
               >
                 {c.scenario.name}
                 {c.scenario.id === referenceId && (
-                  <span className="mt-1 ml-auto block w-fit rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-900">
+                  <span
+                    className={`mt-1.5 ml-auto block w-fit rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold shadow-sm ${colourOf(index).mark}`}
+                  >
                     {tr.compare.referenceMark}
                   </span>
                 )}
