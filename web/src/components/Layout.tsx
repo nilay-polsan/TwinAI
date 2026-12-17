@@ -19,7 +19,7 @@ export function Layout() {
     return <Navigate to="/login" replace />;
   }
 
-  const initial = state.username.trim().charAt(0).toLocaleUpperCase('tr-TR');
+  const initial = (Array.from(state.username.trim())[0] ?? '').toLocaleUpperCase('tr-TR');
 
   return (
     <div className="flex min-h-screen flex-col bg-linear-to-br from-slate-50 via-white to-indigo-50/70 text-slate-900 md:flex-row">
