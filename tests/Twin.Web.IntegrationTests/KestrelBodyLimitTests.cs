@@ -61,6 +61,14 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
 
     private sealed class TestEndpoints(ConcurrentDictionary<string, long> reads) : IStartupFilter
     {
+        private static void NoteBytesRead(HttpContext context, ConcurrentDictionary<string, long> reads)
+        {
+            if (context.Request.Headers.TryGetValue("X-Probe", out var id) && context.Items.TryGetValue("Twin.RequestBodyBytesRead", out var read) && read is long bytes)
+            {
+                reads[id.ToString()] = bytes;
+            }
+        }
+
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
             // Before the application's pipeline: keep the body stream as the server hands it over (the counting stream is put on top
@@ -68,16 +76,20 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
             app.Use(async (context, pipeline) =>
             {
                 context.Items[OriginalBodyKey] = context.Request.Body;
+                // Note the count when the response starts, too: the client can see the response (and the test read the count) before the
+                // finally block below has run, and the counting stream has read all it will read by the time a response is written.
+                context.Response.OnStarting(() =>
+                {
+                    NoteBytesRead(context, reads);
+                    return Task.CompletedTask;
+                });
                 try
                 {
                     await pipeline();
                 }
                 finally
                 {
-                    if (context.Request.Headers.TryGetValue("X-Probe", out var id) && context.Items.TryGetValue("Twin.RequestBodyBytesRead", out var read) && read is long bytes)
-                    {
-                        reads[id.ToString()] = bytes;
-                    }
+                    NoteBytesRead(context, reads);
                 }
             });
             next(app);
