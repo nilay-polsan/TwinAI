@@ -35,10 +35,13 @@ export function ProjectionChart({ points }: { points: Point[] }) {
   const all = [...base, ...scenario].filter(Number.isFinite);
   const low = all.length ? Math.min(...all) : 0;
   const high = all.length ? Math.max(...all) : 0;
-  // A flat series still gets a visible band, and the lines never touch the frame.
-  const span = high - low || Math.max(Math.abs(high), 1);
-  const floor = low - span * 0.12;
-  const ceiling = high + span * 0.12;
+  // The vertical axis starts at zero (a cut-off axis would make a small gap look big); only negative values push the
+  // floor below it. A little room above the top keeps the lines off the frame; an all-zero series still gets a band.
+  const lowest = Math.min(0, low);
+  const highest = Math.max(0, high);
+  const span = highest - lowest || 1;
+  const floor = lowest < 0 ? lowest - span * 0.12 : 0;
+  const ceiling = highest + span * 0.12;
 
   const x = (year: number) =>
     LEFT +

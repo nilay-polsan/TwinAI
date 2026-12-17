@@ -46,6 +46,27 @@ describe('ProjectionChart', () => {
     expect(svg.querySelectorAll('[data-marker="scenario"]')).toHaveLength(3);
   });
 
+  // CB-1 (review round 1: the axis must not be cut off)
+  it('starts the vertical axis at zero, so a value twice as large is drawn twice as high', () => {
+    const one: Point[] = [
+      {
+        years: 1,
+        baseFundSizeTry: '100.00',
+        scenarioFundSizeTry: '200.00',
+        differenceTry: '100.00',
+      },
+    ];
+    render(<ProjectionChart points={one} />);
+    const svg = screen.getByRole('img', { name: /Fon büyüklüğü/ });
+    const baseline = 20 + (240 - 20 - 36); // TOP + PLOT_HEIGHT of the component
+    const heightOf = (series: 'base' | 'scenario') => {
+      const [, py = NaN] = (seriesPoints(svg, series)[0] ?? '').split(',').map(Number);
+      return baseline - py;
+    };
+
+    expect(heightOf('scenario') / heightOf('base')).toBeCloseTo(2, 1);
+  });
+
   // CB-1
   it('rises to the right: later and larger values sit higher on the screen', () => {
     render(<ProjectionChart points={GROWING} />);
