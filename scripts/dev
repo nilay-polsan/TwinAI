@@ -1,0 +1,67 @@
+#!/bin/sh
+# Yerel çalıştırma: tek komutla veritabanı + uygulama (docs/development.md).
+#   ./scripts/dev             .env yoksa oluşturur, DB'yi başlatır, ön yüz paketi yoksa derler, uygulamayı :5080'de çalıştırır
+#   ./scripts/dev --rebuild   ön yüz paketini var olsa da yeniden derler
+#   ./scripts/dev stop        veritabanı konteynerini durdurur ve kaldırır (veri hacmi silinmez)
+# Uygulama ön planda çalışır; Ctrl+C ile durur. Yalnızca yerel geliştirme içindir.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+
+usage() {
+  echo "kullanım: scripts/dev [--rebuild] | stop" >&2
+  exit "$1"
+}
+
+cmd=run
+rebuild=0
+for arg in "$@"; do
+  case "$arg" in
+    stop) cmd=stop ;;
+    --rebuild) rebuild=1 ;;
+    -h|--help) usage 0 ;;
+    *) usage 2 ;;
+  esac
+done
+
+if [ ! -f .env ]; then
+  cp .env.example .env
+  echo "dev: .env yoktu, .env.example'dan oluşturuldu (yer tutucu değerler, yalnızca yerel geliştirme). Şifreleri değiştirmek için .env'i düzenleyin." >&2
+fi
+
+if [ "$cmd" = stop ]; then
+  docker compose --env-file .env down
+  exit 0
+fi
+
+# .env'i satır satır oku: `source` kullanılmaz, bağlantı dizesindeki ';' kabuğu bozar. Değerler yazdırılmaz.
+CR=$(printf '\r')
+BOM=$(printf '\357\273\277')
+while IFS= read -r line || [ -n "$line" ]; do
+  line=${line%"$CR"}
+  line=${line#"$BOM"}
+  case "$line" in
+    ''|'#'*) continue ;;
+    *=*)
+      key=${line%%=*}
+      # Geçersiz bir ad (boşluk, `export` öneki...) betiği düşürmesin ve değeri hata iletisine sızdırmasın.
+      case "$key" in ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;; esac
+      export "$key=${line#*=}"
+      ;;
+  esac
+done < .env
+
+# Development değilse çerezler Secure olur ve http üzerinden giriş çalışmaz.
+export ASPNETCORE_ENVIRONMENT=Development
+
+echo "dev: veritabanı başlatılıyor"
+docker compose --env-file .env up -d --wait db
+
+if [ "$rebuild" = 1 ] || [ ! -f src/Twin.Web/wwwroot/index.html ]; then
+  echo "dev: ön yüz derleniyor"
+  [ -d web/node_modules ] || npm --prefix web ci
+  npm --prefix web run build
+fi
+
+echo "dev: uygulama http://localhost:5080 adresinde (durdurmak için Ctrl+C; veritabanı için: scripts/dev stop)"
+exec dotnet run --project src/Twin.Web --urls http://localhost:5080
