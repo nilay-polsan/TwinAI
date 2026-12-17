@@ -52,7 +52,7 @@ export function Layout() {
           <NavLink
             to="/"
             end
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-indigo-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:transition-colors aria-[current=page]:bg-linear-to-r aria-[current=page]:from-indigo-500 aria-[current=page]:to-fuchsia-600 aria-[current=page]:text-white aria-[current=page]:shadow-lg aria-[current=page]:shadow-fuchsia-950/40"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-indigo-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:transition-colors aria-[current=page]:bg-linear-to-r aria-[current=page]:from-indigo-600 aria-[current=page]:to-fuchsia-600 aria-[current=page]:text-white aria-[current=page]:shadow-lg aria-[current=page]:shadow-fuchsia-950/40"
           >
             <span
               aria-hidden="true"
