@@ -101,7 +101,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-4 py-3 font-semibold text-white shadow-lg shadow-fuchsia-600/30 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-700 active:brightness-95 disabled:cursor-wait disabled:opacity-60 motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-0.5"
+            className="rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-4 py-3 font-semibold text-white shadow-lg shadow-fuchsia-600/30 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-700 active:from-indigo-800 active:via-violet-800 active:to-fuchsia-800 disabled:cursor-wait disabled:opacity-75 motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-0.5"
           >
             {submitting ? tr.login.submitting : tr.login.submit}
           </button>

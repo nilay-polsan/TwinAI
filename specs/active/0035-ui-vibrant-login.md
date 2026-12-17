@@ -6,7 +6,7 @@
 - Self-critique: done
 - Source: kullanıcı isteği (Nilay Cezik, 2026-12-17) — "arayüzü güzel yapmamışsın, renkli renkli, yenilikçi olsun"
 - Design: kullanıcı isteği; 0031'in sakin görünümünü değiştirir. Yön: indigo / violet / fuchsia / cyan mesh gradyan zemin, iki sütunlu yerleşim (solda marka mesajı ve dekoratif grafik illüstrasyonu, sağda cam efektli giriş kartı), gradyan birincil düğme, `motion-safe:` hareket, yeni bağımlılık yok. Görsel kanıt: önce/sonra ekran görüntüleri (plan, Build evidence).
-- Supersedes: 0031/CB-1 (sakin kart + açık gradyan zemin yerine canlı iki sütunlu yerleşim)
+- Supersedes: 0031/CB-1, CB-2, CB-4, PB-2 (sakin kart + açık gradyan zemin yerine canlı iki sütunlu yerleşim)
 
 ## Intent
 0031 sonrası giriş sayfası temiz ama sönük bulundu. Ürünün ilk izlenimi olan sayfanın canlı renklerle, yenilikçi ve akılda kalan bir görünüme geçmesini istiyoruz. Yalnızca görünüm değişir; giriş davranışı, hata iletileri ve erişilebilirlik aynı kalır.
