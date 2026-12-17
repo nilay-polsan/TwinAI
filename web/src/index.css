@@ -19,3 +19,17 @@
     outline-offset: 2px;
   }
 }
+
+/* Sayfa zemini: açık, yumuşak çok renkli "mesh" gradyan. Yalnızca dekoratif; renk anlam taşımaz. */
+@utility bg-mesh {
+  background-color: var(--color-slate-50);
+  background-image:
+    radial-gradient(60rem 40rem at 0% 0%, --alpha(var(--color-indigo-300) / 35%), transparent 60%),
+    radial-gradient(
+      50rem 36rem at 100% 10%,
+      --alpha(var(--color-fuchsia-300) / 30%),
+      transparent 60%
+    ),
+    radial-gradient(56rem 40rem at 70% 100%, --alpha(var(--color-cyan-300) / 30%), transparent 60%);
+  background-attachment: fixed;
+}
