@@ -2,16 +2,16 @@ import type { Point } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { tr } from '../lib/tr';
 
-const WIDTH = 480;
-const HEIGHT = 260;
-const LEFT = 28;
-const RIGHT = 116;
+const WIDTH = 360;
+const HEIGHT = 240;
+const LEFT = 20;
+const RIGHT = 112;
 const TOP = 20;
 const BOTTOM = 36;
 const PLOT_WIDTH = WIDTH - LEFT - RIGHT;
 const PLOT_HEIGHT = HEIGHT - TOP - BOTTOM;
 // Two end labels closer than this (in chart units) are pushed apart so they stay readable.
-const LABEL_GAP = 16;
+const LABEL_GAP = 18;
 
 const SCENARIO_COLOR = '#4f46e5'; // indigo-600
 const BASE_COLOR = '#475569'; // slate-600
@@ -75,7 +75,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
         role="img"
         aria-label={tr.sim.chart.label(firstYear, lastYear)}
         viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
-        className="h-auto w-full max-w-xl"
+        className="h-auto w-full max-w-md"
       >
         {gridY.map((gy) => (
           <line
@@ -138,7 +138,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
             x={x(p.years)}
             y={HEIGHT - 12}
             textAnchor="middle"
-            fontSize={13}
+            fontSize={14}
             fill="#334155"
           >
             {tr.sim.year(p.years)}
@@ -148,7 +148,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
           x={labelX}
           y={scenarioLabelY}
           dominantBaseline="middle"
-          fontSize={13}
+          fontSize={14}
           fontWeight={600}
           fill="#3730a3"
           className="tabular-nums"
@@ -159,7 +159,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
           x={labelX}
           y={baseLabelY}
           dominantBaseline="middle"
-          fontSize={13}
+          fontSize={14}
           fill="#334155"
           className="tabular-nums"
         >
