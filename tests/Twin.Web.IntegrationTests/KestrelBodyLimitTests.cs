@@ -265,7 +265,8 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
 
                         // Spec 0038: a client that floods the socket before the server's first read of the body makes Kestrel's own ceiling (eight times
                         // the limit) answer 413 before the counting stream has read a byte, and the count the test looks for is never recorded. The
-                        // first 64 KiB is under the ceiling and over the limit: wait for the answer to it (or a few seconds), then go on with the rest.
+                        // first 64 KiB is under the ceiling and over the limit: wait for the answer to it (or a few seconds), then go on with the rest. Only a
+                        // body of 64 KiB or more reaches this point.
                         if (letTheServerReadFirst && sent <= 65536 + chunkSize)
                         {
                             var until = DateTime.UtcNow.AddSeconds(5);
@@ -325,7 +326,7 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
     {
         Assert.True(
             host.Reads.TryGetValue(probe, out var counted),
-            "The application's counting stream recorded nothing for this request. Response: " + response.Status
+            "The application's counting stream recorded nothing for this request (a 413 with no count was given by the server's own ceiling, before the first counted read). Response: " + response.Status
                 + ". Server saw: " + (KestrelHost.Traces.TryGetValue(probe, out var trace) ? trace : "no trace (the request never reached the harness)")
                 + ". Response head: " + response.Text[..Math.Min(300, response.Text.Length)]);
         return counted;
@@ -448,7 +449,7 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
     {
         var probe = NewProbe();
 
-        var response = await SendAsync(host, "GET", "/api/_test/reader", Framing.Chunked, Limit + 1, probe: probe, signedIn: true, letTheServerReadFirst: true);
+        var response = await SendAsync(host, "GET", "/api/_test/reader", Framing.Chunked, Limit + 1, probe: probe, signedIn: true);
 
         Assert.True(response.IsRequestTooLarge, response.Text);
         Assert.InRange(CountedFor(host, probe, response), Limit, Limit + 1);
