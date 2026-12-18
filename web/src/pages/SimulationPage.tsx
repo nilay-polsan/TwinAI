@@ -432,11 +432,11 @@ export function SimulationPage() {
             <div className="lg:col-span-12">
               <ResultTiles points={result.points} />
             </div>
-            <div className={`${CARD} lg:col-span-5`}>
+            <div className={`${CARD} lg:col-span-12 xl:col-span-5`}>
               <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-sky-500" />
               <ProjectionChart points={result.points} />
             </div>
-            <div className={`${CARD} flex flex-col gap-5 lg:col-span-7`}>
+            <div className={`${CARD} flex flex-col gap-5 lg:col-span-12 xl:col-span-7`}>
               <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />
               <ResultsTable points={result.points} />
               {!result.openedName && (

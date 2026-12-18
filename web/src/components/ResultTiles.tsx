@@ -16,7 +16,7 @@ export function ResultTiles({ points }: { points: Point[] }) {
     return null;
   }
   return (
-    <ul aria-label={tr.sim.tiles.label} className="grid gap-5 sm:grid-cols-3">
+    <ul aria-label={tr.sim.tiles.label} className="grid gap-5 xl:grid-cols-3">
       {points.map((p, i) => {
         const tone = TONES[i % TONES.length] ?? TONES[0];
         return (
@@ -33,7 +33,7 @@ export function ResultTiles({ points }: { points: Point[] }) {
               {tr.sim.year(p.years)}
             </span>
             <p className="relative mt-2 text-xs font-medium text-white">{tr.sim.chart.scenario}</p>
-            <p className="relative text-2xl font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere] lg:text-3xl">
+            <p className="relative text-2xl font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-3xl">
               {formatMoney(p.scenarioFundSizeTry)}
             </p>
             <p className="relative mt-1 text-xs text-white">{tr.sim.chart.base}</p>
