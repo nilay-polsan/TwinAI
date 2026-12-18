@@ -83,79 +83,93 @@ export function AssistantPanel({ scenarioId }: { scenarioId: string }) {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 pl-6 shadow-sm before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-indigo-600 md:p-6 md:pl-7"
+      className="overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-lg shadow-violet-500/10"
     >
-      <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight text-slate-900">
-        {tr.assistant.title}
-      </h2>
-      <p className="flex items-start gap-2 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-950">
-        <svg
+      <div className="relative isolate overflow-hidden bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-700 px-5 py-4 text-white md:px-6">
+        <div
           aria-hidden="true"
-          viewBox="0 0 20 20"
-          className="mt-0.5 size-4 shrink-0 fill-indigo-700"
-        >
-          <path d="M10 1a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a1.1 1.1 0 1 1 0 2.2A1.1 1.1 0 0 1 10 5Zm1.4 9h-2.8v-1.2h.8V9.5h-.8V8.3h2v4.5h.8V14Z" />
-        </svg>
-        <span>{tr.assistant.intro}</span>
-      </p>
-      <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
-        <label htmlFor={`${id}-question`} className="text-sm font-medium text-slate-800">
-          {tr.assistant.questionLabel}
-        </label>
-        <textarea
-          id={`${id}-question`}
-          rows={3}
-          value={question}
-          aria-invalid={questionError ? true : undefined}
-          aria-describedby={[counterId, questionError ? errorId : null].filter(Boolean).join(' ')}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-          }}
-          className={`rounded-xl border px-3 py-2 text-slate-900 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-            questionError ? 'border-rose-700' : 'border-slate-300'
-          }`}
+          className="pointer-events-none absolute -top-10 -right-6 -z-10 size-32 rounded-full bg-white/20 blur-2xl"
         />
-        <p id={counterId} className="text-xs text-slate-600 tabular-nums">
-          <span className={length > MAX_QUESTION ? 'font-bold text-rose-800' : undefined}>
-            {tr.assistant.counter(length)}
-          </span>
-          {length > MAX_QUESTION && <span> {tr.assistant.tooLong}</span>}
-        </p>
-        {questionError && (
-          <p id={errorId} role="alert" className="text-sm font-medium text-rose-800">
-            {questionError}
-          </p>
-        )}
-        {failure && (
-          <p
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-900"
-          >
-            {failure}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={asking}
-          className="self-start rounded-xl bg-indigo-600 px-5 py-2 font-medium text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-70 motion-safe:active:scale-95"
+        <h2
+          id={`${id}-title`}
+          className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
         >
-          {asking ? tr.assistant.asking : tr.assistant.ask}
-        </button>
-      </form>
-      {asking && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-2 text-sm text-slate-700"
-        >
-          <span
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 fill-white">
+            <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2Zm7 12l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
+          </svg>
+          {tr.assistant.title}
+        </h2>
+      </div>
+      <div className="flex flex-col gap-4 p-5 md:p-6">
+        <p className="flex items-start gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-950">
+          <svg
             aria-hidden="true"
-            className="size-4 shrink-0 rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-safe:animate-spin"
-          />
-          {tr.assistant.asking}
+            viewBox="0 0 20 20"
+            className="mt-0.5 size-4 shrink-0 fill-violet-700"
+          >
+            <path d="M10 1a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a1.1 1.1 0 1 1 0 2.2A1.1 1.1 0 0 1 10 5Zm1.4 9h-2.8v-1.2h.8V9.5h-.8V8.3h2v4.5h.8V14Z" />
+          </svg>
+          <span>{tr.assistant.intro}</span>
         </p>
-      )}
-      {shown && <AnswerCard shown={shown} />}
+        <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
+          <label htmlFor={`${id}-question`} className="text-sm font-medium text-slate-800">
+            {tr.assistant.questionLabel}
+          </label>
+          <textarea
+            id={`${id}-question`}
+            rows={3}
+            value={question}
+            aria-invalid={questionError ? true : undefined}
+            aria-describedby={[counterId, questionError ? errorId : null].filter(Boolean).join(' ')}
+            onChange={(event) => {
+              setQuestion(event.target.value);
+            }}
+            className={`rounded-xl border px-3 py-2 text-slate-900 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
+              questionError ? 'border-rose-700' : 'border-violet-300 bg-violet-50/30'
+            }`}
+          />
+          <p id={counterId} className="text-xs text-slate-600 tabular-nums">
+            <span className={length > MAX_QUESTION ? 'font-bold text-rose-800' : undefined}>
+              {tr.assistant.counter(length)}
+            </span>
+            {length > MAX_QUESTION && <span> {tr.assistant.tooLong}</span>}
+          </p>
+          {questionError && (
+            <p id={errorId} role="alert" className="text-sm font-medium text-rose-800">
+              {questionError}
+            </p>
+          )}
+          {failure && (
+            <p
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-900"
+            >
+              {failure}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={asking}
+            className="self-start rounded-xl bg-linear-to-r from-indigo-600 to-violet-700 px-5 py-2 font-medium text-white shadow-md shadow-violet-500/30 transition hover:from-indigo-700 hover:to-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70 motion-safe:active:scale-95"
+          >
+            {asking ? tr.assistant.asking : tr.assistant.ask}
+          </button>
+        </form>
+        {asking && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 text-sm text-slate-700"
+          >
+            <span
+              aria-hidden="true"
+              className="size-4 shrink-0 rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-safe:animate-spin"
+            />
+            {tr.assistant.asking}
+          </p>
+        )}
+        {shown && <AnswerCard shown={shown} />}
+      </div>
     </section>
   );
 }
@@ -165,12 +179,12 @@ function AnswerCard({ shown }: { shown: Shown }) {
   return (
     <div
       role="status"
-      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+      className="flex flex-col gap-3 rounded-xl border border-violet-200 bg-violet-50/50 p-4"
     >
-      <p className="text-xs font-medium tracking-wide text-slate-600">
+      <p className="text-xs font-semibold tracking-wide text-violet-900">
         {tr.assistant.yourQuestion}
       </p>
-      <p className="whitespace-pre-line text-slate-900 [overflow-wrap:anywhere]">
+      <p className="rounded-xl rounded-tl-sm bg-indigo-600 px-3.5 py-2.5 whitespace-pre-line text-white [overflow-wrap:anywhere]">
         {shown.question}
       </p>
       <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-amber-950">
@@ -182,18 +196,18 @@ function AnswerCard({ shown }: { shown: Shown }) {
             {tr.assistant.sampleAnswer}
           </span>
         ) : (
-          <span className="rounded-full border border-slate-400 bg-white px-2.5 py-0.5 text-slate-900">
+          <span className="rounded-full border border-cyan-700 bg-cyan-100 px-2.5 py-0.5 text-cyan-950">
             {tr.assistant.provider(reply.provider)}
           </span>
         )}
       </div>
-      <p className="rounded-xl border border-slate-200 bg-white p-3 leading-relaxed whitespace-pre-line text-slate-900 [overflow-wrap:anywhere]">
+      <p className="rounded-xl rounded-tl-sm border border-fuchsia-200 bg-linear-to-br from-white to-fuchsia-50 p-3.5 leading-relaxed whitespace-pre-line text-slate-900 shadow-sm [overflow-wrap:anywhere]">
         {reply.text}
       </p>
       {reply.references.length > 0 && (
-        <div className="border-t border-slate-200 pt-3">
-          <p className="text-sm font-medium text-slate-700">{tr.assistant.referencesTitle}</p>
-          <ul className="list-disc pl-5 tabular-nums text-slate-800">
+        <div className="border-t border-violet-200 pt-3">
+          <p className="text-sm font-semibold text-violet-900">{tr.assistant.referencesTitle}</p>
+          <ul className="list-disc pl-5 tabular-nums text-slate-800 marker:text-fuchsia-600">
             {reply.references.map((ref, index) => (
               <li key={`${String(ref.years)}-${ref.figure}-${String(index)}`}>
                 {`${tr.sim.year(ref.years)} · ${Object.hasOwn(tr.assistant.figures, ref.figure) ? tr.assistant.figures[ref.figure] : ref.figure}: ${formatMoney(ref.valueTry)}`}
