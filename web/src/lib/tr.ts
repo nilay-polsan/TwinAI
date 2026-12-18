@@ -62,6 +62,9 @@ export const tr = {
       base: 'Baz',
       scenario: 'Aidat artışlı',
     },
+    tiles: {
+      label: 'Yıllara göre fon büyüklüğü özeti',
+    },
   },
   assistant: {
     title: 'Asistana sor',

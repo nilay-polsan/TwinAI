@@ -179,3 +179,57 @@ describe('ProjectionChart', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('ProjectionChart area fill (spec 0036)', () => {
+  it('draws a finite filled area under the scenario line and keeps the dashed base line', () => {
+    const { container } = render(
+      <ProjectionChart
+        points={[
+          {
+            years: 1,
+            baseFundSizeTry: '110.00',
+            scenarioFundSizeTry: '120.00',
+            differenceTry: '10.00',
+          },
+          {
+            years: 3,
+            baseFundSizeTry: '110.00',
+            scenarioFundSizeTry: '100.00',
+            differenceTry: '-10.00',
+          },
+          {
+            years: 5,
+            baseFundSizeTry: '110.00',
+            scenarioFundSizeTry: '110.00',
+            differenceTry: '0.00',
+          },
+        ]}
+      />,
+    );
+    const area = container.querySelector('polygon[data-area="scenario"]');
+    expect(area).not.toBeNull();
+    expect(area?.getAttribute('points')).not.toMatch(/NaN|Infinity/);
+    expect(
+      container.querySelector('polyline[data-series="base"]')?.getAttribute('stroke-dasharray'),
+    ).toBeTruthy();
+  });
+});
+
+describe('ProjectionChart flat line gradient (spec 0036 review O-3)', () => {
+  it('paints the scenario line with a gradient that works even when every value is equal', () => {
+    const flat = [1, 3, 5].map((years) => ({
+      years,
+      baseFundSizeTry: '100.00',
+      scenarioFundSizeTry: '100.00',
+      differenceTry: '0.00',
+    })) satisfies Point[];
+    const { container } = render(<ProjectionChart points={flat} />);
+
+    const line = container.querySelector('polyline[data-series="scenario"]');
+    const gradientId = /url\(#(.+)\)/.exec(line?.getAttribute('stroke') ?? '')?.[1];
+    const gradient = container.querySelector(`linearGradient[id="${gradientId ?? ''}"]`);
+
+    // A bounding-box gradient is not drawn on a zero-height horizontal line.
+    expect(gradient?.getAttribute('gradientUnits')).toBe('userSpaceOnUse');
+  });
+});
