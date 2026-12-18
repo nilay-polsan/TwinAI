@@ -99,21 +99,6 @@ function CardAccent({ from, via, to }: { from: string; via: string; to: string }
 }
 
 /** Colour behind the page (decorative blurred blobs); everything readable sits on a glass card in front of it. */
-function PageGlow() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -inset-x-4 inset-y-0 -z-10 overflow-hidden md:-inset-x-8"
-    >
-      <span className="absolute top-20 -left-20 size-[28rem] rounded-full bg-indigo-500/55 blur-3xl" />
-      <span className="absolute top-[22rem] -right-16 size-[30rem] rounded-full bg-fuchsia-500/50 blur-3xl" />
-      <span className="absolute top-[52rem] left-1/4 size-[26rem] rounded-full bg-cyan-400/55 blur-3xl" />
-      <span className="absolute top-[78rem] -right-16 size-96 rounded-full bg-amber-400/45 blur-3xl" />
-      <span className="absolute top-[100rem] -left-10 size-96 rounded-full bg-violet-500/50 blur-3xl" />
-    </div>
-  );
-}
-
 const MIN_COMPARED = 2;
 const MAX_COMPARED = 5;
 
@@ -315,7 +300,6 @@ export function SimulationPage() {
 
   return (
     <div className="relative isolate mx-auto flex max-w-6xl flex-col gap-6">
-      <PageGlow />
       <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-700 via-violet-700 to-fuchsia-700 p-6 text-white shadow-xl shadow-violet-600/25 md:p-8">
         <span
           aria-hidden="true"
