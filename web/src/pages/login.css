@@ -1,0 +1,44 @@
+/* Decoration only: the drift of the colour blobs and of the glass cards. It runs only when the visitor has not asked for less motion;
+   otherwise the page is still. A real stylesheet (not an inline <style>): the page's Content-Security-Policy has no style-src, so an inline
+   style element would be blocked in production (spec 0040, review Y-1). */
+@media (prefers-reduced-motion: no-preference) {
+  .login-drift-a {
+    animation: login-drift-a 24s ease-in-out infinite alternate;
+  }
+  .login-drift-b {
+    animation: login-drift-b 30s ease-in-out infinite alternate;
+  }
+  .login-float-a {
+    animation: login-float 7s ease-in-out infinite alternate;
+  }
+  .login-float-b {
+    animation: login-float 9s ease-in-out -3s infinite alternate;
+  }
+  .login-float-c {
+    animation: login-float 8s ease-in-out -5s infinite alternate;
+  }
+  @keyframes login-drift-a {
+    from {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(6%, 8%, 0) scale(1.12);
+    }
+  }
+  @keyframes login-drift-b {
+    from {
+      transform: translate3d(0, 0, 0) scale(1.05);
+    }
+    to {
+      transform: translate3d(-7%, -6%, 0) scale(0.95);
+    }
+  }
+  @keyframes login-float {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-12px);
+    }
+  }
+}

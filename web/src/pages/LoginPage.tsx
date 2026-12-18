@@ -4,6 +4,7 @@ import { Field } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { tr } from '../lib/tr';
+import './login.css';
 
 export function LoginPage() {
   const { state, login } = useAuth();
@@ -107,28 +108,10 @@ export function LoginPage() {
   );
 }
 
-/**
- * Decoration only: the drift of the colour blobs and of the glass cards. It runs only when the visitor has not asked for less motion;
- * otherwise the page is still. Kept here so no shared stylesheet changes.
- */
-const MOTION_CSS = `
-@media (prefers-reduced-motion: no-preference) {
-  .login-drift-a { animation: login-drift-a 24s ease-in-out infinite alternate; }
-  .login-drift-b { animation: login-drift-b 30s ease-in-out infinite alternate; }
-  .login-float-a { animation: login-float 7s ease-in-out infinite alternate; }
-  .login-float-b { animation: login-float 9s ease-in-out -3s infinite alternate; }
-  .login-float-c { animation: login-float 8s ease-in-out -5s infinite alternate; }
-  @keyframes login-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6%, 8%, 0) scale(1.12); } }
-  @keyframes login-drift-b { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-7%, -6%, 0) scale(0.95); } }
-  @keyframes login-float { from { transform: translateY(0); } to { transform: translateY(-12px); } }
-}
-`;
-
 /** Decoration only: a saturated aurora of blurred colour blobs over the whole page, hidden from assistive technology. */
 function Aurora() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <style>{MOTION_CSS}</style>
       <div className="login-drift-a absolute -top-40 -left-40 size-150 rounded-full bg-indigo-500/60 blur-3xl" />
       <div className="login-drift-b absolute -top-32 right-0 size-140 rounded-full bg-fuchsia-500/50 blur-3xl" />
       <div className="login-drift-b absolute top-1/3 left-1/3 size-120 rounded-full bg-violet-500/40 blur-3xl" />
@@ -136,7 +119,7 @@ function Aurora() {
       <div className="login-drift-b absolute -bottom-40 left-1/4 size-140 rounded-full bg-cyan-400/40 blur-3xl" />
       <div className="login-drift-a absolute bottom-1/4 -left-32 size-110 rounded-full bg-pink-500/40 blur-3xl" />
       {/* A dark veil over the blobs keeps white text readable wherever a bright blob drifts under it. */}
-      <div className="absolute inset-0 bg-slate-950/40 md:bg-slate-950/10" />
+      <div className="absolute inset-0 bg-slate-950/40 md:bg-slate-950/25" />
       <div
         className="absolute inset-0 opacity-60"
         style={{
