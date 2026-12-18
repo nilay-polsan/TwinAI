@@ -17,6 +17,9 @@ export const tr = {
     submit: 'Giriş yap',
     submitting: 'Giriş yapılıyor…',
     invalid: 'Kullanıcı adı veya parola hatalı.',
+    tagline: 'Fonun geleceğini birlikte görün',
+    pitch:
+      'Aidat senaryolarını saniyeler içinde hesaplayın; 1., 3. ve 5. yıl sonundaki fon büyüklüğünü yan yana inceleyin.',
   },
   sim: {
     title: 'Finansal Simülasyon',
