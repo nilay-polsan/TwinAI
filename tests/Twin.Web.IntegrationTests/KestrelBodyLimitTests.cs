@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Twin.Web.IntegrationTests;
@@ -29,6 +30,9 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>The body bytes the application's counting stream read per request (key: the X-Probe header), and the bytes the test endpoint read itself (key + ":own").</summary>
     public ConcurrentDictionary<string, long> Reads { get; } = new();
 
+    /// <summary>What the server saw per request when its answer started (key: the X-Probe header), so a missing count can be explained (spec 0038).</summary>
+    public static ConcurrentDictionary<string, string> Traces { get; } = new();
+
     public async Task InitializeAsync()
     {
         var (factory, cookie) = await StartAsync(postgres, Reads);
@@ -50,7 +54,10 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
     {
         var factory = new TwinFactory(
             await postgres.CreateDatabaseAsync(),
-            configureServices: services => services.AddSingleton<IStartupFilter>(new TestEndpoints(reads)));
+            configureServices: services =>
+            {
+                services.AddSingleton<IStartupFilter>(new TestEndpoints(reads));
+            });
         factory.UseKestrel(0);
         factory.StartServer();
         var login = await new ApiClient(factory.CreateClient()).LoginAsync();
@@ -61,8 +68,17 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
 
     private sealed class TestEndpoints(ConcurrentDictionary<string, long> reads) : IStartupFilter
     {
-        private static void NoteBytesRead(HttpContext context, ConcurrentDictionary<string, long> reads)
+        private static void NoteBytesRead(HttpContext context, ConcurrentDictionary<string, long> reads, string stage)
         {
+            if (context.Request.Headers.TryGetValue("X-Probe", out var probe))
+            {
+                var ceiling = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
+                var line = "[" + stage + "] status=" + context.Response.StatusCode
+                    + ", countingStreamRecorded=" + context.Items.ContainsKey("Twin.RequestBodyBytesRead")
+                    + ", serverBodyCeiling=" + (ceiling?.MaxRequestBodySize?.ToString() ?? "none") + (ceiling is { IsReadOnly: true } ? " (read-only)" : "") + "; ";
+                Traces.AddOrUpdate(probe.ToString(), line, (_, before) => before + line);
+            }
+
             if (context.Request.Headers.TryGetValue("X-Probe", out var id) && context.Items.TryGetValue("Twin.RequestBodyBytesRead", out var read) && read is long bytes)
             {
                 reads[id.ToString()] = bytes;
@@ -80,7 +96,7 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
                 // finally block below has run, and the counting stream has read all it will read by the time a response is written.
                 context.Response.OnStarting(() =>
                 {
-                    NoteBytesRead(context, reads);
+                    NoteBytesRead(context, reads, "response starts");
                     return Task.CompletedTask;
                 });
                 try
@@ -89,7 +105,7 @@ public sealed class KestrelHost(PostgresFixture postgres) : IAsyncLifetime
                 }
                 finally
                 {
-                    NoteBytesRead(context, reads);
+                    NoteBytesRead(context, reads, "request ends");
                 }
             });
             next(app);
@@ -186,7 +202,7 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
     /// has answered (it may answer and close early) is not an error, a missing response is.
     /// </summary>
     private static async Task<RawResponse> SendAsync(
-        KestrelHost host, string method, string path, Framing framing, long bodyBytes, string prefix = "", int chunkSize = 4096, string? probe = null, bool signedIn = false)
+        KestrelHost host, string method, string path, Framing framing, long bodyBytes, string prefix = "", int chunkSize = 4096, string? probe = null, bool signedIn = false, bool letTheServerReadFirst = false)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         using var tcp = new TcpClient { NoDelay = true };
@@ -211,6 +227,7 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
         head.Append(framing == Framing.Declared ? "Content-Length: " + bodyBytes + Crlf : "Transfer-Encoding: chunked" + Crlf);
         head.Append(Crlf);
 
+        var answered = 0; // set by the loop below when the first byte of the answer arrives
         var writer = Task.Run(async () =>
         {
             try
@@ -245,6 +262,18 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
                     {
                         await stream.WriteAsync(output.ToArray(), timeout.Token);
                         output.SetLength(0);
+
+                        // Spec 0038: a client that floods the socket before the server's first read of the body makes Kestrel's own ceiling (eight times
+                        // the limit) answer 413 before the counting stream has read a byte, and the count the test looks for is never recorded. The
+                        // first 64 KiB is under the ceiling and over the limit: wait for the answer to it (or a few seconds), then go on with the rest.
+                        if (letTheServerReadFirst && sent <= 65536 + chunkSize)
+                        {
+                            var until = DateTime.UtcNow.AddSeconds(5);
+                            while (Volatile.Read(ref answered) == 0 && DateTime.UtcNow < until)
+                            {
+                                await Task.Delay(5, timeout.Token);
+                            }
+                        }
                     }
                 }
 
@@ -274,6 +303,7 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
             int read;
             while ((read = await stream.ReadAsync(buffer, timeout.Token)) > 0)
             {
+                Volatile.Write(ref answered, 1);
                 text.Append(Encoding.UTF8.GetString(buffer, 0, read));
             }
         }
@@ -289,6 +319,17 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
     }
 
     private static string NewProbe() => Guid.NewGuid().ToString("N");
+
+    /// <summary>The count the application's stream recorded for a request; when there is none, the failure says what the server saw instead of a bare KeyNotFoundException.</summary>
+    private static long CountedFor(KestrelHost host, string probe, RawResponse response)
+    {
+        Assert.True(
+            host.Reads.TryGetValue(probe, out var counted),
+            "The application's counting stream recorded nothing for this request. Response: " + response.Status
+                + ". Server saw: " + (KestrelHost.Traces.TryGetValue(probe, out var trace) ? trace : "no trace (the request never reached the harness)")
+                + ". Response head: " + response.Text[..Math.Min(300, response.Text.Length)]);
+        return counted;
+    }
 
     private static void AssertSizeRulePassed(RawResponse response)
     {
@@ -372,10 +413,10 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
     {
         var probe = NewProbe();
 
-        var response = await SendAsync(host, "POST", "/api/auth/login", Framing.Chunked, 5_000_000, prefix: "{\"username\":\"", probe: probe);
+        var response = await SendAsync(host, "POST", "/api/auth/login", Framing.Chunked, 5_000_000, prefix: "{\"username\":\"", probe: probe, letTheServerReadFirst: true);
 
         Assert.True(response.IsRequestTooLarge, response.Text);
-        Assert.InRange(host.Reads[probe], Limit, Limit + 1);
+        Assert.InRange(CountedFor(host, probe, response), Limit, Limit + 1);
     }
 
     // AC-5: the ceiling. A read that does not go through the counting stream is stopped by the server's own limit (eight times the limit plus 1 KiB).
@@ -407,10 +448,10 @@ public class KestrelBodyLimitTests(PostgresFixture postgres, KestrelHost host) :
     {
         var probe = NewProbe();
 
-        var response = await SendAsync(host, "GET", "/api/_test/reader", Framing.Chunked, Limit + 1, probe: probe, signedIn: true);
+        var response = await SendAsync(host, "GET", "/api/_test/reader", Framing.Chunked, Limit + 1, probe: probe, signedIn: true, letTheServerReadFirst: true);
 
         Assert.True(response.IsRequestTooLarge, response.Text);
-        Assert.InRange(host.Reads[probe], Limit, Limit + 1);
+        Assert.InRange(CountedFor(host, probe, response), Limit, Limit + 1);
     }
 
     // AC-6: the catch around the counting stream, in the real pipeline.
