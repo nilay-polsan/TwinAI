@@ -1,10 +1,10 @@
 import { useId, type ChangeEvent, type ReactNode } from 'react';
 
 const ACCENTS = {
-  indigo: 'bg-indigo-100 text-indigo-700',
-  sky: 'bg-sky-100 text-sky-800',
-  teal: 'bg-teal-100 text-teal-800',
-  fuchsia: 'bg-fuchsia-100 text-fuchsia-800',
+  indigo: 'bg-linear-to-br from-indigo-600 to-violet-600 shadow-indigo-500/30',
+  sky: 'bg-linear-to-br from-sky-600 to-cyan-600 shadow-sky-500/30',
+  teal: 'bg-linear-to-br from-teal-600 to-cyan-600 shadow-teal-500/30',
+  fuchsia: 'bg-linear-to-br from-fuchsia-600 to-pink-600 shadow-fuchsia-500/30',
 } as const;
 
 interface FieldProps {
@@ -45,7 +45,7 @@ export function Field({
         {icon && (
           <span
             aria-hidden="true"
-            className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg ${ACCENTS[accent]}`}
+            className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-white shadow-md ${ACCENTS[accent]}`}
           >
             {icon}
           </span>
@@ -63,7 +63,7 @@ export function Field({
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           onChange(e.target.value);
         }}
-        className={`rounded-xl border bg-white px-3.5 py-2.5 text-slate-900 shadow-sm tabular-nums motion-safe:transition motion-safe:duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+        className={`rounded-xl border bg-white px-3.5 py-2.5 text-slate-900 shadow-sm tabular-nums motion-safe:transition motion-safe:duration-150 focus-visible:ring-4 focus-visible:ring-indigo-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
           error ? 'border-rose-700' : 'border-slate-400 hover:border-slate-500'
         }`}
       />

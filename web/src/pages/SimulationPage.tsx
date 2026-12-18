@@ -83,6 +83,37 @@ function dotColor(id: string): string {
 const PRIMARY_BUTTON =
   'rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700';
 
+// The glass card every block of the page sits on (spec 0041): at least 80 % white with a blur, so the colour behind it shows
+// at the edges while the text inside keeps its WCAG AA contrast whatever is behind the card.
+const CARD =
+  'relative overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-5 shadow-xl shadow-indigo-900/10 ring-1 ring-slate-900/5 backdrop-blur-xl md:p-6';
+
+/** A thin gradient line along the top edge of a card; decorative. The classes are written out in full so Tailwind finds them. */
+function CardAccent({ from, via, to }: { from: string; via: string; to: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r ${from} ${via} ${to}`}
+    />
+  );
+}
+
+/** Colour behind the page (decorative blurred blobs); everything readable sits on a glass card in front of it. */
+function PageGlow() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -inset-x-4 inset-y-0 -z-10 overflow-hidden md:-inset-x-8"
+    >
+      <span className="absolute top-20 -left-20 size-[28rem] rounded-full bg-indigo-500/55 blur-3xl" />
+      <span className="absolute top-[22rem] -right-16 size-[30rem] rounded-full bg-fuchsia-500/50 blur-3xl" />
+      <span className="absolute top-[52rem] left-1/4 size-[26rem] rounded-full bg-cyan-400/55 blur-3xl" />
+      <span className="absolute top-[78rem] -right-16 size-96 rounded-full bg-amber-400/45 blur-3xl" />
+      <span className="absolute top-[100rem] -left-10 size-96 rounded-full bg-violet-500/50 blur-3xl" />
+    </div>
+  );
+}
+
 const MIN_COMPARED = 2;
 const MAX_COMPARED = 5;
 
@@ -283,8 +314,9 @@ export function SimulationPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-700 via-violet-700 to-fuchsia-700 p-6 text-white shadow-lg shadow-violet-500/20 md:p-8">
+    <div className="relative isolate mx-auto flex max-w-6xl flex-col gap-6">
+      <PageGlow />
+      <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-700 via-violet-700 to-fuchsia-700 p-6 text-white shadow-xl shadow-violet-600/25 md:p-8">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-cyan-300/15 blur-3xl"
@@ -295,7 +327,7 @@ export function SimulationPage() {
         />
         <div className="relative flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">{tr.sim.title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{tr.sim.title}</h1>
             <SampleDataBadge />
           </div>
           <p className="max-w-2xl text-white">{tr.sim.intro}</p>
@@ -305,9 +337,10 @@ export function SimulationPage() {
 
       <form
         onSubmit={calculate}
-        className="grid gap-5 rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white p-5 shadow-sm md:p-6 sm:grid-cols-2"
+        className={`${CARD} grid gap-5 sm:grid-cols-2 lg:grid-cols-4`}
         noValidate
       >
+        <CardAccent from="from-indigo-500" via="via-violet-500" to="to-fuchsia-500" />
         <Field
           label={tr.sim.fields.initialFund}
           value={form.initialFund}
@@ -355,7 +388,7 @@ export function SimulationPage() {
           icon={ICON_RATE}
           accent="fuchsia"
         />
-        <div className="flex flex-col gap-2 sm:col-span-2">
+        <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4">
           {errors.form && (
             <p
               role="alert"
@@ -374,73 +407,76 @@ export function SimulationPage() {
         </div>
       </form>
 
-      <section
-        aria-labelledby="results-title"
-        className="flex flex-col gap-4 rounded-2xl border border-slate-200 border-t-4 border-t-violet-500 bg-white p-5 shadow-sm md:p-6"
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id="results-title" className="text-xl font-semibold tracking-tight">
-            {tr.sim.resultsTitle}
-          </h2>
-          <SampleDataBadge />
-          <ProjectionNote />
+      <section aria-labelledby="results-title" className="grid gap-5 lg:grid-cols-12">
+        <div className={`${CARD} flex flex-col gap-3 lg:col-span-12`}>
+          <CardAccent from="from-violet-500" via="via-fuchsia-500" to="to-pink-500" />
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="results-title" className="text-xl font-semibold tracking-tight">
+              {tr.sim.resultsTitle}
+            </h2>
+            <SampleDataBadge />
+            <ProjectionNote />
+          </div>
+          {calculating && (
+            <p role="status" aria-live="polite">
+              {tr.sim.calculating}
+            </p>
+          )}
+          {result?.openedName && result.openedAt && (
+            <p role="status">{tr.sim.opened(result.openedName, result.openedAt)}</p>
+          )}
+          {!result && !calculating && <p>{tr.sim.empty}</p>}
         </div>
-        {calculating && (
-          <p role="status" aria-live="polite">
-            {tr.sim.calculating}
-          </p>
-        )}
-        {result ? (
+        {result && (
           <>
-            {result.openedName && result.openedAt && (
-              <p role="status">{tr.sim.opened(result.openedName, result.openedAt)}</p>
-            )}
-            <div className="grid items-center gap-5 lg:grid-cols-2">
+            <div className="lg:col-span-12">
               <ResultTiles points={result.points} />
+            </div>
+            <div className={`${CARD} lg:col-span-5`}>
+              <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-sky-500" />
               <ProjectionChart points={result.points} />
             </div>
-            <ResultsTable points={result.points} />
-            {!result.openedName && (
-              <form
-                onSubmit={save}
-                className="flex flex-wrap items-end gap-3 rounded-xl bg-linear-to-r from-indigo-50 to-fuchsia-50 p-4"
-                noValidate
-              >
-                <Field
-                  label={tr.sim.fields.name}
-                  value={name}
-                  onChange={setName}
-                  error={errors.name}
-                />
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-xl border border-violet-400 bg-white px-4 py-2.5 font-semibold text-violet-900 motion-safe:transition motion-safe:duration-150 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70"
+            <div className={`${CARD} flex flex-col gap-5 lg:col-span-7`}>
+              <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />
+              <ResultsTable points={result.points} />
+              {!result.openedName && (
+                <form
+                  onSubmit={save}
+                  className="flex flex-wrap items-end gap-3 rounded-2xl bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 p-4"
+                  noValidate
                 >
-                  {saving ? tr.sim.saving : tr.sim.save}
-                </button>
-              </form>
-            )}
-            {savedMessage && (
-              <p
-                role="status"
-                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-medium text-emerald-900"
-              >
-                {savedMessage}
-              </p>
-            )}
+                  <Field
+                    label={tr.sim.fields.name}
+                    value={name}
+                    onChange={setName}
+                    error={errors.name}
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-xl border border-violet-400 bg-white px-4 py-2.5 font-semibold text-violet-900 shadow-sm motion-safe:transition motion-safe:duration-150 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70"
+                  >
+                    {saving ? tr.sim.saving : tr.sim.save}
+                  </button>
+                </form>
+              )}
+              {savedMessage && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-medium text-emerald-900"
+                >
+                  {savedMessage}
+                </p>
+              )}
+            </div>
           </>
-        ) : (
-          !calculating && <p>{tr.sim.empty}</p>
         )}
       </section>
 
       {askedId && <AssistantPanel key={askedId} scenarioId={askedId} />}
 
-      <section
-        aria-labelledby="saved-title"
-        className="flex flex-col gap-4 rounded-2xl border border-slate-200 border-t-4 border-t-fuchsia-500 bg-white p-5 shadow-sm md:p-6"
-      >
+      <section aria-labelledby="saved-title" className={`${CARD} flex flex-col gap-4`}>
+        <CardAccent from="from-fuchsia-500" via="via-pink-500" to="to-amber-400" />
         <h2 id="saved-title" className="text-xl font-semibold tracking-tight">
           {tr.sim.savedTitle}
         </h2>
@@ -455,41 +491,47 @@ export function SimulationPage() {
         {list === null && !listFailed && <p role="status">{tr.loading}</p>}
         {list?.length === 0 && <p>{tr.sim.savedEmpty}</p>}
         {list && list.length > 0 && (
-          <ul className="flex flex-col gap-2">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 motion-safe:transition motion-safe:duration-150 hover:bg-violet-50/60"
+                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg hover:shadow-violet-500/10"
               >
-                <span
-                  aria-hidden="true"
-                  className={`size-3 shrink-0 rounded-full ring-4 ring-white ${dotColor(item.id)}`}
-                />
-                <label className="flex min-w-0 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(item.id)}
-                    onChange={(event) => {
-                      toggle(item.id, event.target.checked);
-                    }}
-                    className="size-4 accent-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1 size-3 shrink-0 rounded-full ring-4 ring-white ${dotColor(item.id)}`}
                   />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
-                </label>
-                <button
-                  type="button"
-                  disabled={openingId !== null}
-                  aria-label={tr.sim.open(item.name)}
-                  onClick={() => {
-                    open(item.id);
-                  }}
-                  className="rounded-lg border border-slate-400 px-3 py-1 text-left motion-safe:transition motion-safe:duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                >
-                  {openingId === item.id ? tr.sim.opening : tr.sim.openShort}
-                </button>
-                <span className="text-sm text-slate-600 tabular-nums">
-                  {new Date(item.createdUtc).toLocaleString('tr-TR')}
-                </span>
+                  <label className="flex min-w-0 items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(item.id)}
+                      onChange={(event) => {
+                        toggle(item.id, event.target.checked);
+                      }}
+                      className="mt-1 size-4 shrink-0 accent-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                    />
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                      {item.name}
+                    </span>
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm text-slate-600 tabular-nums">
+                    {new Date(item.createdUtc).toLocaleString('tr-TR')}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={openingId !== null}
+                    aria-label={tr.sim.open(item.name)}
+                    onClick={() => {
+                      open(item.id);
+                    }}
+                    className="rounded-lg border border-slate-400 bg-white px-3 py-1 text-left motion-safe:transition motion-safe:duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  >
+                    {openingId === item.id ? tr.sim.opening : tr.sim.openShort}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
