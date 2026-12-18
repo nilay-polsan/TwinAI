@@ -76,6 +76,12 @@ export const tr = {
     questionLabel: 'Sorunuz',
     counter: (n: number) => `${String(n)} / 500`,
     tooLong: 'En çok 500 karakter olabilir; sorunuzu kısaltın.',
+    examplesLabel: 'Örnek sorular',
+    examples: [
+      'Bu senaryonun 5. yıl sonundaki fon büyüklüğü nedir?',
+      'Baz ile aidat artışlı fon arasındaki fark ne kadar?',
+      'Bu senaryo hangi varsayımlara dayanıyor?',
+    ],
     ask: 'Sor',
     asking: 'Soruluyor…',
     yourQuestion: 'Sorduğunuz soru',
