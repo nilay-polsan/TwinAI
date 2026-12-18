@@ -62,17 +62,7 @@ export function ComparisonPage() {
   const backTo = state.status === 'invalid' ? '/' : `/?select=${idsText}`;
 
   return (
-    <div className="relative isolate mx-auto flex max-w-6xl flex-col gap-6">
-      {/* A colourful backdrop for this page only: decorative, fixed to the window, clipped (no scrolling, no clicks). */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 right-0 left-0 -z-10 overflow-hidden md:left-64"
-      >
-        <div className="absolute -top-24 -left-24 size-[34rem] rounded-full bg-indigo-400/45 blur-3xl" />
-        <div className="absolute top-1/4 -right-32 size-[36rem] rounded-full bg-fuchsia-400/40 blur-3xl" />
-        <div className="absolute -bottom-32 left-1/4 size-[34rem] rounded-full bg-cyan-400/40 blur-3xl" />
-        <div className="absolute top-2/3 -right-24 size-[26rem] rounded-full bg-violet-500/30 blur-3xl" />
-      </div>
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <header className="relative isolate flex flex-col gap-3 overflow-hidden rounded-3xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-700 p-6 text-white shadow-xl shadow-violet-500/30 ring-1 ring-white/20 md:p-8">
         <div
           aria-hidden="true"
@@ -184,7 +174,7 @@ export function ComparisonPage() {
             </select>
           </div>
           {refreshing && (
-            <p role="status" aria-live="polite" className="text-sm text-slate-700">
+            <p role="status" aria-live="polite" className="text-sm text-slate-800">
               {tr.compare.loading}
             </p>
           )}

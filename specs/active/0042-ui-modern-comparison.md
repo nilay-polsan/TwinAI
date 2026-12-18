@@ -12,8 +12,8 @@
 Karşılaştırma sayfası ve asistan paneli hâlâ sade kart görünümünde. Sayfa kendi renkli arka fonunu, cam efektli tablo kartını, daha canlı sütun başlıklarını ve modern bir sohbet arayüzünü alır. Sayılar, metinler ve davranış değişmez.
 
 ## Changed behavior
-- [ ] CB-1 — Sayfanın arkasında dekoratif, çok renkli bulanık bir arka fon vardır (`aria-hidden`, tıklanmaz, yatay kaydırma yaratmaz); tablo kartı cam efektlidir ama yüzeyi okunur kalacak kadar opaktır; satır üzerine gelince satır vurgulanır; sabit (sticky) başlık satırı ve ilk sütun korunur.
-- [ ] CB-2 — Sütun başlıkları daha canlı gradyan ve ince bir parıltı çizgisi alır. Renk yalnızca sütunun sırasından gelir (yedinci senaryodan sonra palet başa döner); iyi/kötü/en iyi/önerilen anlamı taşıyan hiçbir renk ya da işaret yoktur; rose yalnızca hata içindir.
+- [ ] CB-1 — Sayfa kendi arka fonunu eklemez: renkli zemin tek yerde, uygulama kabuğunda (spec 0039) durur ve iki katman üst üste binmez. Tablo kartı cam efektlidir ama yüzeyi okunur kalacak kadar opaktır; satır üzerine gelince satır vurgulanır. (Değişiklik: review O-1/O-2 — sayfaya özgü ikinci arka fon katmanı kaldırıldı.)
+- [ ] CB-2 — Sütun başlıkları daha canlı gradyan ve ince bir parıltı çizgisi alır. Renk yalnızca sütunun sırasından gelir (altıncı senaryodan sonra palet başa döner); iyi/kötü/en iyi/önerilen anlamı taşıyan hiçbir renk ya da işaret yoktur; rose yalnızca hata içindir.
 - [ ] CB-3 — Yükleniyor, hata ve geçersiz durumları cilalıdır (yükleniyor durumunda `aria-hidden` iskelet satırları; mevcut metin ve roller aynı). Asistan paneli modern sohbet görünümündedir: gradyan başlık, sorunun sağda, yanıtın solda kabarcığı, vurgulu yazma alanı, gönder simgeli düğme ve boş soru kutusunda üç örnek soru çipi (yeni `tr.assistant` anahtarları; örnek sorular tarafsızdır, hiçbiri "en iyi/en kötü" sormaz).
 - [ ] CB-4 — Yarı saydam leke, cam ve bulanıklık altında tüm metin/arka plan ikilileri WCAG AA (4,5:1) sağlar; hareket yalnızca `motion-safe:` ile.
 
