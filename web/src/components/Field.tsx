@@ -1,4 +1,11 @@
-import { useId, type ChangeEvent } from 'react';
+import { useId, type ChangeEvent, type ReactNode } from 'react';
+
+const ACCENTS = {
+  indigo: 'bg-indigo-100 text-indigo-700',
+  sky: 'bg-sky-100 text-sky-800',
+  teal: 'bg-teal-100 text-teal-800',
+  fuchsia: 'bg-fuchsia-100 text-fuchsia-800',
+} as const;
 
 interface FieldProps {
   label: string;
@@ -9,6 +16,9 @@ interface FieldProps {
   type?: 'text' | 'password';
   autoComplete?: string;
   inputMode?: 'decimal' | 'numeric' | 'text';
+  /** Decorative icon shown in a coloured badge next to the label; it never changes the label's name. */
+  icon?: ReactNode;
+  accent?: keyof typeof ACCENTS;
 }
 
 /** A visibly labelled input; the error and hint are tied to it for assistive technology. */
@@ -21,6 +31,8 @@ export function Field({
   type = 'text',
   autoComplete,
   inputMode,
+  icon,
+  accent = 'indigo',
 }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
@@ -29,7 +41,15 @@ export function Field({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-800">
+        {icon && (
+          <span
+            aria-hidden="true"
+            className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg ${ACCENTS[accent]}`}
+          >
+            {icon}
+          </span>
+        )}
         {label}
       </label>
       <input

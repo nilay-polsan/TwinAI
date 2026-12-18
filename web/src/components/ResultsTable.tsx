@@ -8,13 +8,13 @@ export function ResultsTable({ points }: { points: Point[] }) {
       role="region"
       aria-label={tr.sim.scrollRegion}
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      className="overflow-x-auto rounded-xl border border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
     >
       {/* The table keeps a readable minimum width and scrolls inside its region instead of squeezing the amounts together. */}
       <table className="w-full min-w-md border-collapse text-right tabular-nums">
         <caption className="sr-only">{tr.sim.resultsTitle}</caption>
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-sm text-slate-700">
+          <tr className="border-b border-slate-200 bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-sm text-slate-800">
             <th scope="col" className="px-4 py-2.5 text-left whitespace-nowrap">
               {tr.sim.columns.year}
             </th>
@@ -33,7 +33,7 @@ export function ResultsTable({ points }: { points: Point[] }) {
           {points.map((p) => (
             <tr
               key={p.years}
-              className="border-b border-slate-100 last:border-b-0 hover:bg-indigo-50/50"
+              className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
             >
               <th scope="row" className="px-4 py-2.5 text-left font-medium whitespace-nowrap">
                 {tr.sim.year(p.years)}

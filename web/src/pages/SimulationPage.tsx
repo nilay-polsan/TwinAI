@@ -5,6 +5,7 @@ import { AssistantPanel } from '../components/AssistantPanel';
 import { ProjectionChart } from '../components/ProjectionChart';
 import { Field } from '../components/Field';
 import { ResultsTable } from '../components/ResultsTable';
+import { ResultTiles } from '../components/ResultTiles';
 import {
   ApiError,
   NetworkError,
@@ -25,6 +26,62 @@ const REFERENCE = {
   monthlyDues: '200',
   ratePercent: '20',
 };
+
+// Decorative icons for the form fields (aria-hidden by Field); the label stays the accessible name.
+const iconProps = {
+  width: 14,
+  height: 14,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+const ICON_FUND = (
+  <svg {...iconProps}>
+    <path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3 3 8h18z" />
+  </svg>
+);
+const ICON_MEMBERS = (
+  <svg {...iconProps}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2" />
+  </svg>
+);
+const ICON_DUES = (
+  <svg {...iconProps}>
+    <rect x="3" y="6" width="18" height="12" rx="2.5" />
+    <circle cx="12" cy="12" r="2.5" />
+  </svg>
+);
+const ICON_RATE = (
+  <svg {...iconProps}>
+    <path d="m4 17 6-6 4 4 6-8M15 7h5v5" />
+  </svg>
+);
+
+// A saved scenario's identity dot: the colour comes from its id, so it stays the same across reloads and carries no
+// meaning about the figures (spec 0002).
+const DOT_COLORS = [
+  'bg-indigo-500',
+  'bg-violet-500',
+  'bg-fuchsia-500',
+  'bg-pink-500',
+  'bg-orange-500',
+  'bg-amber-500',
+  'bg-teal-500',
+  'bg-sky-500',
+] as const;
+
+function dotColor(id: string): string {
+  let sum = 0;
+  for (const ch of id) sum += ch.codePointAt(0) ?? 0;
+  return DOT_COLORS[sum % DOT_COLORS.length] ?? DOT_COLORS[0];
+}
+
+const PRIMARY_BUTTON =
+  'rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700';
 
 const MIN_COMPARED = 2;
 const MAX_COMPARED = 5;
@@ -227,18 +284,28 @@ export function SimulationPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <header className="flex flex-col gap-2 px-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{tr.sim.title}</h1>
-          <SampleDataBadge />
+      <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-700 via-violet-700 to-fuchsia-700 p-6 text-white shadow-lg shadow-violet-500/20 md:p-8">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-cyan-300/15 blur-3xl"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-pink-300/15 blur-3xl"
+        />
+        <div className="relative flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">{tr.sim.title}</h1>
+            <SampleDataBadge />
+          </div>
+          <p className="max-w-2xl text-white">{tr.sim.intro}</p>
+          <ProjectionNote className="text-white" />
         </div>
-        <p className="max-w-2xl text-slate-700">{tr.sim.intro}</p>
-        <ProjectionNote />
       </header>
 
       <form
         onSubmit={calculate}
-        className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6 sm:grid-cols-2"
+        className="grid gap-5 rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white p-5 shadow-sm md:p-6 sm:grid-cols-2"
         noValidate
       >
         <Field
@@ -250,6 +317,8 @@ export function SimulationPage() {
           error={errors.initialFund}
           hint={tr.sim.hints.money}
           inputMode="decimal"
+          icon={ICON_FUND}
+          accent="indigo"
         />
         <Field
           label={tr.sim.fields.memberCount}
@@ -259,6 +328,8 @@ export function SimulationPage() {
           }}
           error={errors.memberCount}
           inputMode="numeric"
+          icon={ICON_MEMBERS}
+          accent="sky"
         />
         <Field
           label={tr.sim.fields.monthlyDues}
@@ -269,6 +340,8 @@ export function SimulationPage() {
           error={errors.monthlyDues}
           hint={tr.sim.hints.money}
           inputMode="decimal"
+          icon={ICON_DUES}
+          accent="teal"
         />
         <Field
           label={tr.sim.fields.ratePercent}
@@ -279,6 +352,8 @@ export function SimulationPage() {
           error={errors.ratePercent}
           hint={tr.sim.hints.ratePercent}
           inputMode="decimal"
+          icon={ICON_RATE}
+          accent="fuchsia"
         />
         <div className="flex flex-col gap-2 sm:col-span-2">
           {errors.form && (
@@ -292,7 +367,7 @@ export function SimulationPage() {
           <button
             type="submit"
             disabled={calculating}
-            className="self-start rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white shadow-sm motion-safe:transition motion-safe:duration-150 hover:bg-indigo-700 active:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-70"
+            className={`self-start ${PRIMARY_BUTTON} disabled:opacity-70`}
           >
             {calculating ? tr.sim.calculating : tr.sim.calculate}
           </button>
@@ -301,7 +376,7 @@ export function SimulationPage() {
 
       <section
         aria-labelledby="results-title"
-        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
+        className="flex flex-col gap-4 rounded-2xl border border-slate-200 border-t-4 border-t-violet-500 bg-white p-5 shadow-sm md:p-6"
       >
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="results-title" className="text-xl font-semibold tracking-tight">
@@ -320,12 +395,15 @@ export function SimulationPage() {
             {result.openedName && result.openedAt && (
               <p role="status">{tr.sim.opened(result.openedName, result.openedAt)}</p>
             )}
-            <ProjectionChart points={result.points} />
+            <div className="grid items-center gap-5 lg:grid-cols-2">
+              <ResultTiles points={result.points} />
+              <ProjectionChart points={result.points} />
+            </div>
             <ResultsTable points={result.points} />
             {!result.openedName && (
               <form
                 onSubmit={save}
-                className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-4"
+                className="flex flex-wrap items-end gap-3 rounded-xl bg-linear-to-r from-indigo-50 to-fuchsia-50 p-4"
                 noValidate
               >
                 <Field
@@ -337,7 +415,7 @@ export function SimulationPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl border border-indigo-300 bg-white px-4 py-2.5 font-medium text-indigo-900 motion-safe:transition motion-safe:duration-150 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-70"
+                  className="rounded-xl border border-violet-400 bg-white px-4 py-2.5 font-semibold text-violet-900 motion-safe:transition motion-safe:duration-150 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70"
                 >
                   {saving ? tr.sim.saving : tr.sim.save}
                 </button>
@@ -361,7 +439,7 @@ export function SimulationPage() {
 
       <section
         aria-labelledby="saved-title"
-        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
+        className="flex flex-col gap-4 rounded-2xl border border-slate-200 border-t-4 border-t-fuchsia-500 bg-white p-5 shadow-sm md:p-6"
       >
         <h2 id="saved-title" className="text-xl font-semibold tracking-tight">
           {tr.sim.savedTitle}
@@ -381,8 +459,12 @@ export function SimulationPage() {
             {list.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 motion-safe:transition motion-safe:duration-150 hover:bg-slate-50"
+                className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 motion-safe:transition motion-safe:duration-150 hover:bg-violet-50/60"
               >
+                <span
+                  aria-hidden="true"
+                  className={`size-3 shrink-0 rounded-full ring-4 ring-white ${dotColor(item.id)}`}
+                />
                 <label className="flex min-w-0 items-center gap-2">
                   <input
                     type="checkbox"
@@ -390,7 +472,7 @@ export function SimulationPage() {
                     onChange={(event) => {
                       toggle(item.id, event.target.checked);
                     }}
-                    className="size-4 accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                    className="size-4 accent-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
                 </label>
@@ -421,7 +503,7 @@ export function SimulationPage() {
               onClick={() => {
                 void navigate({ pathname: '/compare', search: `?ids=${selected.join(',')}` });
               }}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white shadow-sm motion-safe:transition motion-safe:duration-150 hover:bg-indigo-700 active:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60"
+              className={`${PRIMARY_BUTTON} disabled:opacity-60`}
             >
               {tr.compare.action}
             </button>
