@@ -28,9 +28,9 @@ export function Layout() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-aurora"
       >
-        <span className="absolute -top-40 -left-40 size-176 rounded-full bg-indigo-400/24 blur-3xl will-change-transform motion-safe:animate-aurora-a" />
-        <span className="absolute top-1/4 -right-48 size-160 rounded-full bg-fuchsia-400/28 blur-3xl will-change-transform motion-safe:animate-aurora-b" />
-        <span className="absolute -bottom-48 left-1/4 size-184 rounded-full bg-cyan-300/40 blur-3xl will-change-transform motion-safe:animate-aurora-c" />
+        <span className="absolute -top-40 -left-40 size-176 rounded-full bg-indigo-400/24 blur-3xl motion-safe:will-change-transform motion-safe:animate-aurora-a" />
+        <span className="absolute top-1/4 -right-48 size-160 rounded-full bg-fuchsia-400/28 blur-3xl motion-safe:will-change-transform motion-safe:animate-aurora-b" />
+        <span className="absolute -bottom-48 left-1/4 size-184 rounded-full bg-cyan-300/40 blur-3xl motion-safe:will-change-transform motion-safe:animate-aurora-c" />
       </div>
       {/* Below 768 px a strip across the top (name + the one menu item); from 768 px the sidebar. */}
       <aside className="glass-dark relative isolate z-20 flex flex-wrap items-center gap-x-6 gap-y-2 overflow-hidden border-b px-4 py-3 text-white md:sticky md:top-0 md:block md:h-screen md:w-64 md:shrink-0 md:border-r md:border-b-0 md:px-4 md:py-6">
@@ -108,7 +108,7 @@ export function Layout() {
           />
         </header>
         {logoutFailed && (
-          <p role="alert" className="px-4 pt-2 font-medium text-rose-800 md:px-8">
+          <p role="alert" className="px-4 pt-2 font-medium text-rose-900 md:px-8">
             {tr.logoutFailed}
           </p>
         )}
