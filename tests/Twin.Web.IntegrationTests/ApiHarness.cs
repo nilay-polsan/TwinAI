@@ -23,8 +23,17 @@ public sealed class TwinFactory(string connectionString, string? adminUser = "ad
     /// <summary>Every log entry that carried an exception: category, level and the exception's full text (spec 0014 review L-1).</summary>
     public ConcurrentQueue<string> LogExceptions { get; } = new();
 
-    /// <summary>The exceptions logged by any host of this test run, newest last (spec 0043): what a 500 is explained with. Hosts of one collection run one after the other, so the tail belongs to the failing test.</summary>
+    /// <summary>The exceptions logged by the hosts of this test run since the latest host started, newest last (spec 0043): what a 500 is explained with. All test classes share one collection and run one after the other; a delayed line of an earlier host can still show, so it is a lead, not proof.</summary>
     public static ConcurrentQueue<string> RecentLogExceptions { get; } = new();
+
+    // A new host starts with an empty tail, so a 500 is not explained with the deliberate exceptions an earlier test provoked (spec 0043 review O-1).
+    private readonly bool _tailCleared = ClearTail();
+
+    private static bool ClearTail()
+    {
+        RecentLogExceptions.Clear();
+        return true;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -154,7 +163,7 @@ internal static class ServerError
         throw new XunitException(
             $"The server answered 500 to {request.Method} {request.RequestUri?.PathAndQuery} after {answered.Milliseconds} ms."
             + $"{Environment.NewLine}Response body: {Cut(body)}"
-            + $"{Environment.NewLine}Exceptions the application logged ({logged.Count}): {(logged.Count == 0 ? "none" : Cut(string.Join(Environment.NewLine + "---" + Environment.NewLine, logged.TakeLast(3))))}");
+            + $"{Environment.NewLine}Exceptions the application logged since this test's host started, newest first, last {Math.Min(3, logged.Count)} of {logged.Count} (a lead, not proof; the CI database is single-use): {(logged.Count == 0 ? "none" : string.Join(Environment.NewLine + "---" + Environment.NewLine, logged.TakeLast(3).Reverse().Select(Cut)))}");
     }
 
     private static string Cut(string text) => text.Length <= Shown ? text : text[..Shown] + "… (cut)";
