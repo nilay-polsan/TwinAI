@@ -20,6 +20,9 @@ export const tr = {
     tagline: 'Fonun geleceğini birlikte görün',
     pitch:
       'Aidat senaryolarını saniyeler içinde hesaplayın; 1., 3. ve 5. yıl sonundaki fon büyüklüğünü yan yana inceleyin.',
+    cardFund: 'Fon büyüklüğü',
+    cardMembers: 'Üye sayısı',
+    cardDues: 'Aylık aidat',
   },
   sim: {
     title: 'Finansal Simülasyon',
