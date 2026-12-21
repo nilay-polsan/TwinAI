@@ -29,6 +29,7 @@ export function ProjectionChart({ points }: { points: Point[] }) {
   const uid = useId().replace(/:/g, '');
   const lineGradient = `line-${uid}`;
   const areaGradient = `area-${uid}`;
+  const glowFilter = `glow-${uid}`;
   const last = points.at(-1);
   if (!last) {
     return null;
@@ -103,10 +104,28 @@ export function ProjectionChart({ points }: { points: Point[] }) {
             <stop offset="0%" stopColor={SCENARIO_FROM} />
             <stop offset="100%" stopColor={SCENARIO_TO} />
           </linearGradient>
-          <linearGradient id={areaGradient} x1="0" x2="0" y1="0" y2="1">
+          <linearGradient
+            id={areaGradient}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            x2="0"
+            y1={TOP}
+            y2={TOP + PLOT_HEIGHT}
+          >
             <stop offset="0%" stopColor={SCENARIO_COLOR} stopOpacity={0.32} />
             <stop offset="100%" stopColor={SCENARIO_TO} stopOpacity={0.02} />
           </linearGradient>
+          {/* The filter area is the whole drawing, not the line's own box: a flat line has no height and would vanish. */}
+          <filter
+            id={glowFilter}
+            filterUnits="userSpaceOnUse"
+            x={0}
+            y={0}
+            width={WIDTH}
+            height={HEIGHT}
+          >
+            <feGaussianBlur stdDeviation={4} />
+          </filter>
         </defs>
         {gridY.map((gy) => (
           <line
@@ -131,6 +150,18 @@ export function ProjectionChart({ points }: { points: Point[] }) {
           strokeLinejoin="round"
         />
         <polyline
+          data-glow="scenario"
+          aria-hidden="true"
+          points={line(scenario)}
+          fill="none"
+          stroke={`url(#${lineGradient})`}
+          strokeWidth={7}
+          strokeOpacity={0.55}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          filter={`url(#${glowFilter})`}
+        />
+        <polyline
           data-series="scenario"
           points={line(scenario)}
           fill="none"
@@ -152,6 +183,15 @@ export function ProjectionChart({ points }: { points: Point[] }) {
             strokeWidth={2}
           />
         ))}
+        <circle
+          data-halo="scenario"
+          aria-hidden="true"
+          cx={x(last.years)}
+          cy={y(Number(last.scenarioFundSizeTry))}
+          r={11}
+          fill={SCENARIO_COLOR}
+          fillOpacity={0.18}
+        />
         {points.map((p, i) => (
           <circle
             key={`s${String(p.years)}`}

@@ -16,24 +16,24 @@ export function ResultTiles({ points }: { points: Point[] }) {
     return null;
   }
   return (
-    <ul aria-label={tr.sim.tiles.label} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+    <ul aria-label={tr.sim.tiles.label} className="grid gap-5 xl:grid-cols-3">
       {points.map((p, i) => {
         const tone = TONES[i % TONES.length] ?? TONES[0];
         return (
           <li
             key={p.years}
             data-tone={i % TONES.length}
-            className={`relative overflow-hidden rounded-2xl bg-linear-to-br ${tone} p-4 text-white shadow-md`}
+            className={`relative overflow-hidden rounded-3xl bg-linear-to-br ${tone} p-5 text-white shadow-xl ring-1 ring-white/20 motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-2xl`}
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-white/10 blur-sm"
+              className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full bg-white/10 blur-sm"
             />
             <span className="relative inline-block rounded-full bg-black/20 px-2.5 py-0.5 text-xs font-bold tracking-wide">
               {tr.sim.year(p.years)}
             </span>
             <p className="relative mt-2 text-xs font-medium text-white">{tr.sim.chart.scenario}</p>
-            <p className="relative text-xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">
+            <p className="relative text-2xl font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-3xl">
               {formatMoney(p.scenarioFundSizeTry)}
             </p>
             <p className="relative mt-1 text-xs text-white">{tr.sim.chart.base}</p>

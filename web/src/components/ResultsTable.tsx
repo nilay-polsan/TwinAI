@@ -8,7 +8,7 @@ export function ResultsTable({ points }: { points: Point[] }) {
       role="region"
       aria-label={tr.sim.scrollRegion}
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      className="overflow-x-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
     >
       {/* The table keeps a readable minimum width and scrolls inside its region instead of squeezing the amounts together. */}
       <table className="w-full min-w-md border-collapse text-right tabular-nums">

@@ -233,3 +233,35 @@ describe('ProjectionChart flat line gradient (spec 0036 review O-3)', () => {
     expect(gradient?.getAttribute('gradientUnits')).toBe('userSpaceOnUse');
   });
 });
+
+describe('ProjectionChart glow (spec 0041)', () => {
+  const flat = [1, 3, 5].map((years) => ({
+    years,
+    baseFundSizeTry: '100.00',
+    scenarioFundSizeTry: '100.00',
+    differenceTry: '0.00',
+  })) satisfies Point[];
+
+  it('draws a decorative glow line under the scenario line, without adding a second data series', () => {
+    const { container } = render(<ProjectionChart points={GROWING} />);
+
+    const glow = container.querySelector('polyline[data-glow="scenario"]');
+    const line = container.querySelector('polyline[data-series="scenario"]');
+    expect(glow).not.toBeNull();
+    expect(glow?.getAttribute('aria-hidden')).toBe('true');
+    expect(glow?.getAttribute('points')).toBe(line?.getAttribute('points'));
+    expect(container.querySelectorAll('polyline[data-series]')).toHaveLength(2);
+  });
+
+  it('measures the gradients and the glow filter in the drawing, not in the line box, so a flat line is still painted', () => {
+    const { container } = render(<ProjectionChart points={flat} />);
+
+    for (const gradient of container.querySelectorAll('linearGradient')) {
+      expect(gradient.getAttribute('gradientUnits')).toBe('userSpaceOnUse');
+    }
+    // A filter on a box with no height (every value equal) draws nothing unless its area is given in drawing units.
+    expect(container.querySelector('filter')?.getAttribute('filterUnits')).toBe('userSpaceOnUse');
+    const glow = container.querySelector('polyline[data-glow="scenario"]');
+    expect(glow?.getAttribute('filter')).toMatch(/^url\(#.+\)$/);
+  });
+});
