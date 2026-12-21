@@ -23,6 +23,7 @@ Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yer
 | Vade | `Term` | Taksit sayısı, ay cinsinden (1 ile 360) | |
 | Taksit | `Installment` | Bir ayda ödenen tutar: faiz payı + anapara payı | |
 | Ödeme planı | `RepaymentSchedule` | Her ay için taksit, faiz payı, anapara payı ve kalan borç; toplamlarıyla | Geri ödeme yöntemi: eşit taksit (`Annuity`), eşit anapara (`EqualPrincipal`), tek ödemeli (`Bullet`) |
+| Gecikme (yaşlandırma) | `Aging` | Vadesi gelmiş ve ödenmemiş taksitlerin, kaç ay geç kaldığına göre dilimlere ayrılmış dökümü: Güncel, 1–30, 31–60, 61–90, 90+ gün | Gecikme faizi/cezası değildir; yalnızca ödenmemiş taksit tutarını gösterir |
 
 ## Business rules
 - **BR-1:** Para birimi TRY; parasal değerler `decimal`, `double`/`float` yasak.
@@ -36,6 +37,7 @@ Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yer
 - **BR-9:** Karşılaştırma modülü en az üç senaryoyu aynı anda gösterir.
 - **BR-10:** Borçlanma hesaplayıcısı bağımsızdır: tek bir borcun ödeme planını hesaplar, kaydedilmez ve Sandık'ın fon büyüklüğü projeksiyonuna karışmaz (yükümlülükler hâlâ kapsam dışıdır, `docs/architecture.md`).
 - **BR-11:** Yıllık faiz oranı nominaldir: aylık oran = yıllık oran / 12 (bileşik eşdeğer değil). Aylık oran girilirse olduğu gibi kullanılır. Sıfır faiz geçerlidir.
+- **BR-12:** Yaşlandırmada "bugün" bir girdidir (kaçıncı ayın sonu; sistem saati yok, BR-5). Bir ay 30 gün sayılır, takvim yoktur: bir taksidin gecikme günü = (bugünün ayı − taksit ayı) × 30. Ödemeler taksitlere en eskiden başlayarak dağıtılır, kısmi ödeme mümkündür. Gecikme faizi ve ceza hesaplanmaz. Ondalık gösterim sınırı yüzünden (28 basamak) ödenen tutar ile plan toplamı arasında 1e-9 TRY altındaki fark ödenmiş sayılır (bir ödeme en çok 6 ondalık taşıdığından gerçek bir eksik ya da fazla bunun altına saklanamaz).
 
 ## Key domain invariants
 - Frontend ve AI asistan finansal sayı **üretmez**; yalnızca `Twin.Simulation` çıktısı gösterilir/yorumlanır.
