@@ -132,7 +132,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
             edit(setPaid, v);
           }}
           error={errors.paid}
-          hint={t.hints.paid}
+          hint={`${t.hints.paid} ${t.hints.paidRounding}`}
           inputMode="decimal"
           accent="teal"
         />
