@@ -74,6 +74,47 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/**
+ * The fake server's answer to POST /api/loan/schedule (spec 0044): a schedule with one row per month whose figures are fixed
+ * text, so a test can see the screen show what it was given. Test code plays the server here; the UI never computes these.
+ */
+function loanSchedule(body: unknown): Response {
+  const request = body as {
+    principalTry: string;
+    rate: string;
+    ratePeriod: string;
+    termMonths: string;
+    method: string;
+    side: string;
+  };
+  if (request.termMonths === '999') {
+    return json(
+      {
+        title: 'Girdi geçersiz.',
+        errors: { term: ['Vade 1 ile 360 ay arasında olmalıdır.'] },
+        codes: { term: ['outOfRange'] },
+      },
+      400,
+    );
+  }
+  const months = Number(request.termMonths);
+  const rows = Array.from({ length: months }, (_, i) => ({
+    month: i + 1,
+    installmentTry: '845.5959',
+    interestTry: '200',
+    principalTry: '645.5959',
+    remainingTry: String((months - i - 1) * 1000),
+  }));
+  return json({
+    source: 'Synthetic',
+    side: request.side,
+    method: request.method,
+    monthlyRate: request.ratePeriod === 'annual' ? '0.0025' : request.rate,
+    rows,
+    totals: { totalInterestTry: '1347.1', totalPaymentTry: '11347.1' },
+  });
+}
+
 /** The fake server's answer to GET /api/scenarios/compare (test code plays the server here; the UI never does this). */
 async function compare(server: FakeServer, url: string): Promise<Response> {
   if (server.compareGate) await server.compareGate;
@@ -214,6 +255,11 @@ export function installFakeServer(): FakeServer {
           );
         }
         return json({ source: 'Synthetic', points: REFERENCE_POINTS });
+      }
+
+      if (input === '/api/loan/schedule') {
+        if (server.gate) await server.gate;
+        return loanSchedule(body);
       }
 
       if (input === '/api/scenarios' && method === 'GET') {
