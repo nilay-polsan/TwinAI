@@ -16,7 +16,7 @@ public sealed class LoanScheduleUseCase
         var errors = new List<ValidationError>();
         var principal = InputParser.ParseDecimal(errors, "principal", request.PrincipalTry);
         var rate = InputParser.ParseDecimal(errors, "rate", request.Rate);
-        var term = ParseTerm(errors, request.TermMonths);
+        var term = ParseWholeNumber(errors, "term", request.TermMonths, 1);
         var period = ParseChoice(errors, "ratePeriod", request.RatePeriod, RatePeriod.Monthly, ("monthly", RatePeriod.Monthly), ("annual", RatePeriod.Annual));
         var method = ParseChoice(errors, "method", request.Method, RepaymentMethod.Annuity,
             ("annuity", RepaymentMethod.Annuity), ("equalPrincipal", RepaymentMethod.EqualPrincipal), ("bullet", RepaymentMethod.Bullet));
@@ -34,7 +34,7 @@ public sealed class LoanScheduleUseCase
             : Result<LoanScheduleResponse>.Failure(all);
     }
 
-    private static string MethodName(RepaymentMethod method) => method switch
+    internal static string MethodName(RepaymentMethod method) => method switch
     {
         RepaymentMethod.EqualPrincipal => "equalPrincipal",
         RepaymentMethod.Bullet => "bullet",
@@ -42,25 +42,25 @@ public sealed class LoanScheduleUseCase
     };
 
     /// <summary>A whole number of months; a fraction ("12.0") is refused like a member count, a value beyond the int range is clamped so the engine rejects it as out of range.</summary>
-    private static int ParseTerm(List<ValidationError> errors, string? text)
+    internal static int ParseWholeNumber(List<ValidationError> errors, string field, string? text, int placeholder)
     {
         var before = errors.Count;
-        var value = InputParser.ParseDecimal(errors, "term", text);
+        var value = InputParser.ParseDecimal(errors, field, text);
         if (errors.Count > before)
         {
-            return 1;
+            return placeholder;
         }
 
         if ((decimal.GetBits(value)[3] >> 16 & 0xFF) != 0)
         {
-            errors.Add(new ValidationError("term", InputErrorCodes.NotAnInteger));
-            return 1;
+            errors.Add(new ValidationError(field, InputErrorCodes.NotAnInteger));
+            return placeholder;
         }
 
         return value > int.MaxValue ? int.MaxValue : value < int.MinValue ? int.MinValue : (int)value;
     }
 
-    private static T ParseChoice<T>(List<ValidationError> errors, string field, string? text, T placeholder, params (string Name, T Value)[] choices)
+    internal static T ParseChoice<T>(List<ValidationError> errors, string field, string? text, T placeholder, params (string Name, T Value)[] choices)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
