@@ -24,6 +24,10 @@ export const tr = {
     cardMembers: 'Üye sayısı',
     cardDues: 'Aylık aidat',
   },
+  money: {
+    read: 'Okunan değer:',
+    note: 'Binlik ayırıcı nokta kullanabilirsiniz; ondalık için virgül.',
+  },
   sim: {
     title: 'Finansal Simülasyon',
     intro: 'Aidat artışının 1., 3. ve 5. yıl sonundaki fon büyüklüğüne etkisini hesaplayın.',
@@ -174,6 +178,22 @@ export const tr = {
         band: 'Dilim',
         count: 'Taksit sayısı',
         amount: 'Tutar (TRY)',
+      },
+    },
+    compare: {
+      title: 'Yöntem karşılaştırması',
+      intro:
+        'Formdaki tutar, faiz ve vade için üç geri ödeme yöntemini yan yana görün. Rakamlar sunucudan gelir; sıra ve renk bir değer yargısı taşımaz.',
+      action: 'Yöntemleri karşılaştır',
+      calculating: 'Karşılaştırılıyor…',
+      table: {
+        caption: 'Yöntem karşılaştırması',
+        scrollRegion: 'Yöntem karşılaştırma tablosu (kaydırılabilir)',
+        method: 'Yöntem',
+        first: 'İlk taksit (TRY)',
+        last: 'Son taksit (TRY)',
+        interest: 'Toplam faiz (TRY)',
+        total: 'Toplam ödeme (TRY)',
       },
     },
     table: {

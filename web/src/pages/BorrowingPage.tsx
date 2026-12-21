@@ -4,6 +4,7 @@ import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
 import { LoanAgingPanel } from '../components/LoanAgingPanel';
 import { LoanBalanceChart } from '../components/LoanBalanceChart';
+import { LoanMethodCompare } from '../components/LoanMethodCompare';
 import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
 import {
@@ -14,7 +15,7 @@ import {
   type LoanInput,
   type LoanSchedule,
 } from '../lib/api';
-import { normalizeNumber, percentToRatio } from '../lib/inputs';
+import { moneyReading, normalizeMoney, normalizeNumber, percentToRatio } from '../lib/inputs';
 import { tr } from '../lib/tr';
 
 const iconProps = {
@@ -93,7 +94,7 @@ const SERVER_FIELD: Record<string, FieldKey> = {
 /** What the server receives: invariant text; judging it (range, decimals, number or not) is the server's job. */
 function toWire(form: FormState): LoanInput {
   return {
-    principalTry: normalizeNumber(form.principal),
+    principalTry: normalizeMoney(form.principal),
     rate: percentToRatio(form.rate),
     ratePeriod: form.period,
     termMonths: normalizeNumber(form.term),
@@ -210,7 +211,8 @@ export function BorrowingPage() {
             change('principal', v);
           }}
           error={errors.principal}
-          hint={tr.loan.hints.principal}
+          hint={`${tr.loan.hints.principal} ${tr.money.note}`}
+          reading={moneyReading(form.principal)}
           inputMode="decimal"
           icon={ICON_PRINCIPAL}
           accent="indigo"
@@ -283,6 +285,11 @@ export function BorrowingPage() {
           </button>
         </div>
       </form>
+
+      <div className={CARD}>
+        <CardAccent from="from-indigo-500" via="via-sky-500" to="to-teal-500" />
+        <LoanMethodCompare loan={toWire(form)} />
+      </div>
 
       <section aria-labelledby="loan-results-title" className="grid gap-5 lg:grid-cols-12">
         <div className={`${CARD} flex flex-col gap-3 lg:col-span-12`}>
