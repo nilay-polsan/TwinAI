@@ -1,5 +1,6 @@
 using System.Globalization;
 using Twin.Application;
+using Twin.Simulation;
 
 namespace Twin.Web.Api;
 
@@ -46,6 +47,13 @@ public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentT
 
 public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals);
 
+// Spec 0046: the age of the unpaid instalments of a loan. Money is a string; band is a stable code (current, days1To30, days31To60, days61To90, over90).
+public sealed record LoanAgingBucketDto(string Band, string OverdueTry, int InstallmentCount);
+
+public sealed record LoanAgingTotalsDto(string TotalOverdueTry, string NotYetDueTry, string RemainingPrincipalTry);
+
+public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals);
+
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
 public sealed record DifferencePointDto(int Years, string DifferenceTry);
@@ -70,6 +78,23 @@ internal static class Mapping
         Text(r.Schedule.MonthlyRate),
         r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry))).ToList(),
         new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)));
+
+    public static LoanAgingDto ToDto(LoanAgingResponse r) => new(
+        r.Source.ToString(),
+        r.Side,
+        r.Method,
+        r.AsOfMonth,
+        r.Aging.Buckets.Select(b => new LoanAgingBucketDto(BandCode(b.Band), Text(b.OverdueTry), b.InstallmentCount)).ToList(),
+        new LoanAgingTotalsDto(Text(r.Aging.TotalOverdueTry), Text(r.Aging.NotYetDueTry), Text(r.Aging.RemainingPrincipalTry)));
+
+    private static string BandCode(AgingBand band) => band switch
+    {
+        AgingBand.Current => "current",
+        AgingBand.Days1To30 => "days1To30",
+        AgingBand.Days31To60 => "days31To60",
+        AgingBand.Days61To90 => "days61To90",
+        _ => "over90",
+    };
 
     public static SimulationDto ToDto(SimulationResponse r) => new(r.Source.ToString(), r.Points.Select(ToDto).ToList());
 

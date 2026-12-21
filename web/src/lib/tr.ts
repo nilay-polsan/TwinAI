@@ -139,6 +139,43 @@ export const tr = {
         `Kalan borç: ${String(from)}. ay ile ${String(to)}. ay arası`,
       month: (n: number) => `${String(n)}. ay`,
     },
+    aging: {
+      title: { lender: 'Alacak yaşlandırması', borrower: 'Borç yaşlandırması' },
+      intro:
+        'Bugünün kaçıncı ayın sonu olduğunu ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
+      rule: 'Her ay 30 gün sayılır; ödemeler en eski taksitten başlayarak dağıtılır; gecikme faizi ya da ceza hesaplanmaz.',
+      fields: { month: 'Kaçıncı ay (bugün)', paid: 'Bugüne dek ödenen (TRY)' },
+      hints: {
+        month: '0 ile vade arası; o ayın sonu "bugün" sayılır.',
+        paid: 'En çok 6 ondalık basamak.',
+      },
+      calculate: 'Yaşlandırmayı hesapla',
+      calculating: 'Hesaplanıyor…',
+      bands: {
+        current: 'Güncel',
+        days1To30: '1–30 gün',
+        days31To60: '31–60 gün',
+        days61To90: '61–90 gün',
+        over90: '90+ gün',
+      },
+      totals: {
+        label: 'Yaşlandırma özeti',
+        overdue: 'Vadesi gelmiş, ödenmemiş',
+        notYetDue: 'Vadesi gelmemiş',
+        remaining: 'Plana göre kalan anapara',
+      },
+      chart: {
+        title: 'Dilimlere göre ödenmemiş tutar (TRY)',
+        label: (parts: string) => `Dilimlere göre ödenmemiş tutar: ${parts}`,
+      },
+      table: {
+        caption: 'Gecikme dilimleri',
+        scrollRegion: 'Gecikme dilimleri tablosu (kaydırılabilir)',
+        band: 'Dilim',
+        count: 'Taksit sayısı',
+        amount: 'Tutar (TRY)',
+      },
+    },
     table: {
       caption: 'Ay ay ödeme planı',
       scrollRegion: 'Ödeme planı tablosu (kaydırılabilir)',

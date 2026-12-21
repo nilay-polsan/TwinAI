@@ -45,6 +45,12 @@ internal static class ApiEndpoints
             return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : ErrorMessages.Validation(result.Errors);
         });
 
+        api.MapPost("/loan/aging", (LoanAgingRequest? request, LoanAgingUseCase useCase) =>
+        {
+            var result = useCase.Execute(request);
+            return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : ErrorMessages.Validation(result.Errors);
+        });
+
         api.MapPost("/scenarios", async (SaveScenarioRequest request, SaveScenarioUseCase useCase, CancellationToken ct) =>
         {
             var result = await useCase.ExecuteAsync(request, ct);

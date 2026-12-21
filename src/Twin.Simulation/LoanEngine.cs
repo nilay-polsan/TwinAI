@@ -33,6 +33,105 @@ public static class LoanEngine
         }
     }
 
+    /// <summary>Days a month counts for the age of an instalment (spec 0046, BR-12): there is no calendar, so the age is the months late times 30.</summary>
+    private const int DaysPerMonth = 30;
+
+    /// <summary>
+    /// A billionth of a lira (as in spec 0044): a decimal carries 28 digits, so a plan total can sit about 1e-24 from the figure a person types
+    /// (12 345.67 over 37 months repeats). A payment has six decimals at most, so a real shortage or excess is a millionth at the least and never hides in it.
+    /// </summary>
+    private const decimal Tolerance = 0.000000001m;
+
+    /// <summary>
+    /// The age of the unpaid instalments at month <paramref name="asOfMonth"/> (spec 0046): the payments (<paramref name="paidTry"/> in all) cover the oldest
+    /// instalments first; every due instalment (month up to <paramref name="asOfMonth"/>) keeps its unpaid part, aged by the months late. No rounding, no clock.
+    /// </summary>
+    public static Result<LoanAging> Aging(LoanInput input, int asOfMonth, decimal paidTry)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = Validate(input);
+        var planIsValid = errors.Count == 0;
+
+        // A month can only be judged against a term that is itself valid, and a payment only against a plan that exists.
+        var termIsValid = input.TermMonths is >= 1 and <= MaxTermMonths;
+        if (asOfMonth < 0 || (termIsValid && asOfMonth > input.TermMonths))
+        {
+            errors.Add(new ValidationError("asOfMonth", ValidationCodes.OutOfRange));
+        }
+
+        if (paidTry < 0m)
+        {
+            errors.Add(new ValidationError("paidTry", ValidationCodes.OutOfRange));
+        }
+        else if (Scale(paidTry) > MaxDecimals)
+        {
+            errors.Add(new ValidationError("paidTry", ValidationCodes.TooManyDecimals));
+        }
+
+        LoanSchedule? schedule = null;
+        if (planIsValid)
+        {
+            var planned = Schedule(input);
+            if (!planned.IsSuccess)
+            {
+                return Result<LoanAging>.Failure([.. errors, .. planned.Errors]);
+            }
+
+            schedule = planned.Value!;
+            if (paidTry > schedule.TotalPaymentTry + Tolerance && !errors.Any(e => e.Field == "paidTry"))
+            {
+                errors.Add(new ValidationError("paidTry", ValidationCodes.OutOfRange));
+            }
+        }
+
+        return errors.Count > 0 ? Result<LoanAging>.Failure(errors) : Result<LoanAging>.Success(Age(input.PrincipalTry, schedule!, asOfMonth, paidTry));
+    }
+
+    private static LoanAging Age(decimal principal, LoanSchedule schedule, int asOfMonth, decimal paidTry)
+    {
+        var amounts = new decimal[5];
+        var counts = new int[5];
+        decimal notYetDue = 0m;
+        decimal due = 0m;
+
+        foreach (var row in schedule.Rows)
+        {
+            // The payments cover the oldest instalments first, so the unpaid part of an instalment is what its running total of instalments
+            // exceeds the payments by (at most the instalment itself). The running total is built the way TotalPaymentTry is, so paying
+            // exactly the plan leaves exactly zero: taking the payments off instalment by instalment would leave a 1e-24 residue to count.
+            due += row.InstallmentTry;
+            var unpaid = Math.Min(row.InstallmentTry, Math.Max(0m, due - paidTry));
+            if (unpaid <= Tolerance)
+            {
+                continue;
+            }
+
+            if (row.Month > asOfMonth)
+            {
+                notYetDue += unpaid;
+                continue;
+            }
+
+            var band = (int)BandOf((asOfMonth - row.Month) * DaysPerMonth);
+            amounts[band] += unpaid;
+            counts[band]++;
+        }
+
+        var buckets = Enum.GetValues<AgingBand>().Select(b => new AgingBucket(b, amounts[(int)b], counts[(int)b])).ToList();
+        var remaining = asOfMonth == 0 ? principal : schedule.Rows[asOfMonth - 1].RemainingTry;
+        return new LoanAging(buckets, amounts.Sum(), notYetDue, remaining);
+    }
+
+    private static AgingBand BandOf(int daysLate) => daysLate switch
+    {
+        <= 0 => AgingBand.Current,
+        <= 30 => AgingBand.Days1To30,
+        <= 60 => AgingBand.Days31To60,
+        <= 90 => AgingBand.Days61To90,
+        _ => AgingBand.Over90,
+    };
+
     private static List<ValidationError> Validate(LoanInput input)
     {
         var errors = new List<ValidationError>();

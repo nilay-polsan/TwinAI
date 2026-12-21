@@ -32,6 +32,29 @@ export interface LoanSchedule {
   totals: { totalInterestTry: string; totalPaymentTry: string };
 }
 
+/** What the loan aging endpoint receives (spec 0046): the loan, the month "today" ends, and what has been paid so far. */
+export interface LoanAgingInput extends LoanInput {
+  asOfMonth: string;
+  paidTry: string;
+}
+
+export type AgingBand = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
+
+export interface LoanAgingBucket {
+  band: AgingBand;
+  overdueTry: string;
+  installmentCount: number;
+}
+
+export interface LoanAging {
+  source: string;
+  side: 'lender' | 'borrower';
+  method: 'annuity' | 'equalPrincipal' | 'bullet';
+  asOfMonth: number;
+  buckets: LoanAgingBucket[];
+  totals: { totalOverdueTry: string; notYetDueTry: string; remainingPrincipalTry: string };
+}
+
 export interface Point {
   years: number;
   baseFundSizeTry: string;
@@ -168,6 +191,7 @@ export const api = {
   logout: () => request<undefined>('POST', '/api/auth/logout', {}),
   simulate: (input: SimulationInput) => request<Simulation>('POST', '/api/simulate', input),
   loanSchedule: (input: LoanInput) => request<LoanSchedule>('POST', '/api/loan/schedule', input),
+  loanAging: (input: LoanAgingInput) => request<LoanAging>('POST', '/api/loan/aging', input),
   saveScenario: (name: string, input: SimulationInput) =>
     request<Scenario>('POST', '/api/scenarios', { name, input }),
   listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
