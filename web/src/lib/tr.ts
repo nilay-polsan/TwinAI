@@ -176,6 +176,22 @@ export const tr = {
         amount: 'Tutar (TRY)',
       },
     },
+    compare: {
+      title: 'Yöntem karşılaştırması',
+      intro:
+        'Formdaki tutar, faiz ve vade için üç geri ödeme yöntemini yan yana görün. Rakamlar sunucudan gelir; sıra ve renk bir değer yargısı taşımaz.',
+      action: 'Yöntemleri karşılaştır',
+      calculating: 'Karşılaştırılıyor…',
+      table: {
+        caption: 'Yöntem karşılaştırması',
+        scrollRegion: 'Yöntem karşılaştırma tablosu (kaydırılabilir)',
+        method: 'Yöntem',
+        first: 'İlk taksit (TRY)',
+        last: 'Son taksit (TRY)',
+        interest: 'Toplam faiz (TRY)',
+        total: 'Toplam ödeme (TRY)',
+      },
+    },
     table: {
       caption: 'Ay ay ödeme planı',
       scrollRegion: 'Ödeme planı tablosu (kaydırılabilir)',
