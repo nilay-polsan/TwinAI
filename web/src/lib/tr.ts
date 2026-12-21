@@ -167,7 +167,6 @@ export const tr = {
       chart: {
         title: 'Dilimlere göre gecikmiş tutar (TRY)',
         label: (parts: string) => `Dilimlere göre gecikmiş tutar: ${parts}`,
-        count: (n: number) => `${String(n)} taksit`,
       },
       table: {
         caption: 'Gecikme dilimleri',

@@ -177,7 +177,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
               </li>
             ))}
           </ul>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <LoanAgingChart buckets={result.buckets} />
             <div
               role="region"
@@ -185,7 +185,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
               tabIndex={0}
               className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
-              <table className="w-full min-w-sm border-collapse text-right tabular-nums">
+              <table className="w-full border-collapse text-right tabular-nums">
                 <caption className="sr-only">{t.table.caption}</caption>
                 <thead>
                   <tr className="border-b border-slate-200 bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-sm text-slate-800">

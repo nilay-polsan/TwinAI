@@ -5,8 +5,8 @@ import { tr } from '../lib/tr';
 const WIDTH = 360;
 const LEFT = 8;
 const RIGHT = 8;
-const ROW = 46;
-const BAR_TOP = 22;
+const ROW = 50;
+const BAR_TOP = 26;
 const BAR_HEIGHT = 14;
 const PLOT_WIDTH = WIDTH - LEFT - RIGHT;
 
@@ -47,16 +47,13 @@ export function LoanAgingChart({ buckets }: { buckets: LoanAgingBucket[] }) {
           const top = i * ROW;
           return (
             <g key={b.band}>
-              <text x={LEFT} y={top + 14} fontSize="12" fontWeight="600" fill="#1e293b">
+              <text x={LEFT} y={top + 17} fontSize="14" fontWeight="600" fill="#1e293b">
                 {tr.loan.aging.bands[b.band]}
-                <tspan fontWeight="400" fill="#334155">
-                  {` · ${tr.loan.aging.chart.count(b.installmentCount)}`}
-                </tspan>
               </text>
               <text
                 x={WIDTH - RIGHT}
-                y={top + 14}
-                fontSize="12"
+                y={top + 17}
+                fontSize="14"
                 textAnchor="end"
                 fill="#1e293b"
                 className="tabular-nums"
