@@ -77,6 +77,24 @@ export function Layout() {
             </span>
             <span>{tr.nav.simulation}</span>
           </NavLink>
+          <NavLink
+            to="/borrowing"
+            className="mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-indigo-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:transition-colors aria-[current=page]:bg-linear-to-r aria-[current=page]:from-indigo-600 aria-[current=page]:to-fuchsia-700 aria-[current=page]:text-white aria-[current=page]:shadow-lg aria-[current=page]:shadow-fuchsia-950/40"
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-fuchsia-400 to-orange-400 shadow-md shadow-fuchsia-950/40"
+            >
+              <svg viewBox="0 0 24 24" className="size-4 fill-none stroke-white stroke-2">
+                <path
+                  d="M3 8h18M3 8l2-3h14l2 3M5 8v10h14V8M9 12h6M9 15h4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span>{tr.nav.borrowing}</span>
+          </NavLink>
         </nav>
       </aside>
       <div className="min-w-0 flex-1">

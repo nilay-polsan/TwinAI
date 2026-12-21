@@ -2,7 +2,7 @@ using Twin.Simulation;
 
 namespace Twin.Simulation.Tests;
 
-/// <summary>Spec 0044. Reference values are worked out by hand in specs/plans/0044-plan.md (step 1).</summary>
+/// <summary>Spec 0044. Reference values were worked out independently of the engine (spec 0044 review: a separate F# computation).</summary>
 public class LoanEngineTests
 {
     private static LoanInput Input(decimal principal = 10_000m, decimal rate = 0.02m, RatePeriod period = RatePeriod.Monthly, int term = 12, RepaymentMethod method = RepaymentMethod.Annuity) =>
@@ -29,11 +29,16 @@ public class LoanEngineTests
         Assert.Equal(200m, schedule.Rows[0].InterestTry);
         Assert.Equal(schedule.Rows[0].InstallmentTry - 200m, schedule.Rows[0].PrincipalTry);
         Assert.All(schedule.Rows.Take(11), r => Assert.Equal(schedule.Rows[0].InstallmentTry, r.InstallmentTry));
+        // The last month repays what is left, which is the same instalment up to the residue of the 28-digit decimal.
+        Assert.InRange(Math.Abs(schedule.Rows[11].InstallmentTry - schedule.Rows[0].InstallmentTry), 0m, 0.000000001m);
         Assert.Equal(Enumerable.Range(1, 12), schedule.Rows.Select(r => r.Month));
         Assert.Equal(0.02m, schedule.MonthlyRate);
     }
 
-    // CB-3: the loan ends at exactly zero, the principal shares add up to the principal, and the totals agree.
+    /// <summary>A decimal carries 28 digits, so a repeating share (P / n) leaves a residue of about 1e-24; sums are judged to a billionth of a lira, far below the cent shown.</summary>
+    private static void AssertSame(decimal expected, decimal actual) => Assert.InRange(Math.Abs(expected - actual), 0m, 0.000000001m);
+
+    // CB-3: the loan ends at exactly zero (exact: the last month repays what is left), the principal shares add up to the principal, and the totals agree.
     [Theory]
     [InlineData(RepaymentMethod.Annuity)]
     [InlineData(RepaymentMethod.EqualPrincipal)]
@@ -43,9 +48,9 @@ public class LoanEngineTests
         var schedule = Ok(Input(principal: 12_345.67m, rate: 0.0137m, term: 37, method: method));
 
         Assert.Equal(0m, schedule.Rows[^1].RemainingTry);
-        Assert.Equal(12_345.67m, schedule.Rows.Sum(r => r.PrincipalTry));
+        AssertSame(12_345.67m, schedule.Rows.Sum(r => r.PrincipalTry));
         Assert.Equal(schedule.Rows.Sum(r => r.InterestTry), schedule.TotalInterestTry);
-        Assert.Equal(12_345.67m + schedule.TotalInterestTry, schedule.TotalPaymentTry);
+        AssertSame(12_345.67m + schedule.TotalInterestTry, schedule.TotalPaymentTry);
         Assert.Equal(schedule.Rows.Sum(r => r.InstallmentTry), schedule.TotalPaymentTry);
         Assert.All(schedule.Rows, r => Assert.Equal(r.InterestTry + r.PrincipalTry, r.InstallmentTry));
     }
@@ -129,10 +134,49 @@ public class LoanEngineTests
         Assert.Equal(["principal:outOfRange"], Codes(Input(principal: 1_000_000_000_001m)));
 
     [Theory]
-    [InlineData(-0.01)]
-    [InlineData(1.01)]
-    public void The_Rate_Must_Be_Between_Zero_And_One(double rate) =>
-        Assert.Equal(["rate:outOfRange"], Codes(Input(rate: (decimal)rate)));
+    [InlineData("-0.01")]
+    [InlineData("1.01")]
+    public void The_Rate_Must_Be_Between_Zero_And_One(string rate) =>
+        Assert.Equal(["rate:outOfRange"], Codes(Input(rate: decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture))));
+
+    // The bounds themselves are valid (review O-3): a mutation of > into >= must fail here.
+    [Fact]
+    public void The_Bounds_Themselves_Are_Valid()
+    {
+        Assert.Empty(Codes(Input(principal: 1_000_000_000_000m, rate: 0.0001m, term: 1)));
+        Assert.Empty(Codes(Input(principal: 0.000001m)));
+        Assert.Empty(Codes(Input(rate: 1m, term: 1)));
+        Assert.Empty(Codes(Input(rate: 0m)));
+        Assert.Empty(Codes(Input(term: 360, rate: 0.0001m)));
+    }
+
+    // A large principal over the longest term: the residue stays far below the tolerance the sums are judged to.
+    [Theory]
+    [InlineData(RepaymentMethod.Annuity)]
+    [InlineData(RepaymentMethod.EqualPrincipal)]
+    [InlineData(RepaymentMethod.Bullet)]
+    public void A_Trillion_Over_Thirty_Years_Still_Adds_Up(RepaymentMethod method)
+    {
+        var schedule = Ok(Input(principal: 999_999_999_999.99m, rate: 0.0001m, term: 360, method: method));
+
+        Assert.Equal(0m, schedule.Rows[^1].RemainingTry);
+        AssertSame(999_999_999_999.99m, schedule.Rows.Sum(r => r.PrincipalTry));
+        AssertSame(999_999_999_999.99m + schedule.TotalInterestTry, schedule.TotalPaymentTry);
+    }
+
+    // CB-2: a zero rate means no interest, whatever the method.
+    [Theory]
+    [InlineData(RepaymentMethod.Annuity)]
+    [InlineData(RepaymentMethod.EqualPrincipal)]
+    [InlineData(RepaymentMethod.Bullet)]
+    public void A_Zero_Rate_Costs_No_Interest_With_Any_Method(RepaymentMethod method)
+    {
+        var schedule = Ok(Input(principal: 12_000m, rate: 0m, method: method));
+
+        Assert.Equal(0m, schedule.TotalInterestTry);
+        Assert.Equal(12_000m, schedule.TotalPaymentTry);
+        Assert.Equal(0m, schedule.Rows[^1].RemainingTry);
+    }
 
     [Theory]
     [InlineData(0)]

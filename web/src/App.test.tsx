@@ -85,10 +85,18 @@ describe('sign-in (AC-1, AC-2, AC-3)', () => {
     await openSimulation(user);
 
     const nav = screen.getByRole('navigation', { name: 'Ana menü' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(1);
+    // Spec 0045 CB-1 adds the Borçlanma entry: the menu holds exactly these two working items and no dead one.
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Finansal Simülasyon', 'Borçlanma']);
     expect(within(nav).getByRole('link', { name: 'Finansal Simülasyon' })).toHaveAttribute(
       'aria-current',
       'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Borçlanma' })).not.toHaveAttribute(
+      'aria-current',
     );
     expect(screen.getByText('admin')).toBeInTheDocument();
   });
@@ -103,6 +111,9 @@ describe('sign-in (AC-1, AC-2, AC-3)', () => {
 
     await user.tab();
     expect(link).toHaveFocus();
+    // Spec 0045: the Borçlanma entry follows the first one; the sign-out button still comes after every menu link.
+    await user.tab();
+    expect(within(nav).getByRole('link', { name: 'Borçlanma' })).toHaveFocus();
     await user.tab();
     expect(signOut).toHaveFocus();
     expect(link.className).toContain('focus-visible:outline-2');

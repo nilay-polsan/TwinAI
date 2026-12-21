@@ -14,6 +14,7 @@ builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.W
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SimulateUseCase>();
+builder.Services.AddSingleton<LoanScheduleUseCase>();
 builder.Services.AddScoped<SaveScenarioUseCase>();
 builder.Services.AddScoped<ScenarioQueries>();
 builder.Services.AddScoped<CompareScenariosUseCase>();
