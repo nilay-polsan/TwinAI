@@ -4,6 +4,29 @@
   --font-sans:
     ui-sans-serif, system-ui, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
+
+  /* Aurora lekeleri: yalnızca `transform` animasyonu (bulanıklık sabit kalır, kaydırma yavaşlamaz); kullanım `motion-safe:` ile. */
+  --animate-aurora-a: aurora-a 34s ease-in-out infinite alternate;
+  --animate-aurora-b: aurora-b 41s ease-in-out infinite alternate;
+  --animate-aurora-c: aurora-c 47s ease-in-out infinite alternate;
+
+  @keyframes aurora-a {
+    to {
+      transform: translate3d(14vw, 10vh, 0) scale(1.15);
+    }
+  }
+
+  @keyframes aurora-b {
+    to {
+      transform: translate3d(-12vw, 14vh, 0) scale(0.9);
+    }
+  }
+
+  @keyframes aurora-c {
+    to {
+      transform: translate3d(10vw, -12vh, 0) scale(1.1);
+    }
+  }
 }
 
 @layer base {
@@ -20,16 +43,77 @@
   }
 }
 
-/* Sayfa zemini: açık, yumuşak çok renkli "mesh" gradyan. Yalnızca dekoratif; renk anlam taşımaz. */
-@utility bg-mesh {
+/* Aurora zemini (spec 0039): çok katmanlı, doygun renkli gradyan; üstüne bulanık lekeler konur (Layout). Yalnızca dekoratif; renk anlam taşımaz. */
+@utility bg-aurora {
   background-color: var(--color-slate-50);
   background-image:
-    radial-gradient(60rem 40rem at 0% 0%, --alpha(var(--color-indigo-300) / 35%), transparent 60%),
+    radial-gradient(72rem 48rem at 0% 0%, --alpha(var(--color-indigo-400) / 28%), transparent 62%),
     radial-gradient(
-      50rem 36rem at 100% 10%,
-      --alpha(var(--color-fuchsia-300) / 30%),
-      transparent 60%
+      62rem 46rem at 100% 0%,
+      --alpha(var(--color-fuchsia-400) / 32%),
+      transparent 62%
     ),
-    radial-gradient(56rem 40rem at 70% 100%, --alpha(var(--color-cyan-300) / 30%), transparent 60%);
-  background-attachment: fixed;
+    radial-gradient(
+      66rem 48rem at 100% 100%,
+      --alpha(var(--color-cyan-300) / 44%),
+      transparent 62%
+    ),
+    radial-gradient(
+      58rem 42rem at 0% 100%,
+      --alpha(var(--color-violet-400) / 30%),
+      transparent 62%
+    ),
+    radial-gradient(60rem 26rem at 50% 0%, --alpha(var(--color-sky-300) / 34%), transparent 65%),
+    radial-gradient(44rem 34rem at 50% 45%, --alpha(var(--color-teal-300) / 22%), transparent 65%);
+}
+
+/* Cam yüzeyler: yarı saydam + bulanık arka plan. Destek yoksa yüksek opaklığa düşer, metin yine okunur. */
+@utility glass {
+  background-color: --alpha(var(--color-white) / 62%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-color: --alpha(var(--color-white) / 60%);
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: --alpha(var(--color-white) / 94%);
+  }
+}
+
+@utility glass-strong {
+  background-color: --alpha(var(--color-white) / 82%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-color: --alpha(var(--color-white) / 70%);
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: --alpha(var(--color-white) / 97%);
+  }
+}
+
+@utility glass-dark {
+  background-image: linear-gradient(
+    180deg,
+    --alpha(var(--color-indigo-950) / 82%),
+    --alpha(var(--color-violet-950) / 78%) 55%,
+    --alpha(var(--color-fuchsia-950) / 82%)
+  );
+  backdrop-filter: blur(24px) saturate(160%);
+  border-color: --alpha(var(--color-white) / 12%);
+  @supports not (backdrop-filter: blur(1px)) {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-indigo-950),
+      var(--color-violet-950) 55%,
+      var(--color-fuchsia-950)
+    );
+  }
+}
+
+/* Gradyan yazı: yalnızca koyu zemin üzerinde kullanılır (açık uçlar en az AA). */
+@utility gradient-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-white),
+    var(--color-cyan-100) 50%,
+    var(--color-fuchsia-200)
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }

@@ -22,9 +22,18 @@ export function Layout() {
   const initial = (Array.from(state.username.trim())[0] ?? '').toLocaleUpperCase('tr-TR');
 
   return (
-    <div className="flex min-h-screen flex-col bg-mesh text-slate-900 md:flex-row">
+    <div className="relative isolate flex min-h-screen flex-col text-slate-900 md:flex-row">
+      {/* Aurora: sabit (kaymayan) renkli zemin ve üç bulanık leke; yalnızca dekoratif, hareket yalnızca hareket tercihine saygılı. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-aurora"
+      >
+        <span className="absolute -top-40 -left-40 size-176 rounded-full bg-indigo-400/24 blur-3xl motion-safe:will-change-transform motion-safe:animate-aurora-a" />
+        <span className="absolute top-1/4 -right-48 size-160 rounded-full bg-fuchsia-400/28 blur-3xl motion-safe:will-change-transform motion-safe:animate-aurora-b" />
+        <span className="absolute -bottom-48 left-1/4 size-184 rounded-full bg-cyan-300/40 blur-3xl motion-safe:will-change-transform motion-safe:animate-aurora-c" />
+      </div>
       {/* Below 768 px a strip across the top (name + the one menu item); from 768 px the sidebar. */}
-      <aside className="relative isolate flex flex-wrap items-center gap-x-6 gap-y-2 overflow-hidden bg-linear-to-b from-indigo-950 via-violet-950 to-fuchsia-950 px-4 py-3 text-white md:sticky md:top-0 md:block md:h-screen md:w-64 md:shrink-0 md:px-4 md:py-6">
+      <aside className="glass-dark relative isolate z-20 flex flex-wrap items-center gap-x-6 gap-y-2 overflow-hidden border-b px-4 py-3 text-white md:sticky md:top-0 md:block md:h-screen md:w-64 md:shrink-0 md:border-r md:border-b-0 md:px-4 md:py-6">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-16 -left-16 -z-10 size-56 rounded-full bg-indigo-500/40 blur-3xl"
@@ -46,13 +55,13 @@ export function Layout() {
               />
             </svg>
           </span>
-          <p className="text-lg font-semibold tracking-tight">{tr.appName}</p>
+          <p className="gradient-text text-lg font-semibold tracking-tight">{tr.appName}</p>
         </div>
         <nav aria-label={tr.nav.label}>
           <NavLink
             to="/"
             end
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-indigo-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:transition-colors aria-[current=page]:bg-linear-to-r aria-[current=page]:from-indigo-600 aria-[current=page]:to-fuchsia-600 aria-[current=page]:text-white aria-[current=page]:shadow-lg aria-[current=page]:shadow-fuchsia-950/40"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-indigo-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:transition-colors aria-[current=page]:bg-linear-to-r aria-[current=page]:from-indigo-600 aria-[current=page]:to-fuchsia-700 aria-[current=page]:text-white aria-[current=page]:shadow-lg aria-[current=page]:shadow-fuchsia-950/40"
           >
             <span
               aria-hidden="true"
@@ -71,7 +80,7 @@ export function Layout() {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 bg-white/70 px-4 py-3 shadow-sm shadow-indigo-900/5 backdrop-blur-xl md:px-8">
+        <header className="glass sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-b px-4 py-3 shadow-sm shadow-indigo-900/5 md:px-8">
           <span className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden="true"
@@ -99,7 +108,7 @@ export function Layout() {
           />
         </header>
         {logoutFailed && (
-          <p role="alert" className="px-4 pt-2 font-medium text-rose-800 md:px-8">
+          <p role="alert" className="px-4 pt-2 font-medium text-rose-900 md:px-8">
             {tr.logoutFailed}
           </p>
         )}
