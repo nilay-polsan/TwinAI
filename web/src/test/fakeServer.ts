@@ -106,7 +106,7 @@ function loanSchedule(body: unknown): Response {
     remainingTry: String((months - i - 1) * 1000),
   }));
   return json({
-    dataSource: 'Synthetic',
+    source: 'Synthetic',
     side: request.side,
     method: request.method,
     monthlyRate: request.ratePeriod === 'annual' ? '0.0025' : request.rate,

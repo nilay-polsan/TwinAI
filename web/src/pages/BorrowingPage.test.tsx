@@ -248,7 +248,7 @@ describe('Borçlanma ekranı (spec 0045)', () => {
     await calculate();
 
     expect((await screen.findByRole('alert')).textContent).toMatch(/Sunucuya ulaşılamadı/);
-    expect((screen.getByLabelText('Anapara (TRY)') as HTMLInputElement).value).toBe('25000');
+    expect(screen.getByLabelText<HTMLInputElement>('Anapara (TRY)').value).toBe('25000');
   });
 
   it('hides a result as soon as the form no longer matches it', async () => {
