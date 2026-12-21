@@ -156,8 +156,12 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     await calculateAging();
     const chart = await screen.findByRole('img', { name: /Dilimlere göre gecikmiş tutar/ });
 
-    expect(screen.queryByText(/en iyi|en kötü|en riskli|riskli|önerilen|tavsiye|kritik|tehlike/i)).toBeNull();
-    const tones = [...chart.querySelectorAll('rect[data-band]')].map((r) => r.getAttribute('data-tone'));
+    expect(
+      screen.queryByText(/en iyi|en kötü|en riskli|riskli|önerilen|tavsiye|kritik|tehlike/i),
+    ).toBeNull();
+    const tones = [...chart.querySelectorAll('rect[data-band]')].map((r) =>
+      r.getAttribute('data-tone'),
+    );
     expect(tones).toEqual(['0', '1', '2', '3', '4']);
   });
 
@@ -197,7 +201,9 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     await calculateAging();
 
     expect((await screen.findByRole('alert')).textContent).toMatch(/Ödenen tutar/);
-    expect(screen.getByLabelText('Bugüne dek ödenen (TRY)').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Bugüne dek ödenen (TRY)').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
   });
 
   it('hides the aging as soon as its own month or amount no longer matches it', async () => {

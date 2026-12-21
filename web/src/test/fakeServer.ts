@@ -122,7 +122,14 @@ function loanSchedule(body: unknown): Response {
 function loanAging(body: unknown): Response {
   const request = body as { side: string; method: string; asOfMonth: string; paidTry: string };
   const bad = (field: string, message: string) =>
-    json({ title: 'Girdi geçersiz.', errors: { [field]: [message] }, codes: { [field]: ['outOfRange'] } }, 400);
+    json(
+      {
+        title: 'Girdi geçersiz.',
+        errors: { [field]: [message] },
+        codes: { [field]: ['outOfRange'] },
+      },
+      400,
+    );
   if (request.asOfMonth === '99') return bad('asOfMonth', 'Ay 0 ile vade arasında olmalıdır.');
   if (request.paidTry === '-1')
     return bad('paidTry', "Ödenen tutar 0'dan küçük ya da planın toplam ödemesinden büyük olamaz.");

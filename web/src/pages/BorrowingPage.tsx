@@ -2,6 +2,7 @@ import { useRef, useState, type SubmitEvent } from 'react';
 import { ProjectionNote, SampleDataBadge } from '../components/Badges';
 import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
+import { LoanAgingPanel } from '../components/LoanAgingPanel';
 import { LoanBalanceChart } from '../components/LoanBalanceChart';
 import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
@@ -120,6 +121,8 @@ function errorMessage(error: unknown): Errors {
 interface Shown {
   /** The wire input the figures were computed for: the result is shown only while the form still matches. */
   key: string;
+  /** The same input as a request body, so the aging below is asked for this loan and no other. */
+  wire: LoanInput;
   schedule: LoanSchedule;
 }
 
@@ -163,7 +166,7 @@ export function BorrowingPage() {
     api.loanSchedule(toWire(form)).then(
       (schedule) => {
         if (epoch.current !== startedAt) return;
-        setShown({ key, schedule });
+        setShown({ key, wire: toWire(form), schedule });
         setCalculating(false);
       },
       (error: unknown) => {
@@ -309,6 +312,12 @@ export function BorrowingPage() {
               <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />
               <LoanScheduleTable rows={result.rows} />
             </div>
+            {shown && (
+              <div className={`${CARD} lg:col-span-12`}>
+                <CardAccent from="from-sky-500" via="via-teal-500" to="to-indigo-500" />
+                <LoanAgingPanel key={shown.key} loan={shown.wire} />
+              </div>
+            )}
           </>
         )}
       </section>
