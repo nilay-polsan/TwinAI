@@ -115,6 +115,33 @@ function loanSchedule(body: unknown): Response {
   });
 }
 
+/**
+ * The fake server's answer to POST /api/loan/aging (spec 0046): five bands of fixed text (one of them beyond what a floating-point number
+ * keeps exactly), so a test can see the screen show what it was given. Test code plays the server here; the UI never computes these.
+ */
+function loanAging(body: unknown): Response {
+  const request = body as { side: string; method: string; asOfMonth: string; paidTry: string };
+  const bad = (field: string, message: string) =>
+    json({ title: 'Girdi geçersiz.', errors: { [field]: [message] }, codes: { [field]: ['outOfRange'] } }, 400);
+  if (request.asOfMonth === '99') return bad('asOfMonth', 'Ay 0 ile vade arasında olmalıdır.');
+  if (request.paidTry === '-1')
+    return bad('paidTry', "Ödenen tutar 0'dan küçük ya da planın toplam ödemesinden büyük olamaz.");
+  return json({
+    source: 'Synthetic',
+    side: request.side,
+    method: request.method,
+    asOfMonth: Number(request.asOfMonth),
+    buckets: [
+      { band: 'current', overdueTry: '1000', installmentCount: 1 },
+      { band: 'days1To30', overdueTry: '1000.5', installmentCount: 1 },
+      { band: 'days31To60', overdueTry: '2000', installmentCount: 2 },
+      { band: 'days61To90', overdueTry: '0', installmentCount: 0 },
+      { band: 'over90', overdueTry: '12345678901234567.89', installmentCount: 3 },
+    ],
+    totals: { totalOverdueTry: '20000.5', notYetDueTry: '6000', remainingPrincipalTry: '5000' },
+  });
+}
+
 /** The fake server's answer to GET /api/scenarios/compare (test code plays the server here; the UI never does this). */
 async function compare(server: FakeServer, url: string): Promise<Response> {
   if (server.compareGate) await server.compareGate;
@@ -260,6 +287,11 @@ export function installFakeServer(): FakeServer {
       if (input === '/api/loan/schedule') {
         if (server.gate) await server.gate;
         return loanSchedule(body);
+      }
+
+      if (input === '/api/loan/aging') {
+        if (server.gate) await server.gate;
+        return loanAging(body);
       }
 
       if (input === '/api/scenarios' && method === 'GET') {
