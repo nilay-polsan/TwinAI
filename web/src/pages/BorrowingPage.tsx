@@ -45,7 +45,7 @@ const ICON_TERM = (
 );
 
 const PRIMARY_BUTTON =
-  'rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700';
+  'rounded-xl bg-linear-to-r from-indigo-600 via-violet-700 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700';
 
 // The glass card every block of the page sits on (spec 0041): at least 80 % white with a blur, so the text inside keeps AA contrast.
 const CARD =
@@ -241,12 +241,15 @@ export function BorrowingPage() {
             legend={tr.loan.fields.period}
             value={form.period}
             options={PERIODS}
+            describedBy={form.period === 'annual' ? 'loan-annual-note' : undefined}
             onChange={(v) => {
               change('period', v);
             }}
           />
           {form.period === 'annual' && (
-            <p className="text-xs text-slate-700">{tr.loan.annualNote}</p>
+            <p id="loan-annual-note" className="text-xs text-slate-700">
+              {tr.loan.annualNote}
+            </p>
           )}
         </div>
         <div className="lg:col-span-2">
@@ -301,7 +304,7 @@ export function BorrowingPage() {
             <div className="lg:col-span-12">
               <LoanSummaryTiles schedule={result} />
             </div>
-            <div className={`${CARD} lg:col-span-12 xl:col-span-5`}>
+            <div className={`${CARD} self-start lg:col-span-12 xl:col-span-5`}>
               <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-sky-500" />
               <LoanBalanceChart rows={result.rows} />
             </div>

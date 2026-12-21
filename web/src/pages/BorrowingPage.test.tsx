@@ -134,6 +134,16 @@ describe('Borçlanma ekranı (spec 0045)', () => {
     expect(screen.getByText(/Yıllık oran nominal sayılır, aylık = yıllık \/ 12/)).toBeTruthy();
   });
 
+  // Review D-4: the note is read out together with the period choices.
+  it('ties the nominal note to the period choices for a screen reader', async () => {
+    renderApp();
+    await userEvent.click(await screen.findByRole('radio', { name: 'Yıllık' }));
+
+    expect(screen.getByRole('group', { name: 'Faiz dönemi' })).toHaveAccessibleDescription(
+      /Yıllık oran nominal sayılır/,
+    );
+  });
+
   // CB-3
   it('shows one table row per month with the server figures only formatted', async () => {
     renderApp();

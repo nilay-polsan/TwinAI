@@ -3,6 +3,8 @@ interface ChoiceGroupProps<T extends string> {
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
+  /** The id of a note that explains the choices; read out with the group (review D-4). */
+  describedBy?: string;
 }
 
 /** A visibly labelled set of radio choices (one native radio each); the legend is the group's accessible name. */
@@ -11,9 +13,10 @@ export function ChoiceGroup<T extends string>({
   value,
   options,
   onChange,
+  describedBy,
 }: ChoiceGroupProps<T>) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-1.5">
+    <fieldset aria-describedby={describedBy} className="flex min-w-0 flex-col gap-1.5">
       <legend className="mb-1.5 text-sm font-medium text-slate-800">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
