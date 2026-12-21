@@ -10,8 +10,10 @@ import {
 } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { normalizeNumber } from '../lib/inputs';
+import { AGING_FILE_NAME, agingCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
 import { ProjectionNote, SampleDataBadge } from './Badges';
+import { CsvDownloadButton } from './CsvDownloadButton';
 import { Field } from './Field';
 import { LoanAgingChart } from './LoanAgingChart';
 
@@ -159,6 +161,11 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
 
       {result && (
         <div className="flex flex-col gap-5">
+          <CsvDownloadButton
+            label={tr.csv.aging.button}
+            fileName={AGING_FILE_NAME}
+            text={agingCsv(result)}
+          />
           <ul aria-label={t.totals.label} className="grid gap-4 sm:grid-cols-3">
             {[
               [t.totals.overdue, result.totals.totalOverdueTry],
