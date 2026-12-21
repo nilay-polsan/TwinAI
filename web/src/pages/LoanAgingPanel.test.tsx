@@ -249,9 +249,13 @@ describe('Ödenen tutar yardımı (spec 0047, CB-6)', () => {
     await calculatePlan();
 
     const hint = screen.getByLabelText('Bugüne dek ödenen (TRY)').getAttribute('aria-describedby');
-    const text = (hint?.split(' ') ?? []).map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+    const text = (hint?.split(' ') ?? [])
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ');
 
-    expect(text).toContain('Planda gösterilen tutarı olduğu gibi yazabilirsiniz; yarım kuruşa kadar fark yoksayılır.');
+    expect(text).toContain(
+      'Planda gösterilen tutarı olduğu gibi yazabilirsiniz; yarım kuruşa kadar fark yoksayılır.',
+    );
     expect(text).toContain('En çok 6 ondalık basamak.');
   });
 });
