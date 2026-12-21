@@ -14,9 +14,9 @@ Sandık bir tutarı verilen faizle borç verirse ya da borç alırsa, dönem dö
 ## Changed behavior
 - [ ] CB-1 — `LoanEngine.Schedule(LoanInput)` `Result<LoanSchedule>` döner. Girdi: anapara (TRY), faiz oranı (oran biçiminde, `0.03` = %3) ve dönemi (`Monthly` ya da `Annual`), vade (ay), yöntem (`Annuity` eşit taksit, `EqualPrincipal` eşit anapara, `Bullet` tek ödemeli). Çıktı: her ay için `Month`, `InstallmentTry`, `InterestTry`, `PrincipalTry`, `RemainingTry`; toplamlar `TotalInterestTry`, `TotalPaymentTry`; kullanılan aylık oran.
 - [ ] CB-2 — Yıllık oran **nominaldir**: aylık oran = yıllık / 12 (bileşik eşdeğer değil; `double` kökü kullanmamak için de bu seçildi). Aylık oran girilirse olduğu gibi kullanılır. Sıfır faiz geçerlidir (eşit taksit = anapara / vade).
-- [ ] CB-3 — Yöntemler: `Annuity` her ay aynı taksit; `EqualPrincipal` anapara payı sabit, taksit azalır; `Bullet` ara aylarda yalnızca faiz, son ayda faiz + anapara. Her yöntemde son ayın kalan borcu **tam 0**, anapara paylarının toplamı anaparaya eşit, `TotalPaymentTry` = anapara + `TotalInterestTry`.
+- [ ] CB-3 — Yöntemler: `Annuity` her ay aynı taksit; `EqualPrincipal` anapara payı sabit, taksit azalır; `Bullet` ara aylarda yalnızca faiz, son ayda faiz + anapara. Her yöntemde son ayın kalan borcu **tam 0**; anapara paylarının toplamı anaparaya, `TotalPaymentTry` de anapara + `TotalInterestTry`'ye **1e-9 TRY içinde** eşit (decimal 28 basamaktır, tekrarlı bölümde ~1e-24 sapma kalır; üç eşitliği birden tam yapmak olanaksızdır, sapma yalnızca yer değiştirir).
 - [ ] CB-4 — Doğrulama `Result<T>` ile, hepsi bir arada: anapara 0'dan büyük ve en çok 1.000.000.000.000; oran 0 ile 1 (dahil) arası (aylık ve yıllık için aynı tavan, 1 = %100); vade 1..360 ay; en çok 6 ondalık basamak; bilinmeyen yöntem/dönem `outOfRange`. Taşma `resultTooLarge`. Geçersiz değer sessizce düzeltilmez.
-- [ ] CB-5 — `POST /api/loan/schedule` (oturum ve antiforgery zorunlu, `/api/simulate` gibi): gövde alanları string (`principalTry`, `rate`, `ratePeriod`, `termMonths`, `method`, `side`); `side` `lender` ya da `borrower`, yalnızca yanıtta geri yansıtılır, hesabı değiştirmez. Yanıt: `dataSource` (`Synthetic`), `side`, `method`, `monthlyRate`, `rows[]`, `totals`; parasal alanlar string. Geçersiz girişte `/api/simulate` ile aynı hata biçimi (alan + kod, Türkçe ileti `ErrorMessages`'ta).
+- [ ] CB-5 — `POST /api/loan/schedule` (oturum ve antiforgery zorunlu, `/api/simulate` gibi): gövde alanları string (`principalTry`, `rate`, `ratePeriod`, `termMonths`, `method`, `side`); `side` `lender` ya da `borrower`, yalnızca yanıtta geri yansıtılır, hesabı değiştirmez. Yanıt: `source` (`Synthetic`; mevcut tüm yanıtlarla aynı ad), `side`, `method`, `monthlyRate`, `rows[]`, `totals`; parasal alanlar string. Geçersiz girişte `/api/simulate` ile aynı hata biçimi (alan + kod, Türkçe ileti `ErrorMessages`'ta).
 - [ ] CB-6 — `docs/domain.md`: sözlüğe **Borç / Anapara / Taksit / Faiz oranı / Vade / Ödeme planı** terimleri ve taraf (Sandık borç veren ya da borç alan) eklenir; BR-10 (bağımsız hesaplayıcı, kaydedilmez), BR-11 (yıllık oran nominal, aylık = yıllık/12) eklenir.
 
 ## Preserved behavior
@@ -28,6 +28,6 @@ Sandık bir tutarı verilen faizle borç verirse ya da borç alırsa, dönem dö
 
 ## Definition of Done
 - [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md` (B-92..B-94 ayrıldı)
+- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md` (kullanıcı kararıyla; B-92..B-94 aralığı ayrıldı, giriş açılmadı)
 - [ ] Criterion ↔ evidence table complete for CB-* **and** PB-*
 - [ ] Spec moved to `specs/done/` (immutable there)

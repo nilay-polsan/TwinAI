@@ -44,7 +44,7 @@ public sealed record LoanRowDto(int Month, string InstallmentTry, string Interes
 
 public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentTry);
 
-public sealed record LoanScheduleDto(string DataSource, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals);
+public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals);
 
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
