@@ -33,7 +33,7 @@ internal static class InputParser
         return (new SimulationInput(initialFund, members, dues, rate), errors);
     }
 
-    private static decimal ParseDecimal(List<ValidationError> errors, string field, string? text)
+    internal static decimal ParseDecimal(List<ValidationError> errors, string field, string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {

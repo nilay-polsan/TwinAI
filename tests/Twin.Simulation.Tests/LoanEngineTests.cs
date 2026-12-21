@@ -33,7 +33,10 @@ public class LoanEngineTests
         Assert.Equal(0.02m, schedule.MonthlyRate);
     }
 
-    // CB-3: the loan ends at exactly zero, the principal shares add up to the principal, and the totals agree.
+    /// <summary>A decimal carries 28 digits, so a repeating share (P / n) leaves a residue of about 1e-24; sums are judged to a billionth of a lira, far below the cent shown.</summary>
+    private static void AssertSame(decimal expected, decimal actual) => Assert.InRange(Math.Abs(expected - actual), 0m, 0.000000001m);
+
+    // CB-3: the loan ends at exactly zero (exact: the last month repays what is left), the principal shares add up to the principal, and the totals agree.
     [Theory]
     [InlineData(RepaymentMethod.Annuity)]
     [InlineData(RepaymentMethod.EqualPrincipal)]
@@ -43,9 +46,9 @@ public class LoanEngineTests
         var schedule = Ok(Input(principal: 12_345.67m, rate: 0.0137m, term: 37, method: method));
 
         Assert.Equal(0m, schedule.Rows[^1].RemainingTry);
-        Assert.Equal(12_345.67m, schedule.Rows.Sum(r => r.PrincipalTry));
+        AssertSame(12_345.67m, schedule.Rows.Sum(r => r.PrincipalTry));
         Assert.Equal(schedule.Rows.Sum(r => r.InterestTry), schedule.TotalInterestTry);
-        Assert.Equal(12_345.67m + schedule.TotalInterestTry, schedule.TotalPaymentTry);
+        AssertSame(12_345.67m + schedule.TotalInterestTry, schedule.TotalPaymentTry);
         Assert.Equal(schedule.Rows.Sum(r => r.InstallmentTry), schedule.TotalPaymentTry);
         Assert.All(schedule.Rows, r => Assert.Equal(r.InterestTry + r.PrincipalTry, r.InstallmentTry));
     }

@@ -39,6 +39,13 @@ public sealed record ComparisonAssistantReferenceDto(string Scenario, int Years,
 
 public sealed record ComparisonAssistantAnswerDto(string Text, IReadOnlyList<ComparisonAssistantReferenceDto> References, string Source, string Provider, bool HasData);
 
+// Spec 0044: a loan repayment schedule. Money and the monthly rate are strings (no rounding by JavaScript).
+public sealed record LoanRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string RemainingTry);
+
+public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentTry);
+
+public sealed record LoanScheduleDto(string DataSource, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals);
+
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
 public sealed record DifferencePointDto(int Years, string DifferenceTry);
@@ -55,6 +62,14 @@ internal static class Mapping
 
     public static PointDto ToDto(PointResult p) =>
         new(p.Years, Text(p.BaseFundSizeTry), Text(p.ScenarioFundSizeTry), Text(p.DifferenceTry));
+
+    public static LoanScheduleDto ToDto(LoanScheduleResponse r) => new(
+        r.Source.ToString(),
+        r.Side,
+        r.Method,
+        Text(r.Schedule.MonthlyRate),
+        r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry))).ToList(),
+        new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)));
 
     public static SimulationDto ToDto(SimulationResponse r) => new(r.Source.ToString(), r.Points.Select(ToDto).ToList());
 
