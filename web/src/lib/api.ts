@@ -5,6 +5,33 @@ export interface SimulationInput {
   duesIncreaseRate: string;
 }
 
+/** What the loan schedule endpoint receives (spec 0044): invariant text, the rate as a ratio. */
+export interface LoanInput {
+  principalTry: string;
+  rate: string;
+  ratePeriod: 'monthly' | 'annual';
+  termMonths: string;
+  method: 'annuity' | 'equalPrincipal' | 'bullet';
+  side: 'lender' | 'borrower';
+}
+
+export interface LoanRow {
+  month: number;
+  installmentTry: string;
+  interestTry: string;
+  principalTry: string;
+  remainingTry: string;
+}
+
+export interface LoanSchedule {
+  source: string;
+  side: 'lender' | 'borrower';
+  method: 'annuity' | 'equalPrincipal' | 'bullet';
+  monthlyRate: string;
+  rows: LoanRow[];
+  totals: { totalInterestTry: string; totalPaymentTry: string };
+}
+
 export interface Point {
   years: number;
   baseFundSizeTry: string;
@@ -140,6 +167,7 @@ export const api = {
     request<{ username: string }>('POST', '/api/auth/login', { username, password }),
   logout: () => request<undefined>('POST', '/api/auth/logout', {}),
   simulate: (input: SimulationInput) => request<Simulation>('POST', '/api/simulate', input),
+  loanSchedule: (input: LoanInput) => request<LoanSchedule>('POST', '/api/loan/schedule', input),
   saveScenario: (name: string, input: SimulationInput) =>
     request<Scenario>('POST', '/api/scenarios', { name, input }),
   listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
