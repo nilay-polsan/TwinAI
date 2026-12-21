@@ -165,8 +165,8 @@ export const tr = {
         remaining: 'Plana göre kalan anapara',
       },
       chart: {
-        title: 'Dilimlere göre gecikmiş tutar (TRY)',
-        label: (parts: string) => `Dilimlere göre gecikmiş tutar: ${parts}`,
+        title: 'Dilimlere göre ödenmemiş tutar (TRY)',
+        label: (parts: string) => `Dilimlere göre ödenmemiş tutar: ${parts}`,
       },
       table: {
         caption: 'Gecikme dilimleri',

@@ -140,7 +140,7 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     await calculatePlan();
 
     await calculateAging();
-    const chart = await screen.findByRole('img', { name: /Dilimlere göre gecikmiş tutar/ });
+    const chart = await screen.findByRole('img', { name: /Dilimlere göre ödenmemiş tutar/ });
 
     expect(chart.querySelectorAll('rect[data-band]')).toHaveLength(5);
     const label = chart.getAttribute('aria-label') ?? '';
@@ -154,7 +154,7 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     await calculatePlan();
 
     await calculateAging();
-    const chart = await screen.findByRole('img', { name: /Dilimlere göre gecikmiş tutar/ });
+    const chart = await screen.findByRole('img', { name: /Dilimlere göre ödenmemiş tutar/ });
 
     expect(
       screen.queryByText(/en iyi|en kötü|en riskli|riskli|önerilen|tavsiye|kritik|tehlike/i),
