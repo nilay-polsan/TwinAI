@@ -13,6 +13,8 @@ interface FieldProps {
   onChange: (value: string) => void;
   error?: string | undefined;
   hint?: string;
+  /** What the app read from a money field (spec 0048); '' keeps the polite live region mounted but empty. Leave undefined for fields without one. */
+  reading?: string;
   type?: 'text' | 'password';
   autoComplete?: string;
   inputMode?: 'decimal' | 'numeric' | 'text';
@@ -28,6 +30,7 @@ export function Field({
   onChange,
   error,
   hint,
+  reading,
   type = 'text',
   autoComplete,
   inputMode,
@@ -37,6 +40,7 @@ export function Field({
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
+  const readingId = `${id}-reading`;
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ');
 
   return (
@@ -70,6 +74,15 @@ export function Field({
       {hint && (
         <p id={hintId} className="text-xs text-slate-600">
           {hint}
+        </p>
+      )}
+      {reading !== undefined && (
+        <p
+          id={readingId}
+          aria-live="polite"
+          className="min-h-4 text-xs font-medium text-slate-700 tabular-nums"
+        >
+          {reading}
         </p>
       )}
       {error && (

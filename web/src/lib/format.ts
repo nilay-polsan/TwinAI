@@ -40,3 +40,12 @@ function roundsUp(rest: string, kept: string): boolean {
   }
   return Number(kept.slice(-1)) % 2 === 1; // exact tie: round to even
 }
+
+/** A non-negative decimal text as "1.234,50": digits grouped, every typed decimal kept (at least two), nothing rounded. */
+export function formatExact(text: string): string {
+  const [intPart = '', frac = ''] = text.split('.');
+  const whole = (intPart === '' ? '0' : intPart)
+    .replace(/^0+(?=\d)/, '')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${whole},${frac.padEnd(2, '0')}`;
+}

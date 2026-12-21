@@ -24,6 +24,10 @@ export const tr = {
     cardMembers: 'Üye sayısı',
     cardDues: 'Aylık aidat',
   },
+  money: {
+    read: 'Okunan değer:',
+    note: 'Binlik ayırıcı nokta kullanabilirsiniz; ondalık için virgül.',
+  },
   sim: {
     title: 'Finansal Simülasyon',
     intro: 'Aidat artışının 1., 3. ve 5. yıl sonundaki fon büyüklüğüne etkisini hesaplayın.',

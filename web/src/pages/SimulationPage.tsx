@@ -16,7 +16,14 @@ import {
   type ScenarioSummary,
   type SimulationInput,
 } from '../lib/api';
-import { normalizeNumber, percentToRatio, ratioToPercent, toFieldText } from '../lib/inputs';
+import {
+  moneyReading,
+  normalizeMoney,
+  normalizeNumber,
+  percentToRatio,
+  ratioToPercent,
+  toFieldText,
+} from '../lib/inputs';
 import { tr } from '../lib/tr';
 
 // The reference case of spec 0001: the form opens pre-filled so the first calculation is checkable by hand.
@@ -118,9 +125,9 @@ type Errors = Partial<Record<FieldKey | 'form', string>>;
 /** What the server receives: invariant text; judging it (range, decimals, number or not) is the server's job. */
 function toWire(form: FormState): SimulationInput {
   return {
-    initialFundTry: normalizeNumber(form.initialFund),
+    initialFundTry: normalizeMoney(form.initialFund),
     memberCount: normalizeNumber(form.memberCount),
-    monthlyDuesTry: normalizeNumber(form.monthlyDues),
+    monthlyDuesTry: normalizeMoney(form.monthlyDues),
     duesIncreaseRate: percentToRatio(form.ratePercent),
   };
 }
@@ -332,7 +339,8 @@ export function SimulationPage() {
             change('initialFund', v);
           }}
           error={errors.initialFund}
-          hint={tr.sim.hints.money}
+          hint={`${tr.sim.hints.money} ${tr.money.note}`}
+          reading={moneyReading(form.initialFund)}
           inputMode="decimal"
           icon={ICON_FUND}
           accent="indigo"
@@ -355,7 +363,8 @@ export function SimulationPage() {
             change('monthlyDues', v);
           }}
           error={errors.monthlyDues}
-          hint={tr.sim.hints.money}
+          hint={`${tr.sim.hints.money} ${tr.money.note}`}
+          reading={moneyReading(form.monthlyDues)}
           inputMode="decimal"
           icon={ICON_DUES}
           accent="teal"

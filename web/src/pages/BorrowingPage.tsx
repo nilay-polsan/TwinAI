@@ -15,7 +15,7 @@ import {
   type LoanInput,
   type LoanSchedule,
 } from '../lib/api';
-import { normalizeNumber, percentToRatio } from '../lib/inputs';
+import { moneyReading, normalizeMoney, normalizeNumber, percentToRatio } from '../lib/inputs';
 import { tr } from '../lib/tr';
 
 const iconProps = {
@@ -94,7 +94,7 @@ const SERVER_FIELD: Record<string, FieldKey> = {
 /** What the server receives: invariant text; judging it (range, decimals, number or not) is the server's job. */
 function toWire(form: FormState): LoanInput {
   return {
-    principalTry: normalizeNumber(form.principal),
+    principalTry: normalizeMoney(form.principal),
     rate: percentToRatio(form.rate),
     ratePeriod: form.period,
     termMonths: normalizeNumber(form.term),
@@ -211,7 +211,8 @@ export function BorrowingPage() {
             change('principal', v);
           }}
           error={errors.principal}
-          hint={tr.loan.hints.principal}
+          hint={`${tr.loan.hints.principal} ${tr.money.note}`}
+          reading={moneyReading(form.principal)}
           inputMode="decimal"
           icon={ICON_PRINCIPAL}
           accent="indigo"
