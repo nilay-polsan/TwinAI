@@ -29,30 +29,32 @@ function failureMessage(error: unknown): string {
 export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
   const titleId = useId();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [calculating, setCalculating] = useState(false);
+  // The form (key) a request is in flight for: editing the form frees the button, the older answer is dropped.
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   // Bumped by every press: an answer of an older press is not used.
   const run = useRef(0);
 
   const key = JSON.stringify({ ...loan, method: null });
   // The result is shown only while the form still holds the loan it was computed for, so an edit removes it (and a late answer never shows).
   const current = outcome?.key === key ? outcome : null;
+  const calculating = pendingKey === key;
   const t = tr.loan.compare;
 
   function compare() {
     run.current += 1;
     const started = run.current;
-    setCalculating(true);
+    setPendingKey(key);
     setOutcome(null);
     Promise.all(METHODS.map((method) => api.loanSchedule({ ...loan, method }))).then(
       (schedules) => {
         if (run.current !== started) return;
         setOutcome({ key, schedules });
-        setCalculating(false);
+        setPendingKey(null);
       },
       (error: unknown) => {
         if (run.current !== started) return;
         setOutcome({ key, message: failureMessage(error) });
-        setCalculating(false);
+        setPendingKey(null);
       },
     );
   }

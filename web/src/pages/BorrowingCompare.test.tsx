@@ -222,6 +222,23 @@ describe('Borç yöntem karşılaştırması (spec 0049)', () => {
     expect(screen.queryByRole('table', { name: 'Yöntem karşılaştırması' })).toBeNull();
   });
 
+  // CB-1 (review L1): editing the form while a request is in flight frees the button at once
+  it('lets the user compare again right after an edit while a request is pending', async () => {
+    let release: () => void = () => undefined;
+    server.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    renderApp();
+    await compare();
+    expect(await screen.findByRole('button', { name: 'Karşılaştırılıyor…' })).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('Anapara (TRY)'), '0');
+
+    const again = await screen.findByRole('button', { name: 'Yöntemleri karşılaştır' });
+    expect(again).toBeEnabled();
+    release();
+  });
+
   // CB-5
   it('announces the result politely, labels the columns and scrolls inside its own box', async () => {
     renderApp();
