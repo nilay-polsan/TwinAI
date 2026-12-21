@@ -16,6 +16,13 @@ Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yer
 | Senaryo | `Scenario` | İsimli, kaydedilebilir, değişmez bir varsayım kümesi | Örn. mevcut durum, iyimser, kötümser |
 | Projeksiyon | `Projection` | Senaryodan çıkan 1/3/5/10 yıllık hesap | **Tahmin değil**, varsayıma dayalı projeksiyon |
 | Sentetik veri | `Synthetic` | Örnek veri; gerçek POLSAN verisi değildir | Veri kaynağı alanı: `Synthetic` \| `Real` |
+| Borç | `Loan` | Sandık'ın verdiği ya da aldığı tek bir borç; tutar, faiz, vade ve geri ödeme yöntemiyle tanımlanır | Sandık'ın fon büyüklüğü projeksiyonundan bağımsızdır (BR-10) |
+| Taraf | `Side` | Sandık'ın borçtaki konumu: borç veren (`lender`) ya da borç alan (`borrower`) | Yalnızca etiketleri belirler, hiçbir rakamı değiştirmez |
+| Anapara | `Principal` | Verilen ya da alınan tutar (TRY) | Faiz hariçtir |
+| Faiz oranı | `Rate` | Anaparaya uygulanan oran, oran biçiminde (%3 → `0.03`), aylık ya da yıllık | Yıllık oran nominaldir (BR-11) |
+| Vade | `Term` | Taksit sayısı, ay cinsinden (1 ile 360) | |
+| Taksit | `Installment` | Bir ayda ödenen tutar: faiz payı + anapara payı | |
+| Ödeme planı | `RepaymentSchedule` | Her ay için taksit, faiz payı, anapara payı ve kalan borç; toplamlarıyla | Geri ödeme yöntemi: eşit taksit (`Annuity`), eşit anapara (`EqualPrincipal`), tek ödemeli (`Bullet`) |
 
 ## Business rules
 - **BR-1:** Para birimi TRY; parasal değerler `decimal`, `double`/`float` yasak.
@@ -27,6 +34,8 @@ Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yer
 - **BR-7:** Her sunulan sayı, veri kaynağını (`Synthetic`/`Real`) taşır; sentetik veri her ekranda ve raporda "ÖRNEK VERİ" olarak etiketlenir.
 - **BR-8:** Finansal çıktılar "varsayıma dayalı projeksiyon"dur ve arayüz/raporda bu şekilde belirtilir.
 - **BR-9:** Karşılaştırma modülü en az üç senaryoyu aynı anda gösterir.
+- **BR-10:** Borçlanma hesaplayıcısı bağımsızdır: tek bir borcun ödeme planını hesaplar, kaydedilmez ve Sandık'ın fon büyüklüğü projeksiyonuna karışmaz (yükümlülükler hâlâ kapsam dışıdır, `docs/architecture.md`).
+- **BR-11:** Yıllık faiz oranı nominaldir: aylık oran = yıllık oran / 12 (bileşik eşdeğer değil). Aylık oran girilirse olduğu gibi kullanılır. Sıfır faiz geçerlidir.
 
 ## Key domain invariants
 - Frontend ve AI asistan finansal sayı **üretmez**; yalnızca `Twin.Simulation` çıktısı gösterilir/yorumlanır.
