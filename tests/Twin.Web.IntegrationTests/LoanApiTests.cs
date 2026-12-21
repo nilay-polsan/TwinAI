@@ -37,7 +37,7 @@ public class LoanApiTests(PostgresFixture postgres)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var root = doc.RootElement;
-        Assert.Equal("Synthetic", root.GetProperty("dataSource").GetString());
+        Assert.Equal("Synthetic", root.GetProperty("source").GetString());
         Assert.Equal("lender", root.GetProperty("side").GetString());
         Assert.Equal("annuity", root.GetProperty("method").GetString());
         Assert.Equal("0.02", root.GetProperty("monthlyRate").GetString());
