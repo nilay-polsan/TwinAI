@@ -14,15 +14,28 @@ public class LoanCalendarApiTests(PostgresFixture postgres)
     private static Dictionary<string, object?> Schedule(string? startDate = null, string term = "12", string principal = "12000") =>
         Without(new Dictionary<string, object?>
         {
-            ["principalTry"] = principal, ["rate"] = "0", ["ratePeriod"] = "monthly", ["termMonths"] = term, ["method"] = "annuity", ["side"] = "lender",
+            ["principalTry"] = principal,
+            ["rate"] = "0",
+            ["ratePeriod"] = "monthly",
+            ["termMonths"] = term,
+            ["method"] = "annuity",
+            ["side"] = "lender",
             ["startDate"] = startDate,
         });
 
     private static Dictionary<string, object?> Aging(string? startDate = null, string? asOfDate = null, string? asOfMonth = null, string paid = "0", string principal = "12000", string term = "12") =>
         Without(new Dictionary<string, object?>
         {
-            ["principalTry"] = principal, ["rate"] = "0", ["ratePeriod"] = "monthly", ["termMonths"] = term, ["method"] = "annuity", ["side"] = "lender",
-            ["asOfMonth"] = asOfMonth, ["paidTry"] = paid, ["startDate"] = startDate, ["asOfDate"] = asOfDate,
+            ["principalTry"] = principal,
+            ["rate"] = "0",
+            ["ratePeriod"] = "monthly",
+            ["termMonths"] = term,
+            ["method"] = "annuity",
+            ["side"] = "lender",
+            ["asOfMonth"] = asOfMonth,
+            ["paidTry"] = paid,
+            ["startDate"] = startDate,
+            ["asOfDate"] = asOfDate,
         });
 
     // A field the caller left out is left out of the body altogether (the old request shape), not sent as null.
