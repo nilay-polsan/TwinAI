@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Twin.Application;
 using Twin.Simulation;
 
@@ -41,7 +42,8 @@ public sealed record ComparisonAssistantReferenceDto(string Scenario, int Years,
 public sealed record ComparisonAssistantAnswerDto(string Text, IReadOnlyList<ComparisonAssistantReferenceDto> References, string Source, string Provider, bool HasData);
 
 // Spec 0044: a loan repayment schedule. Money and the monthly rate are strings (no rounding by JavaScript).
-public sealed record LoanRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string RemainingTry);
+// Spec 0054: DueDate ("yyyy-MM-dd") is present only when the request carried a start date; otherwise the property is left out, not null.
+public sealed record LoanRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string RemainingTry, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DueDate = null);
 
 public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentTry);
 
@@ -52,7 +54,8 @@ public sealed record LoanAgingBucketDto(string Band, string OverdueTry, int Inst
 
 public sealed record LoanAgingTotalsDto(string TotalOverdueTry, string NotYetDueTry, string RemainingPrincipalTry);
 
-public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals);
+// Spec 0054: AsOfDate is present only for an aging computed with dates (then AsOfMonth is the number of instalments due that day).
+public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AsOfDate = null);
 
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
@@ -76,7 +79,7 @@ internal static class Mapping
         r.Side,
         r.Method,
         Text(r.Schedule.MonthlyRate),
-        r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry))).ToList(),
+        r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry), r.DueDates is null ? null : IsoDate(r.DueDates[row.Month - 1]))).ToList(),
         new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)));
 
     public static LoanAgingDto ToDto(LoanAgingResponse r) => new(
@@ -85,7 +88,10 @@ internal static class Mapping
         r.Method,
         r.AsOfMonth,
         r.Aging.Buckets.Select(b => new LoanAgingBucketDto(BandCode(b.Band), Text(b.OverdueTry), b.InstallmentCount)).ToList(),
-        new LoanAgingTotalsDto(Text(r.Aging.TotalOverdueTry), Text(r.Aging.NotYetDueTry), Text(r.Aging.RemainingPrincipalTry)));
+        new LoanAgingTotalsDto(Text(r.Aging.TotalOverdueTry), Text(r.Aging.NotYetDueTry), Text(r.Aging.RemainingPrincipalTry)),
+        r.AsOfDate is null ? null : IsoDate(r.AsOfDate.Value));
+
+    private static string IsoDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string BandCode(AgingBand band) => band switch
     {

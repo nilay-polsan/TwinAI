@@ -7,10 +7,13 @@ namespace Twin.Application;
 /// Raw aging input as the boundary receives it (spec 0046): the loan fields of <see cref="LoanRequest"/> plus <c>asOfMonth</c> (the month "today" is the end of,
 /// 0 to the term) and <c>paidTry</c> (everything paid so far), invariant-culture numeric text.
 /// </summary>
-public sealed record LoanAgingRequest(string? PrincipalTry, string? Rate, string? RatePeriod, string? TermMonths, string? Method, string? Side, string? AsOfMonth, string? PaidTry);
+public sealed record LoanAgingRequest(string? PrincipalTry, string? Rate, string? RatePeriod, string? TermMonths, string? Method, string? Side, string? AsOfMonth, string? PaidTry, string? StartDate = null, string? AsOfDate = null);
 
-/// <summary>The age bands of a loan at a month; the side and the method are echoed (the side only labels the screen).</summary>
-public sealed record LoanAgingResponse(DataSource Source, string Side, string Method, int AsOfMonth, LoanAging Aging);
+/// <summary>
+/// The age bands of a loan at a month; the side and the method are echoed (the side only labels the screen). With dates (spec 0054) <see cref="AsOfMonth"/> is the number of
+/// instalments due on <see cref="AsOfDate"/>, which is echoed; without them <see cref="AsOfDate"/> is null.
+/// </summary>
+public sealed record LoanAgingResponse(DataSource Source, string Side, string Method, int AsOfMonth, LoanAging Aging, DateOnly? AsOfDate = null);
 
 /// <summary>Parses an aging request and runs <see cref="LoanEngine.Aging"/>. Every figure comes from the engine (domain invariant).</summary>
 public sealed class LoanAgingUseCase
@@ -31,13 +34,45 @@ public sealed class LoanAgingUseCase
         var planFailed = errors.Count > 0;
         var termFailed = errors.Any(e => e.Field == "term");
 
-        var asOf = LoanScheduleUseCase.ParseWholeNumber(errors, "asOfMonth", request.AsOfMonth, 0);
+        // Spec 0054: dates replace the month, both together or none. Whitespace is no date; a date that is present but wrong is invalid, not missing.
+        var startGiven = !string.IsNullOrWhiteSpace(request.StartDate);
+        var asOfDateGiven = !string.IsNullOrWhiteSpace(request.AsOfDate);
+        var useDates = startGiven || asOfDateGiven;
+        DateOnly? startDate = null;
+        DateOnly? asOfDate = null;
+        var asOf = 0;
+        if (useDates)
+        {
+            startDate = LoanScheduleUseCase.ParseDate(errors, "startDate", request.StartDate);
+            asOfDate = LoanScheduleUseCase.ParseDate(errors, "asOfDate", request.AsOfDate);
+            if (!startGiven)
+            {
+                errors.Add(new ValidationError("startDate", InputErrorCodes.IncompleteDates));
+            }
+
+            if (!asOfDateGiven)
+            {
+                errors.Add(new ValidationError("asOfDate", InputErrorCodes.IncompleteDates));
+            }
+
+            if (startGiven && asOfDateGiven && !string.IsNullOrWhiteSpace(request.AsOfMonth))
+            {
+                errors.Add(new ValidationError("asOfMonth", InputErrorCodes.ConflictingAsOf));
+            }
+        }
+        else
+        {
+            asOf = LoanScheduleUseCase.ParseWholeNumber(errors, "asOfMonth", request.AsOfMonth, 0);
+        }
+
         var paid = InputParser.ParseDecimal(errors, "paidTry", request.PaidTry);
 
         // The engine judges the fields that did parse, even when another did not (all errors at once). A field that failed to parse holds a placeholder and
         // any engine error about it is dropped. A month is judged against the term and a payment against the plan only when those were read: when they
         // were not, the upper-bound error (a value that is not negative) would be about a placeholder plan, so it is dropped too.
-        var run = LoanEngine.Aging(new LoanInput(principal, rate, period, term, method), asOf, paid);
+        var loan = new LoanInput(principal, rate, period, term, method);
+        var dated = startDate is not null && asOfDate is not null;
+        var run = dated ? LoanEngine.Aging(loan, startDate!.Value, asOfDate!.Value, paid) : LoanEngine.Aging(loan, asOf, paid);
         var failed = errors.Select(e => e.Field).ToHashSet();
         var engineErrors = run.IsSuccess ? [] : run.Errors
             .Where(e => !failed.Contains(e.Field))
@@ -47,8 +82,13 @@ public sealed class LoanAgingUseCase
             .ToList();
 
         IReadOnlyList<ValidationError> all = [.. errors, .. engineErrors];
-        return all.Count == 0
-            ? Result<LoanAgingResponse>.Success(new LoanAgingResponse(DataSource.Synthetic, side, LoanScheduleUseCase.MethodName(method), asOf, run.Value!))
-            : Result<LoanAgingResponse>.Failure(all);
+        if (all.Count > 0)
+        {
+            return Result<LoanAgingResponse>.Failure(all);
+        }
+
+        // With dates the month shown is how many instalments were due that day (a count of dates, no arithmetic on them).
+        var dueCount = dated ? LoanEngine.DueDates(startDate!.Value, term).Value!.Count(d => d <= asOfDate!.Value) : asOf;
+        return Result<LoanAgingResponse>.Success(new LoanAgingResponse(DataSource.Synthetic, side, LoanScheduleUseCase.MethodName(method), dueCount, run.Value!, dated ? asOfDate : null));
     }
 }
