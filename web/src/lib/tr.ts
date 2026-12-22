@@ -207,6 +207,22 @@ export const tr = {
       principal: 'Anapara (TRY)',
       remaining: 'Kalan borç (TRY)',
     },
+    /** Spec 0053: the effective yearly rate and the plan year by year. */
+    effective: {
+      label: 'Efektif yıllık faiz',
+      note: 'Aylık bileşikleşmeyle yıllık maliyet; nominal yıllık orandan farklıdır.',
+    },
+    yearly: {
+      title: 'Yıllık özet',
+      caption: 'Yıllık özet',
+      scrollRegion: 'Yıllık özet tablosu (kaydırılabilir)',
+      year: 'Yıl',
+      months: 'Ay sayısı',
+      interest: 'Faiz (TRY)',
+      principal: 'Anapara (TRY)',
+      payment: 'Ödeme (TRY)',
+      ending: 'Dönem sonu kalan (TRY)',
+    },
   },
   compare: {
     title: 'Senaryo Karşılaştırma',

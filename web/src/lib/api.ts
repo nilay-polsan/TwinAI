@@ -30,6 +30,19 @@ export interface LoanSchedule {
   monthlyRate: string;
   rows: LoanRow[];
   totals: { totalInterestTry: string; totalPaymentTry: string };
+  /** Spec 0053: what the monthly rate compounds to over a year, a ratio text ("0.2682…"), and the plan in blocks of up to twelve months. */
+  effectiveAnnualRate: string;
+  yearly: LoanYear[];
+}
+
+/** One block of up to twelve months of a plan (spec 0053); `months` is below 12 only for the last year. */
+export interface LoanYear {
+  year: number;
+  months: number;
+  interestTry: string;
+  principalTry: string;
+  paymentTry: string;
+  endingBalanceTry: string;
 }
 
 /** What the loan aging endpoint receives (spec 0046): the loan, the month "today" ends, and what has been paid so far. */

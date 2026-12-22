@@ -117,6 +117,7 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     principalTry: '645.5959',
     remainingTry: String((months - i - 1) * 1000),
   }));
+  const years = Math.ceil(months / 12);
   const totals =
     request.method === 'equalPrincipal'
       ? { totalInterestTry: '1300', totalPaymentTry: '11300' }
@@ -130,6 +131,16 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     monthlyRate: request.ratePeriod === 'annual' ? '0.0025' : request.rate,
     rows,
     totals,
+    // Spec 0053: fixed text for the effective rate and a yearly block per twelve months, each year with figures of its own so a test can tell the rows apart.
+    effectiveAnnualRate: '0.268241794562545318301696',
+    yearly: Array.from({ length: years }, (_, i) => ({
+      year: i + 1,
+      months: Math.min(12, months - 12 * i),
+      interestTry: `${(i + 1) * 100}.5`,
+      principalTry: String((i + 1) * 1000),
+      paymentTry: `${(i + 1) * 1000 + 100}.5`,
+      endingBalanceTry: i === years - 1 ? '0' : String((years - i - 1) * 5000),
+    })),
   });
 }
 
