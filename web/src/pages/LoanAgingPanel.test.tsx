@@ -242,3 +242,20 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Bugüne dek ödenen (TRY)').value).toBe('1500');
   });
 });
+
+describe('Ödenen tutar yardımı (spec 0047, CB-6)', () => {
+  it('tells that the amount shown in the plan can be typed as it is, half a cent of difference being ignored, and keeps the decimals hint', async () => {
+    renderApp();
+    await calculatePlan();
+
+    const hint = screen.getByLabelText('Bugüne dek ödenen (TRY)').getAttribute('aria-describedby');
+    const text = (hint?.split(' ') ?? [])
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ');
+
+    expect(text).toContain(
+      'Planda gösterilen tutarı olduğu gibi yazabilirsiniz; yarım kuruşa kadar fark yoksayılır.',
+    );
+    expect(text).toContain('En çok 6 ondalık basamak.');
+  });
+});
