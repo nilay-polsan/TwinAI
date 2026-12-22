@@ -44,7 +44,9 @@ describe('Efektif yıllık faiz ve yıllık özet (spec 0053)', () => {
 
     expect(await screen.findByText('Efektif yıllık faiz: %26,82')).toBeTruthy();
     expect(
-      screen.getByText('Aylık bileşikleşmeyle yıllık maliyet; nominal yıllık orandan farklıdır.'),
+      screen.getByText(
+        'Aylık bileşikleşmeyle yıllık maliyet; nominal yıllık orandan farklıdır. Komisyon ve masraf dahil değildir.',
+      ),
     ).toBeTruthy();
   });
 

@@ -210,7 +210,7 @@ export const tr = {
     /** Spec 0053: the effective yearly rate and the plan year by year. */
     effective: {
       label: 'Efektif yıllık faiz',
-      note: 'Aylık bileşikleşmeyle yıllık maliyet; nominal yıllık orandan farklıdır.',
+      note: 'Aylık bileşikleşmeyle yıllık maliyet; nominal yıllık orandan farklıdır. Komisyon ve masraf dahil değildir.',
     },
     yearly: {
       title: 'Yıllık özet',
