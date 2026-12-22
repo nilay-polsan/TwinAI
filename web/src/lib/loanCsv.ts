@@ -1,0 +1,48 @@
+import type { LoanAging, LoanSchedule } from './api';
+import { toCsv } from './csv';
+import { tr } from './tr';
+
+export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
+export const AGING_FILE_NAME = 'yaslandirma.csv';
+
+/** BR-7 and BR-8: a file that leaves the screen carries the same notes as the screen. */
+function notes(): string[][] {
+  return [[tr.sampleData], [tr.projectionNote], []];
+}
+
+/** The payment plan as the CSV text: the server's figures as written (a point becomes a comma in `toCsv`), nothing computed here. */
+export function scheduleCsv(rows: LoanSchedule['rows'], totals: LoanSchedule['totals']): string {
+  const t = tr.loan.table;
+  const c = tr.csv.schedule;
+  return toCsv([
+    ...notes(),
+    [t.month, t.installment, t.interest, t.principal, t.remaining],
+    ...rows.map((r) => [
+      String(r.month),
+      r.installmentTry,
+      r.interestTry,
+      r.principalTry,
+      r.remainingTry,
+    ]),
+    [],
+    [c.totalInterest, totals.totalInterestTry],
+    [c.totalPayment, totals.totalPaymentTry],
+  ]);
+}
+
+/** The aging as the CSV text: one line per band, then the month "today" ends and the three totals, all as the server sent them. */
+export function agingCsv(aging: LoanAging): string {
+  const c = tr.csv.aging;
+  const a = tr.loan.aging;
+  return toCsv([
+    ...notes(),
+    [c.month, String(aging.asOfMonth)],
+    [],
+    [c.band, c.amount, c.count],
+    ...aging.buckets.map((b) => [a.bands[b.band], b.overdueTry, String(b.installmentCount)]),
+    [],
+    [`${a.totals.overdue} (TRY)`, aging.totals.totalOverdueTry],
+    [`${a.totals.notYetDue} (TRY)`, aging.totals.notYetDueTry],
+    [`${a.totals.remaining} (TRY)`, aging.totals.remainingPrincipalTry],
+  ]);
+}

@@ -320,7 +320,7 @@ export function BorrowingPage() {
             </div>
             <div className={`${CARD} lg:col-span-12 xl:col-span-7`}>
               <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />
-              <LoanScheduleTable rows={result.rows} />
+              <LoanScheduleTable rows={result.rows} totals={result.totals} />
             </div>
             {shown && (
               <div className={`${CARD} lg:col-span-12`}>

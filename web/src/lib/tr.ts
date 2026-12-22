@@ -239,4 +239,20 @@ export const tr = {
     yearOwn: (n: number) => `${String(n)}. yıl · kendi farkı (TRY)`,
     yearToReference: (n: number) => `${String(n)}. yıl · referansa göre fark (TRY)`,
   },
+  /** Spec 0050: the CSV files of the loan plan and aging, and the buttons that download them. */
+  csv: {
+    schedule: {
+      button: 'Ödeme planını CSV olarak indir',
+      totalInterest: 'Toplam faiz (TRY)',
+      totalPayment: 'Toplam ödeme (TRY)',
+    },
+    aging: {
+      button: 'Yaşlandırmayı CSV olarak indir',
+      month: 'Kaçıncı ay (bugün)',
+      band: 'Dilim',
+      amount: 'Tutar (TRY)',
+      count: 'Taksit sayısı',
+    },
+    downloaded: 'Dosya indirildi.',
+  },
 };
