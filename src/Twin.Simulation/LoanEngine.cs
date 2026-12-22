@@ -47,12 +47,66 @@ public static class LoanEngine
     /// The age of the unpaid instalments at month <paramref name="asOfMonth"/> (spec 0046): the payments (<paramref name="paidTry"/> in all) cover the oldest
     /// instalments first; every due instalment (month up to <paramref name="asOfMonth"/>) keeps its unpaid part, aged by the months late. No rounding, no clock.
     /// </summary>
-    public static Result<LoanAging> Aging(LoanInput input, int asOfMonth, decimal paidTry)
+    public static Result<LoanAging> Aging(LoanInput input, int asOfMonth, decimal paidTry) => AgingCore(input, asOfMonth, paidTry, null, []);
+
+    /// <summary>First and last day a date may take (spec 0054, BR-16).</summary>
+    public static readonly DateOnly MinDate = new(2000, 1, 1);
+
+    public static readonly DateOnly MaxDate = new(2100, 12, 31);
+
+    /// <summary>
+    /// The due date of each instalment (spec 0054, BR-16): the k-th is the start date plus k months, counted from the start date itself (never chained, so 31 January
+    /// gives 28 February and then 31 March) and clamped to the last day of a shorter month. The start date must lie in <see cref="MinDate"/>..<see cref="MaxDate"/>.
+    /// A term outside 1..<see cref="MaxTermMonths"/> is the plan's own error: no dates, no error here.
+    /// </summary>
+    public static Result<IReadOnlyList<DateOnly>> DueDates(DateOnly startDate, int termMonths)
+    {
+        if (startDate < MinDate || startDate > MaxDate)
+        {
+            return Result<IReadOnlyList<DateOnly>>.Failure([new ValidationError("startDate", ValidationCodes.OutOfRange)]);
+        }
+
+        var dates = new List<DateOnly>();
+        if (termMonths is >= 1 and <= MaxTermMonths)
+        {
+            for (var k = 1; k <= termMonths; k++)
+            {
+                dates.Add(startDate.AddMonths(k));
+            }
+        }
+
+        return Result<IReadOnlyList<DateOnly>>.Success(dates);
+    }
+
+    /// <summary>
+    /// The age of the unpaid instalments on <paramref name="asOfDate"/> (spec 0054, BR-16): an instalment is due when its due date (see <see cref="DueDates"/>) is on or
+    /// before that day, and its age is the real number of days since. Payments, the bands and the half-cent tolerance are as for the month overload. "Today" is an
+    /// input: no system clock.
+    /// </summary>
+    public static Result<LoanAging> Aging(LoanInput input, DateOnly startDate, DateOnly asOfDate, decimal paidTry)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var dateErrors = new List<ValidationError>();
+        var dates = DueDates(startDate, input.TermMonths);
+        dateErrors.AddRange(dates.Errors);
+        if (asOfDate < MinDate || asOfDate > MaxDate || asOfDate < startDate)
+        {
+            dateErrors.Add(new ValidationError("asOfDate", ValidationCodes.OutOfRange));
+        }
+
+        var due = dates.IsSuccess ? dates.Value! : [];
+        var dueCount = dateErrors.Count == 0 ? due.Count(d => d <= asOfDate) : 0;
+        return AgingCore(input, dueCount, paidTry, month => asOfDate.DayNumber - due[month - 1].DayNumber, dateErrors);
+    }
+
+    private static Result<LoanAging> AgingCore(LoanInput input, int asOfMonth, decimal paidTry, Func<int, int>? daysLate, List<ValidationError> extraErrors)
     {
         ArgumentNullException.ThrowIfNull(input);
 
         var errors = Validate(input);
         var planIsValid = errors.Count == 0;
+        errors.AddRange(extraErrors);
 
         // A month can only be judged against a term that is itself valid, and a payment only against a plan that exists.
         var termIsValid = input.TermMonths is >= 1 and <= MaxTermMonths;
@@ -86,10 +140,10 @@ public static class LoanEngine
             }
         }
 
-        return errors.Count > 0 ? Result<LoanAging>.Failure(errors) : Result<LoanAging>.Success(Age(input.PrincipalTry, schedule!, asOfMonth, paidTry));
+        return errors.Count > 0 ? Result<LoanAging>.Failure(errors) : Result<LoanAging>.Success(Age(input.PrincipalTry, schedule!, asOfMonth, paidTry, daysLate));
     }
 
-    private static LoanAging Age(decimal principal, LoanSchedule schedule, int asOfMonth, decimal paidTry)
+    private static LoanAging Age(decimal principal, LoanSchedule schedule, int asOfMonth, decimal paidTry, Func<int, int>? daysLate)
     {
         var amounts = new decimal[5];
         var counts = new int[5];
@@ -117,7 +171,7 @@ public static class LoanEngine
                 continue;
             }
 
-            var band = (int)BandOf((asOfMonth - row.Month) * DaysPerMonth);
+            var band = (int)BandOf(daysLate is null ? (asOfMonth - row.Month) * DaysPerMonth : daysLate(row.Month));
             amounts[band] += unpaid;
             counts[band]++;
         }
