@@ -37,10 +37,11 @@ public static class LoanEngine
     private const int DaysPerMonth = 30;
 
     /// <summary>
-    /// A billionth of a lira (as in spec 0044): a decimal carries 28 digits, so a plan total can sit about 1e-24 from the figure a person types
-    /// (12 345.67 over 37 months repeats). A payment has six decimals at most, so a real shortage or excess is a millionth at the least and never hides in it.
+    /// Half a cent (spec 0047): the screen shows money to two decimals while the plan carries more (11 347.1515 shows as 11 347.15), so a payment typed as
+    /// shown can sit half a cent either side of the plan. A shortfall below it counts as paid and an excess up to it is ignored; it also covers the ~1e-24
+    /// a 28-digit decimal leaves (12 345.67 over 37 months repeats). It is the plan's shortfall that is forgiven, half a cent in all, never half a cent per instalment.
     /// </summary>
-    private const decimal Tolerance = 0.000000001m;
+    private const decimal Tolerance = 0.005m;
 
     /// <summary>
     /// The age of the unpaid instalments at month <paramref name="asOfMonth"/> (spec 0046): the payments (<paramref name="paidTry"/> in all) cover the oldest
@@ -100,12 +101,15 @@ public static class LoanEngine
             // The payments cover the oldest instalments first, so the unpaid part of an instalment is what its running total of instalments
             // exceeds the payments by (at most the instalment itself). The running total is built the way TotalPaymentTry is, so paying
             // exactly the plan leaves exactly zero: taking the payments off instalment by instalment would leave a 1e-24 residue to count.
+            // The half-cent tolerance judges that running shortfall (spec 0047), so at most half a cent of the whole plan is forgiven.
             due += row.InstallmentTry;
-            var unpaid = Math.Min(row.InstallmentTry, Math.Max(0m, due - paidTry));
-            if (unpaid <= Tolerance)
+            var shortfall = due - paidTry;
+            if (shortfall < Tolerance)
             {
                 continue;
             }
+
+            var unpaid = Math.Min(row.InstallmentTry, shortfall);
 
             if (row.Month > asOfMonth)
             {
