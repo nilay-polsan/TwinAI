@@ -196,6 +196,77 @@ function loanAging(body: unknown): Response {
   });
 }
 
+/**
+ * The fake server's answer to POST /api/loan/prepayment (spec 0051): three rows of fixed text (the extra payment on the last one) and totals, one of them
+ * beyond what a floating-point number keeps exactly, so a test can see the screen show what it was given. The UI never computes these.
+ */
+function loanPrepayment(body: unknown): Response {
+  const request = body as {
+    side: string;
+    method: string;
+    effect: string;
+    extraMonth: string;
+    extraTry: string;
+  };
+  const bad = (field: string, message: string) =>
+    json(
+      {
+        title: 'Girdi geçersiz.',
+        errors: { [field]: [message] },
+        codes: { [field]: ['outOfRange'] },
+      },
+      400,
+    );
+  if (request.extraMonth === '99')
+    return bad('extraMonth', 'Ek ödeme ayı 1 ile vadenin bir eksiği arasında olmalıdır.');
+  if (request.extraTry === '-1')
+    return bad(
+      'extraTry',
+      "Ek ödeme 0'dan büyük olmalı ve o ayın sonundaki kalan anaparayı geçmemelidir.",
+    );
+  return json({
+    source: 'Synthetic',
+    side: request.side,
+    method: request.method,
+    effect: request.effect,
+    monthlyRate: '0.02',
+    rows: [
+      {
+        month: 1,
+        installmentTry: '1000',
+        interestTry: '120',
+        principalTry: '880',
+        extraPaymentTry: '0',
+        remainingTry: '9120',
+      },
+      {
+        month: 2,
+        installmentTry: '1000',
+        interestTry: '100',
+        principalTry: '900',
+        extraPaymentTry: '0',
+        remainingTry: '8220',
+      },
+      {
+        month: 3,
+        installmentTry: '1000',
+        interestTry: '80',
+        principalTry: '920',
+        extraPaymentTry: '2000.5',
+        remainingTry: '5299.5',
+      },
+    ],
+    monthsSaved: request.effect === 'shortenTerm' ? 2 : 0,
+    totals: {
+      totalInterestTry: '1000.25',
+      totalPaymentTry: '13000',
+      originalTotalInterestTry: '1347.1',
+      originalTotalPaymentTry: '11347.1',
+      interestDifferenceTry: '12345678901234567.89',
+    },
+  });
+}
+
 /** The fake server's answer to GET /api/scenarios/compare (test code plays the server here; the UI never does this). */
 async function compare(server: FakeServer, url: string): Promise<Response> {
   if (server.compareGate) await server.compareGate;
@@ -347,6 +418,11 @@ export function installFakeServer(): FakeServer {
       if (input === '/api/loan/aging') {
         if (server.gate) await server.gate;
         return loanAging(body);
+      }
+
+      if (input === '/api/loan/prepayment') {
+        if (server.gate) await server.gate;
+        return loanPrepayment(body);
       }
 
       if (input === '/api/scenarios' && method === 'GET') {

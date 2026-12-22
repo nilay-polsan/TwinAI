@@ -208,6 +208,44 @@ export const tr = {
         total: 'Toplam ödeme (TRY)',
       },
     },
+    prepay: {
+      title: 'Ek ödeme simülasyonu',
+      intro:
+        'Planın bir ayında fazladan anapara ödemesi yaparsanız kalan planın nasıl değiştiğini görün. Rakamlar sunucudan gelir.',
+      rule: 'Ek ödeme o ayın sonunda, taksitten sonra yapılır ve yalnızca anaparayı düşürür; faiz kalan anaparadan işler. Ek ödeme toplam ödemeye dahildir.',
+      fields: { month: 'Ek ödeme ayı (ay sonu)', amount: 'Ek ödeme tutarı (TRY)' },
+      hints: {
+        month: '1 ile vadenin bir eksiği arası.',
+        amount: 'En çok 6 ondalık basamak; o ayın sonundaki kalan anaparayı geçemez.',
+      },
+      effect: {
+        legend: 'Ek ödemenin etkisi',
+        shorten: 'Süreyi kısalt',
+        lower: 'Taksiti düşür',
+        note: 'Süreyi kısaltırsanız taksit aynı kalır, borç daha erken biter. Taksiti düşürürseniz vade aynı kalır.',
+        bullet:
+          'Tek ödemeli borçta vade kısaltılamaz; ek ödeme yalnızca son ödemeyi ve faizi düşürür.',
+      },
+      calculate: 'Ek ödemeyi hesapla',
+      calculating: 'Hesaplanıyor…',
+      totals: {
+        label: 'Ek ödeme özeti',
+        monthsSaved: 'Kısalan ay sayısı',
+        interestDifference: 'Toplam faiz farkı (özgün − yeni)',
+        newInterest: 'Yeni toplam faiz',
+        newPayment: 'Yeni toplam ödeme (ek ödeme dahil)',
+      },
+      table: {
+        caption: 'Ek ödemeli ödeme planı',
+        scrollRegion: 'Ek ödemeli ödeme planı tablosu (kaydırılabilir)',
+        month: 'Ay',
+        installment: 'Taksit (TRY)',
+        interest: 'Faiz (TRY)',
+        principal: 'Anapara (TRY)',
+        extra: 'Ek ödeme (TRY)',
+        remaining: 'Kalan (TRY)',
+      },
+    },
     table: {
       caption: 'Ay ay ödeme planı',
       scrollRegion: 'Ödeme planı tablosu (kaydırılabilir)',

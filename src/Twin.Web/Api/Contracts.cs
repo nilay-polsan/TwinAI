@@ -65,6 +65,13 @@ public sealed record LoanAgingTotalsDto(
 
 public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals);
 
+// Spec 0051: the plan after an extra payment. Money and the monthly rate are strings; effect is shortenTerm or lowerInstallment.
+public sealed record PrepaymentRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string ExtraPaymentTry, string RemainingTry);
+
+public sealed record PrepaymentTotalsDto(string TotalInterestTry, string TotalPaymentTry, string OriginalTotalInterestTry, string OriginalTotalPaymentTry, string InterestDifferenceTry);
+
+public sealed record LoanPrepaymentDto(string Source, string Side, string Method, string Effect, string MonthlyRate, IReadOnlyList<PrepaymentRowDto> Rows, int MonthsSaved, PrepaymentTotalsDto Totals);
+
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
 public sealed record DifferencePointDto(int Years, string DifferenceTry);
@@ -104,6 +111,21 @@ internal static class Mapping
             OptionalText(r.Aging.TotalDueWithLateInterestTry)));
 
     private static string? OptionalText(decimal? value) => value is { } v ? Text(v) : null;
+
+    public static LoanPrepaymentDto ToDto(LoanPrepaymentResponse r) => new(
+        r.Source.ToString(),
+        r.Side,
+        r.Method,
+        r.Effect,
+        Text(r.Plan.MonthlyRate),
+        r.Plan.Rows.Select(row => new PrepaymentRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.ExtraPaymentTry), Text(row.RemainingTry))).ToList(),
+        r.Plan.MonthsSaved,
+        new PrepaymentTotalsDto(
+            Text(r.Plan.TotalInterestTry),
+            Text(r.Plan.TotalPaymentTry),
+            Text(r.Plan.OriginalTotalInterestTry),
+            Text(r.Plan.OriginalTotalPaymentTry),
+            Text(r.Plan.InterestDifferenceTry)));
 
     private static string BandCode(AgingBand band) => band switch
     {

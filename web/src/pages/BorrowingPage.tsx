@@ -5,6 +5,7 @@ import { Field } from '../components/Field';
 import { LoanAgingPanel } from '../components/LoanAgingPanel';
 import { LoanBalanceChart } from '../components/LoanBalanceChart';
 import { LoanMethodCompare } from '../components/LoanMethodCompare';
+import { LoanPrepaymentPanel } from '../components/LoanPrepaymentPanel';
 import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
 import {
@@ -326,6 +327,12 @@ export function BorrowingPage() {
               <div className={`${CARD} lg:col-span-12`}>
                 <CardAccent from="from-sky-500" via="via-teal-500" to="to-indigo-500" />
                 <LoanAgingPanel key={shown.key} loan={shown.wire} />
+              </div>
+            )}
+            {shown && (
+              <div className={`${CARD} lg:col-span-12`}>
+                <CardAccent from="from-teal-500" via="via-sky-500" to="to-indigo-500" />
+                <LoanPrepaymentPanel key={shown.key} loan={shown.wire} />
               </div>
             )}
           </>

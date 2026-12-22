@@ -67,6 +67,39 @@ export interface LoanAging {
   };
 }
 
+/** What the loan prepayment endpoint receives (spec 0051): the loan, the month the extra payment is made at the end of, its amount and what it changes. */
+export interface LoanPrepaymentInput extends LoanInput {
+  extraMonth: string;
+  extraTry: string;
+  effect: 'shortenTerm' | 'lowerInstallment';
+}
+
+export interface PrepaymentRow {
+  month: number;
+  installmentTry: string;
+  interestTry: string;
+  principalTry: string;
+  extraPaymentTry: string;
+  remainingTry: string;
+}
+
+export interface LoanPrepayment {
+  source: string;
+  side: 'lender' | 'borrower';
+  method: 'annuity' | 'equalPrincipal' | 'bullet';
+  effect: 'shortenTerm' | 'lowerInstallment';
+  monthlyRate: string;
+  rows: PrepaymentRow[];
+  monthsSaved: number;
+  totals: {
+    totalInterestTry: string;
+    totalPaymentTry: string;
+    originalTotalInterestTry: string;
+    originalTotalPaymentTry: string;
+    interestDifferenceTry: string;
+  };
+}
+
 export interface Point {
   years: number;
   baseFundSizeTry: string;
@@ -204,6 +237,8 @@ export const api = {
   simulate: (input: SimulationInput) => request<Simulation>('POST', '/api/simulate', input),
   loanSchedule: (input: LoanInput) => request<LoanSchedule>('POST', '/api/loan/schedule', input),
   loanAging: (input: LoanAgingInput) => request<LoanAging>('POST', '/api/loan/aging', input),
+  loanPrepayment: (input: LoanPrepaymentInput) =>
+    request<LoanPrepayment>('POST', '/api/loan/prepayment', input),
   saveScenario: (name: string, input: SimulationInput) =>
     request<Scenario>('POST', '/api/scenarios', { name, input }),
   listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
