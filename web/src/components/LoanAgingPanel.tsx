@@ -9,7 +9,7 @@ import {
   type LoanInput,
 } from '../lib/api';
 import { formatMoney } from '../lib/format';
-import { normalizeNumber } from '../lib/inputs';
+import { moneyReading, normalizeMoney, normalizeNumber } from '../lib/inputs';
 import { tr } from '../lib/tr';
 import { ProjectionNote, SampleDataBadge } from './Badges';
 import { Field } from './Field';
@@ -68,7 +68,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
   const wire = (): LoanAgingInput => ({
     ...loan,
     asOfMonth: normalizeNumber(month),
-    paidTry: normalizeNumber(paid),
+    paidTry: normalizeMoney(paid),
   });
   const key = JSON.stringify(wire());
   const result = shown?.key === key ? shown.aging : null;
@@ -132,7 +132,8 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
             edit(setPaid, v);
           }}
           error={errors.paid}
-          hint={`${t.hints.paid} ${t.hints.paidRounding}`}
+          hint={`${t.hints.paid} ${t.hints.paidRounding} ${tr.money.note}`}
+          reading={moneyReading(paid)}
           inputMode="decimal"
           accent="teal"
         />
