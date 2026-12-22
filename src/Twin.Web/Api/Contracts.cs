@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Twin.Application;
 using Twin.Simulation;
 
@@ -51,11 +52,28 @@ public sealed record LoanYearDto(int Year, int Months, string InterestTry, strin
 public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals, string EffectiveAnnualRate, IReadOnlyList<LoanYearDto> Yearly);
 
 // Spec 0046: the age of the unpaid instalments of a loan. Money is a string; band is a stable code (current, days1To30, days31To60, days61To90, over90).
-public sealed record LoanAgingBucketDto(string Band, string OverdueTry, int InstallmentCount);
+// Spec 0052: the late-interest fields exist only when a late rate was asked for (absent, never null, so a request without one gets the response it always got).
+public sealed record LoanAgingBucketDto(
+    string Band,
+    string OverdueTry,
+    int InstallmentCount,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LateInterestTry = null);
 
-public sealed record LoanAgingTotalsDto(string TotalOverdueTry, string NotYetDueTry, string RemainingPrincipalTry);
+public sealed record LoanAgingTotalsDto(
+    string TotalOverdueTry,
+    string NotYetDueTry,
+    string RemainingPrincipalTry,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TotalLateInterestTry = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TotalDueWithLateInterestTry = null);
 
 public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals);
+
+// Spec 0051: the plan after an extra payment. Money and the monthly rate are strings; effect is shortenTerm or lowerInstallment.
+public sealed record PrepaymentRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string ExtraPaymentTry, string RemainingTry);
+
+public sealed record PrepaymentTotalsDto(string TotalInterestTry, string TotalPaymentTry, string OriginalTotalInterestTry, string OriginalTotalPaymentTry, string InterestDifferenceTry);
+
+public sealed record LoanPrepaymentDto(string Source, string Side, string Method, string Effect, string MonthlyRate, IReadOnlyList<PrepaymentRowDto> Rows, int MonthsSaved, PrepaymentTotalsDto Totals);
 
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
@@ -89,8 +107,30 @@ internal static class Mapping
         r.Side,
         r.Method,
         r.AsOfMonth,
-        r.Aging.Buckets.Select(b => new LoanAgingBucketDto(BandCode(b.Band), Text(b.OverdueTry), b.InstallmentCount)).ToList(),
-        new LoanAgingTotalsDto(Text(r.Aging.TotalOverdueTry), Text(r.Aging.NotYetDueTry), Text(r.Aging.RemainingPrincipalTry)));
+        r.Aging.Buckets.Select(b => new LoanAgingBucketDto(BandCode(b.Band), Text(b.OverdueTry), b.InstallmentCount, OptionalText(b.LateInterestTry))).ToList(),
+        new LoanAgingTotalsDto(
+            Text(r.Aging.TotalOverdueTry),
+            Text(r.Aging.NotYetDueTry),
+            Text(r.Aging.RemainingPrincipalTry),
+            OptionalText(r.Aging.TotalLateInterestTry),
+            OptionalText(r.Aging.TotalDueWithLateInterestTry)));
+
+    private static string? OptionalText(decimal? value) => value is { } v ? Text(v) : null;
+
+    public static LoanPrepaymentDto ToDto(LoanPrepaymentResponse r) => new(
+        r.Source.ToString(),
+        r.Side,
+        r.Method,
+        r.Effect,
+        Text(r.Plan.MonthlyRate),
+        r.Plan.Rows.Select(row => new PrepaymentRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.ExtraPaymentTry), Text(row.RemainingTry))).ToList(),
+        r.Plan.MonthsSaved,
+        new PrepaymentTotalsDto(
+            Text(r.Plan.TotalInterestTry),
+            Text(r.Plan.TotalPaymentTry),
+            Text(r.Plan.OriginalTotalInterestTry),
+            Text(r.Plan.OriginalTotalPaymentTry),
+            Text(r.Plan.InterestDifferenceTry)));
 
     private static string BandCode(AgingBand band) => band switch
     {

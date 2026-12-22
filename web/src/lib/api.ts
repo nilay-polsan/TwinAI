@@ -49,6 +49,9 @@ export interface LoanYear {
 export interface LoanAgingInput extends LoanInput {
   asOfMonth: string;
   paidTry: string;
+  /** Spec 0052: both or neither; sent only when a late rate was typed (a ratio, 0.03 = 3 %). */
+  lateRate?: string;
+  lateRatePeriod?: 'monthly' | 'annual';
 }
 
 export type AgingBand = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
@@ -57,6 +60,8 @@ export interface LoanAgingBucket {
   band: AgingBand;
   overdueTry: string;
   installmentCount: number;
+  /** Present only when a late rate was sent (spec 0052). */
+  lateInterestTry?: string;
 }
 
 export interface LoanAging {
@@ -65,7 +70,47 @@ export interface LoanAging {
   method: 'annuity' | 'equalPrincipal' | 'bullet';
   asOfMonth: number;
   buckets: LoanAgingBucket[];
-  totals: { totalOverdueTry: string; notYetDueTry: string; remainingPrincipalTry: string };
+  totals: {
+    totalOverdueTry: string;
+    notYetDueTry: string;
+    remainingPrincipalTry: string;
+    /** Present only when a late rate was sent (spec 0052). */
+    totalLateInterestTry?: string;
+    totalDueWithLateInterestTry?: string;
+  };
+}
+
+/** What the loan prepayment endpoint receives (spec 0051): the loan, the month the extra payment is made at the end of, its amount and what it changes. */
+export interface LoanPrepaymentInput extends LoanInput {
+  extraMonth: string;
+  extraTry: string;
+  effect: 'shortenTerm' | 'lowerInstallment';
+}
+
+export interface PrepaymentRow {
+  month: number;
+  installmentTry: string;
+  interestTry: string;
+  principalTry: string;
+  extraPaymentTry: string;
+  remainingTry: string;
+}
+
+export interface LoanPrepayment {
+  source: string;
+  side: 'lender' | 'borrower';
+  method: 'annuity' | 'equalPrincipal' | 'bullet';
+  effect: 'shortenTerm' | 'lowerInstallment';
+  monthlyRate: string;
+  rows: PrepaymentRow[];
+  monthsSaved: number;
+  totals: {
+    totalInterestTry: string;
+    totalPaymentTry: string;
+    originalTotalInterestTry: string;
+    originalTotalPaymentTry: string;
+    interestDifferenceTry: string;
+  };
 }
 
 export interface Point {
@@ -205,6 +250,8 @@ export const api = {
   simulate: (input: SimulationInput) => request<Simulation>('POST', '/api/simulate', input),
   loanSchedule: (input: LoanInput) => request<LoanSchedule>('POST', '/api/loan/schedule', input),
   loanAging: (input: LoanAgingInput) => request<LoanAging>('POST', '/api/loan/aging', input),
+  loanPrepayment: (input: LoanPrepaymentInput) =>
+    request<LoanPrepayment>('POST', '/api/loan/prepayment', input),
   saveScenario: (name: string, input: SimulationInput) =>
     request<Scenario>('POST', '/api/scenarios', { name, input }),
   listScenarios: () => request<ScenarioSummary[]>('GET', '/api/scenarios'),
