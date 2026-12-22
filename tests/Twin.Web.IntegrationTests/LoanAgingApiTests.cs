@@ -122,6 +122,34 @@ public class LoanAgingApiTests(PostgresFixture postgres)
         Assert.Equal("outOfRange", codes.GetProperty("paidTry")[0].GetString());
     }
 
+    // Spec 0047, CB-1/CB-3: half a cent over the plan's total is accepted, a little more is refused; the error code stays outOfRange.
+    [Fact]
+    public async Task A_Payment_Up_To_Half_A_Cent_Over_The_Plan_Is_Accepted_And_A_Little_More_Is_Refused()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        var accepted = await client.PostAsync("/api/loan/aging", Aging(asOf: "12", paid: "12000.005"));
+        using var refused = await ApiClient.Json(await client.PostAsync("/api/loan/aging", Aging(asOf: "12", paid: "12000.005001")));
+
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        Assert.Equal("outOfRange", refused.RootElement.GetProperty("codes").GetProperty("paidTry")[0].GetString());
+    }
+
+    // Spec 0047, CB-2: the amount as the screen shows it (to the cent) leaves nothing overdue; from half a cent short it is overdue.
+    [Fact]
+    public async Task A_Shortfall_Below_Half_A_Cent_Is_Paid_And_Half_A_Cent_Is_Overdue()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        using var paid = await ApiClient.Json(await client.PostAsync("/api/loan/aging", Aging(asOf: "12", paid: "11999.995001")));
+        using var short_ = await ApiClient.Json(await client.PostAsync("/api/loan/aging", Aging(asOf: "12", paid: "11999.995")));
+
+        Assert.Equal("0", paid.RootElement.GetProperty("totals").GetProperty("totalOverdueTry").GetString());
+        Assert.Equal("0.005", short_.RootElement.GetProperty("totals").GetProperty("totalOverdueTry").GetString());
+    }
+
     [Fact]
     public async Task Too_Many_Decimals_In_The_Payment_Are_Refused()
     {

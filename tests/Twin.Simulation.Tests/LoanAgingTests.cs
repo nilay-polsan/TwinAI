@@ -186,8 +186,8 @@ public class LoanAgingTests
     }
 
     // Paying the whole plan with a figure a person can type (at most six decimals) is accepted and leaves nothing overdue, though a decimal plan total can sit
-    // 1e-24 away from it (12 345.67 / 37 repeats): that residue is neither "more than the plan asks" nor an overdue instalment. The tolerance is a billionth
-    // of a lira, as in spec 0044; a payment has six decimals at most, so a real shortage is a millionth at the least and never hides in it.
+    // 1e-24 away from it (12 345.67 / 37 repeats): that residue is neither "more than the plan asks" nor an overdue instalment. The tolerance is half a cent
+    // (spec 0047, which widened spec 0046's billionth), so that residue is far inside it.
     [Theory]
     [InlineData(RepaymentMethod.Annuity, "0")]
     [InlineData(RepaymentMethod.EqualPrincipal, "0")]
@@ -217,13 +217,90 @@ public class LoanAgingTests
         Assert.All(aging.Buckets, b => Assert.Equal((0m, 0), (b.OverdueTry, b.InstallmentCount)));
     }
 
-    // A real shortage (a millionth of a lira) is not swallowed by that tolerance.
-    [Fact]
-    public void A_Shortage_Of_A_Millionth_Is_Still_Overdue()
+    // Spec 0047: the tolerance is half a cent (the screen shows two decimals). A shortfall below it is paid, from it upwards it is overdue: both sides of the edge.
+    // (Spec 0046 judged a millionth as overdue; that test moved to this edge, which it judges just as strictly.)
+    [Theory]
+    [InlineData("11999.995", "0.005", 1)]
+    [InlineData("11999.99", "0.01", 1)]
+    [InlineData("11999.994999", "0.005001", 1)]
+    [InlineData("11999.995001", "0", 0)]
+    [InlineData("11999.999999", "0", 0)]
+    public void A_Shortfall_Below_Half_A_Cent_Is_Paid_And_From_Half_A_Cent_It_Is_Overdue(string paid, string overdue, int count)
     {
-        var aging = Ok(ZeroRate(), asOfMonth: 12, paid: 11_999.999999m);
+        var aging = Ok(ZeroRate(), asOfMonth: 12, paid: decimal.Parse(paid, System.Globalization.CultureInfo.InvariantCulture));
 
-        Assert.Equal((0.000001m, 1), Of(aging, AgingBand.Current));
+        Assert.Equal((decimal.Parse(overdue, System.Globalization.CultureInfo.InvariantCulture), count), Of(aging, AgingBand.Current));
+        Assert.Equal(decimal.Parse(overdue, System.Globalization.CultureInfo.InvariantCulture), aging.TotalOverdueTry);
+    }
+
+    // CB-1: the figure the screen shows (11 347,15) is accepted whether the real plan total is a little below (rounded up on screen) or above it (rounded down).
+    [Theory]
+    [InlineData("11347.1515")]
+    [InlineData("14347.1499")]
+    public void The_Total_As_Shown_To_The_Cent_Pays_The_Whole_Plan(string principal)
+    {
+        var amount = decimal.Parse(principal, System.Globalization.CultureInfo.InvariantCulture);
+        var shown = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
+
+        var aging = Ok(ZeroRate(principal: amount), asOfMonth: 12, paid: shown);
+
+        Assert.All(aging.Buckets, b => Assert.Equal((0m, 0), (b.OverdueTry, b.InstallmentCount)));
+        Assert.Equal(0m, aging.TotalOverdueTry);
+        Assert.Equal(0m, aging.NotYetDueTry);
+    }
+
+    // CB-1: the excess over the plan, half a cent at the most, is ignored (the plan is fully paid, nothing more).
+    [Fact]
+    public void An_Excess_Of_Up_To_Half_A_Cent_Is_Accepted_And_Ignored()
+    {
+        var aging = Ok(ZeroRate(), asOfMonth: 12, paid: 12_000.005m);
+
+        Assert.All(aging.Buckets, b => Assert.Equal((0m, 0), (b.OverdueTry, b.InstallmentCount)));
+        Assert.Equal(0m, aging.NotYetDueTry);
+    }
+
+    // CB-2 at an instalment edge in the middle of the plan: the payments reach 3 000 less 0.004, so month 3 counts as paid and the first unpaid one is month 4.
+    [Fact]
+    public void A_Shortfall_Below_Half_A_Cent_At_An_Instalment_Edge_Counts_That_Instalment_As_Paid()
+    {
+        var aging = Ok(ZeroRate(), asOfMonth: 6, paid: 2_999.996m);
+
+        Assert.Equal((1_000m, 1), Of(aging, AgingBand.Current));
+        Assert.Equal((1_000m, 1), Of(aging, AgingBand.Days1To30));
+        Assert.Equal((1_000m, 1), Of(aging, AgingBand.Days31To60));
+        Assert.Equal((0m, 0), Of(aging, AgingBand.Days61To90));
+        Assert.Equal(3_000m, aging.TotalOverdueTry);
+        Assert.Equal(6_000m, aging.NotYetDueTry);
+    }
+
+    // CB-4: what the tolerance forgives is the plan's shortfall, half a cent in all, not half a cent per instalment: 1 TRY over 360 months has instalments of
+    // 0.0028 (each below half a cent), yet nothing paid must leave all but the first half cent of it overdue.
+    [Fact]
+    public void The_Tolerance_Forgives_Half_A_Cent_In_All_Not_Per_Instalment()
+    {
+        var input = ZeroRate(term: 360, principal: 1m);
+
+        var aging = Ok(input, asOfMonth: 360, paid: 0m);
+
+        var open = aging.Buckets.Sum(b => b.OverdueTry) + aging.NotYetDueTry;
+        Assert.InRange(1m - open, 0m, 0.005m);
+        Assert.True(aging.Buckets.Sum(b => b.InstallmentCount) >= 358, "nearly every instalment is still counted overdue");
+    }
+
+    // CB-4: bands + not yet due differ from (plan total - paid) by half a cent at most, for the three methods.
+    [Theory]
+    [InlineData(RepaymentMethod.Annuity, "2999.996")]
+    [InlineData(RepaymentMethod.EqualPrincipal, "1000.003")]
+    [InlineData(RepaymentMethod.Bullet, "0.001")]
+    public void The_Sums_Agree_With_The_Plan_Less_The_Payments_To_Half_A_Cent(RepaymentMethod method, string paid)
+    {
+        var input = new LoanInput(12_000m, 0.02m, RatePeriod.Monthly, 12, method);
+        var total = LoanEngine.Schedule(input).Value!.TotalPaymentTry;
+        var paidTry = decimal.Parse(paid, System.Globalization.CultureInfo.InvariantCulture);
+
+        var aging = Ok(input, 7, paidTry);
+
+        Assert.InRange(Math.Abs(aging.Buckets.Sum(b => b.OverdueTry) + aging.NotYetDueTry - (total - paidTry)), 0m, 0.005m);
     }
 
     // At month 0 the remaining principal is the principal exactly (not rebuilt from the first row, which a decimal residue would blur).
@@ -265,7 +342,10 @@ public class LoanAgingTests
     {
         Assert.Equal(["paidTry:outOfRange"], Codes(ZeroRate(), 6, -0.01m));
         Assert.Equal(["paidTry:outOfRange"], Codes(ZeroRate(), 6, 12_000.01m));
-        Assert.Equal(["paidTry:outOfRange"], Codes(ZeroRate(), 6, 12_000.000001m));
+        // Spec 0047: half a cent over the plan is accepted (the screen rounds to the cent); one millionth more than that is not.
+        // (Spec 0046 refused 12 000.000001 here; that edge moved to 12 000.005, both sides tested.)
+        Assert.Empty(Codes(ZeroRate(), 6, 12_000.005m));
+        Assert.Equal(["paidTry:outOfRange"], Codes(ZeroRate(), 6, 12_000.005001m));
     }
 
     [Fact]

@@ -148,6 +148,8 @@ export const tr = {
       hints: {
         month: '0 ile vade arası; o ayın sonu "bugün" sayılır.',
         paid: 'En çok 6 ondalık basamak.',
+        paidRounding:
+          'Planda gösterilen tutarı olduğu gibi yazabilirsiniz; yarım kuruşa kadar fark yoksayılır.',
       },
       calculate: 'Yaşlandırmayı hesapla',
       calculating: 'Hesaplanıyor…',
