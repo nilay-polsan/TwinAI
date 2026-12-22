@@ -55,6 +55,18 @@ public sealed class LoanAgingUseCase
                 errors.Add(new ValidationError("asOfDate", InputErrorCodes.IncompleteDates));
             }
 
+            // The engine judges the range of two dates that both parsed; a lone date is judged here so its range error comes with the incomplete one.
+            if (startDate is null != asOfDate is null)
+            {
+                foreach (var (field, date) in new[] { ("startDate", startDate), ("asOfDate", asOfDate) })
+                {
+                    if (date is { } d && (d < LoanEngine.MinDate || d > LoanEngine.MaxDate))
+                    {
+                        errors.Add(new ValidationError(field, ValidationCodes.OutOfRange));
+                    }
+                }
+            }
+
             if (startGiven && asOfDateGiven && !string.IsNullOrWhiteSpace(request.AsOfMonth))
             {
                 errors.Add(new ValidationError("asOfMonth", InputErrorCodes.ConflictingAsOf));

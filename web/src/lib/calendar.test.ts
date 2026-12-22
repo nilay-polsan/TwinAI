@@ -78,10 +78,11 @@ function aging(asOfDate?: string): LoanAging {
 describe('agingCsv with a day today', () => {
   it('adds the day as a line after the month when the server echoed it', () => {
     const lines = agingCsv(aging('2026-04-30')).split('\r\n');
-    const month = lines.findIndex((l) => l.startsWith('Kaçıncı ay (bugün);'));
+    const month = lines.findIndex((l) => l.startsWith('Vadesi gelen taksit sayısı;'));
 
-    expect(lines[month]).toBe('Kaçıncı ay (bugün);3');
+    expect(lines[month]).toBe('Vadesi gelen taksit sayısı;3');
     expect(lines[month + 1]).toBe('Bugünün tarihi;30.04.2026');
+    expect(lines.some((l) => l.startsWith('Kaçıncı ay (bugün)'))).toBe(false);
   });
 
   it('is exactly the old file without it', () => {

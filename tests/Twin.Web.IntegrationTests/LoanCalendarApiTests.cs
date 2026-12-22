@@ -235,6 +235,20 @@ public class LoanCalendarApiTests(PostgresFixture postgres)
         Assert.Equal("incompleteDates", codes.GetProperty(missing)[0].GetString());
     }
 
+    [Theory]
+    [InlineData("1999-01-01", null, "startDate", "asOfDate")]
+    [InlineData(null, "2101-01-01", "asOfDate", "startDate")]
+    public async Task A_Lone_Date_Out_Of_Range_Is_Reported_Together_With_The_Missing_One(string? start, string? asOf, string badField, string missingField)
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        var codes = await Codes(await client.PostAsync("/api/loan/aging", Aging(startDate: start, asOfDate: asOf)));
+
+        Assert.Equal("outOfRange", codes.GetProperty(badField)[0].GetString());
+        Assert.Equal("incompleteDates", codes.GetProperty(missingField)[0].GetString());
+    }
+
     [Fact]
     public async Task Dates_And_A_Month_Together_Conflict()
     {

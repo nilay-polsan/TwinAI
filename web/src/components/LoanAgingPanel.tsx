@@ -119,7 +119,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
         <SampleDataBadge />
         <ProjectionNote />
       </div>
-      <p className="text-slate-800">{t.intro}</p>
+      <p className="text-slate-800">{dated ? t.introDated : t.intro}</p>
       <p className="text-sm text-slate-700">{dated ? t.ruleDated : t.rule}</p>
 
       <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2" noValidate>

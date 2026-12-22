@@ -40,7 +40,7 @@ export function agingCsv(aging: LoanAging): string {
   const a = tr.loan.aging;
   return toCsv([
     ...notes(),
-    [c.month, String(aging.asOfMonth)],
+    [aging.asOfDate === undefined ? c.month : c.dueCount, String(aging.asOfMonth)],
     ...(aging.asOfDate === undefined ? [] : [[c.asOfDate, formatDate(aging.asOfDate)]]),
     [],
     [c.band, c.amount, c.count],

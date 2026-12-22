@@ -150,6 +150,8 @@ export const tr = {
       title: { lender: 'Alacak yaşlandırması', borrower: 'Borç yaşlandırması' },
       intro:
         'Bugünün kaçıncı ayın sonu olduğunu ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
+      introDated:
+        'Başlangıç tarihi girildiği için bugünün tarihini ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
       rule: 'Her ay 30 gün sayılır; ödemeler en eski taksitten başlayarak dağıtılır; gecikme faizi ya da ceza hesaplanmaz.',
       fields: {
         month: 'Kaçıncı ay (bugün)',
@@ -261,6 +263,7 @@ export const tr = {
     aging: {
       button: 'Yaşlandırmayı CSV olarak indir',
       month: 'Kaçıncı ay (bugün)',
+      dueCount: 'Vadesi gelen taksit sayısı',
       asOfDate: 'Bugünün tarihi',
       band: 'Dilim',
       amount: 'Tutar (TRY)',
