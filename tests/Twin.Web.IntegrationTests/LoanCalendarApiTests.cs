@@ -79,7 +79,8 @@ public class LoanCalendarApiTests(PostgresFixture postgres)
         using var doc = JsonDocument.Parse(text);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(["source", "side", "method", "monthlyRate", "rows", "totals"], Names(doc.RootElement));
+        // Spec 0053 added the effective rate and the yearly summary to every schedule; the point here is that no date member appears without a start date.
+        Assert.Equal(["source", "side", "method", "monthlyRate", "rows", "totals", "effectiveAnnualRate", "yearly"], Names(doc.RootElement));
         Assert.All(doc.RootElement.GetProperty("rows").EnumerateArray(), row =>
             Assert.Equal(["month", "installmentTry", "interestTry", "principalTry", "remainingTry"], Names(row)));
         Assert.DoesNotContain("dueDate", text, StringComparison.OrdinalIgnoreCase);
