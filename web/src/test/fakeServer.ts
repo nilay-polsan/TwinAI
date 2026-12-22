@@ -61,6 +61,8 @@ export interface FakeServer {
   saveStatus: number | null;
   /** When set, opening a saved scenario waits for it (to observe a save made while the open is pending). */
   openGate: Promise<void> | null;
+  /** When set, a loan schedule asked for this method (`annuity`, `equalPrincipal`, `bullet`) answers 500 (spec 0049: no partial comparison). */
+  failLoanMethod: string | null;
   /** What a valid question gets. */
   assistantAnswer: AssistantAnswer;
   scenarios: Scenario[];
@@ -78,7 +80,7 @@ function json(body: unknown, status = 200): Response {
  * The fake server's answer to POST /api/loan/schedule (spec 0044): a schedule with one row per month whose figures are fixed
  * text, so a test can see the screen show what it was given. Test code plays the server here; the UI never computes these.
  */
-function loanSchedule(body: unknown): Response {
+function loanSchedule(body: unknown, failMethod: string | null): Response {
   const request = body as {
     principalTry: string;
     rate: string;
@@ -97,21 +99,37 @@ function loanSchedule(body: unknown): Response {
       400,
     );
   }
+  if (failMethod !== null && request.method === failMethod) {
+    return json({ title: 'boom' }, 500);
+  }
   const months = Number(request.termMonths);
+  // Spec 0049: the three methods answer with different fixed text (annuity keeps the figures of spec 0045), so a test can tell the rows of a comparison apart.
+  const installment = (i: number): string => {
+    if (request.method === 'equalPrincipal')
+      return i === 0 ? '1000' : i === months - 1 ? '850' : '925';
+    if (request.method === 'bullet') return i === months - 1 ? '10200' : '200';
+    return '845.5959';
+  };
   const rows = Array.from({ length: months }, (_, i) => ({
     month: i + 1,
-    installmentTry: '845.5959',
+    installmentTry: installment(i),
     interestTry: '200',
     principalTry: '645.5959',
     remainingTry: String((months - i - 1) * 1000),
   }));
+  const totals =
+    request.method === 'equalPrincipal'
+      ? { totalInterestTry: '1300', totalPaymentTry: '11300' }
+      : request.method === 'bullet'
+        ? { totalInterestTry: '2400', totalPaymentTry: '12400' }
+        : { totalInterestTry: '1347.1', totalPaymentTry: '11347.1' };
   return json({
     source: 'Synthetic',
     side: request.side,
     method: request.method,
     monthlyRate: request.ratePeriod === 'annual' ? '0.0025' : request.rate,
     rows,
-    totals: { totalInterestTry: '1347.1', totalPaymentTry: '11347.1' },
+    totals,
   });
 }
 
@@ -240,6 +258,7 @@ export function installFakeServer(): FakeServer {
     saveGate: null,
     saveStatus: null,
     openGate: null,
+    failLoanMethod: null,
     assistantAnswer: ASSISTANT_ANSWER,
     scenarios: [],
     requests: [],
@@ -293,7 +312,7 @@ export function installFakeServer(): FakeServer {
 
       if (input === '/api/loan/schedule') {
         if (server.gate) await server.gate;
-        return loanSchedule(body);
+        return loanSchedule(body, server.failLoanMethod);
       }
 
       if (input === '/api/loan/aging') {

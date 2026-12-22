@@ -4,6 +4,7 @@ import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
 import { LoanAgingPanel } from '../components/LoanAgingPanel';
 import { LoanBalanceChart } from '../components/LoanBalanceChart';
+import { LoanMethodCompare } from '../components/LoanMethodCompare';
 import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
 import {
@@ -284,6 +285,11 @@ export function BorrowingPage() {
           </button>
         </div>
       </form>
+
+      <div className={CARD}>
+        <CardAccent from="from-indigo-500" via="via-sky-500" to="to-teal-500" />
+        <LoanMethodCompare loan={toWire(form)} />
+      </div>
 
       <section aria-labelledby="loan-results-title" className="grid gap-5 lg:grid-cols-12">
         <div className={`${CARD} flex flex-col gap-3 lg:col-span-12`}>
