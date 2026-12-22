@@ -36,6 +36,9 @@ export interface LoanSchedule {
 export interface LoanAgingInput extends LoanInput {
   asOfMonth: string;
   paidTry: string;
+  /** Spec 0052: both or neither; sent only when a late rate was typed (a ratio, 0.03 = 3 %). */
+  lateRate?: string;
+  lateRatePeriod?: 'monthly' | 'annual';
 }
 
 export type AgingBand = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
@@ -44,6 +47,8 @@ export interface LoanAgingBucket {
   band: AgingBand;
   overdueTry: string;
   installmentCount: number;
+  /** Present only when a late rate was sent (spec 0052). */
+  lateInterestTry?: string;
 }
 
 export interface LoanAging {
@@ -52,7 +57,14 @@ export interface LoanAging {
   method: 'annuity' | 'equalPrincipal' | 'bullet';
   asOfMonth: number;
   buckets: LoanAgingBucket[];
-  totals: { totalOverdueTry: string; notYetDueTry: string; remainingPrincipalTry: string };
+  totals: {
+    totalOverdueTry: string;
+    notYetDueTry: string;
+    remainingPrincipalTry: string;
+    /** Present only when a late rate was sent (spec 0052). */
+    totalLateInterestTry?: string;
+    totalDueWithLateInterestTry?: string;
+  };
 }
 
 export interface Point {

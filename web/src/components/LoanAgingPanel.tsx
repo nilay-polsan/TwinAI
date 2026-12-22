@@ -9,10 +9,11 @@ import {
   type LoanInput,
 } from '../lib/api';
 import { formatMoney } from '../lib/format';
-import { moneyReading, normalizeMoney, normalizeNumber } from '../lib/inputs';
+import { moneyReading, normalizeMoney, normalizeNumber, percentToRatio } from '../lib/inputs';
 import { AGING_FILE_NAME, agingCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
 import { ProjectionNote, SampleDataBadge } from './Badges';
+import { ChoiceGroup } from './ChoiceGroup';
 import { CsvDownloadButton } from './CsvDownloadButton';
 import { Field } from './Field';
 import { LoanAgingChart } from './LoanAgingChart';
@@ -20,10 +21,20 @@ import { LoanAgingChart } from './LoanAgingChart';
 const BUTTON =
   'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
 
-type FieldKey = 'month' | 'paid';
+type FieldKey = 'month' | 'paid' | 'lateRate';
 type Errors = Partial<Record<FieldKey | 'form', string>>;
 
-const SERVER_FIELD: Record<string, FieldKey> = { asOfMonth: 'month', paidTry: 'paid' };
+const SERVER_FIELD: Record<string, FieldKey> = {
+  asOfMonth: 'month',
+  paidTry: 'paid',
+  lateRate: 'lateRate',
+  lateRatePeriod: 'lateRate',
+};
+
+const LATE_PERIODS = [
+  { value: 'monthly', label: tr.loan.periods.monthly },
+  { value: 'annual', label: tr.loan.periods.annual },
+] as const;
 
 function mapErrors(fieldErrors: FieldErrors): Errors {
   const errors: Errors = {};
@@ -61,6 +72,9 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
   const titleId = useId();
   const [month, setMonth] = useState(() => defaultMonth(loan.termMonths));
   const [paid, setPaid] = useState('0');
+  // Spec 0052: empty means no late rate is sent and no late interest is asked for.
+  const [lateRate, setLateRate] = useState('');
+  const [latePeriod, setLatePeriod] = useState<'monthly' | 'annual'>('monthly');
   const [errors, setErrors] = useState<Errors>({});
   const [calculating, setCalculating] = useState(false);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -71,10 +85,30 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
     ...loan,
     asOfMonth: normalizeNumber(month),
     paidTry: normalizeMoney(paid),
+    ...(lateRate.trim() === ''
+      ? {}
+      : { lateRate: percentToRatio(lateRate), lateRatePeriod: latePeriod }),
   });
   const key = JSON.stringify(wire());
   const result = shown?.key === key ? shown.aging : null;
   const t = tr.loan.aging;
+  // The late-interest figures exist only when a late rate was sent (spec 0052); the screen shows what the server returned.
+  const lateTotal = result?.totals.totalLateInterestTry;
+  const lateDue = result?.totals.totalDueWithLateInterestTry;
+  const hasLateInterest = lateTotal !== undefined && lateDue !== undefined;
+  const tiles: [string, string][] = result
+    ? [
+        [t.totals.overdue, result.totals.totalOverdueTry],
+        [t.totals.notYetDue, result.totals.notYetDueTry],
+        [t.totals.remaining, result.totals.remainingPrincipalTry],
+        ...(hasLateInterest
+          ? ([
+              [t.totals.lateInterest, lateTotal],
+              [t.totals.dueWithLateInterest, lateDue],
+            ] as [string, string][])
+          : []),
+      ]
+    : [];
 
   function edit(set: (value: string) => void, value: string) {
     epoch.current += 1;
@@ -139,6 +173,27 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
           inputMode="decimal"
           accent="teal"
         />
+        <Field
+          label={t.fields.lateRate}
+          value={lateRate}
+          onChange={(v) => {
+            edit(setLateRate, v);
+          }}
+          error={errors.lateRate}
+          hint={t.hints.lateRate}
+          inputMode="decimal"
+          accent="fuchsia"
+        />
+        <ChoiceGroup
+          legend={t.fields.latePeriod}
+          value={latePeriod}
+          options={LATE_PERIODS}
+          onChange={(v) => {
+            edit((value) => {
+              setLatePeriod(value === 'annual' ? 'annual' : 'monthly');
+            }, v);
+          }}
+        />
         <div className="flex flex-col gap-2 sm:col-span-2">
           {errors.form && (
             <p
@@ -168,11 +223,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
             text={agingCsv(result)}
           />
           <ul aria-label={t.totals.label} className="grid gap-4 sm:grid-cols-3">
-            {[
-              [t.totals.overdue, result.totals.totalOverdueTry],
-              [t.totals.notYetDue, result.totals.notYetDueTry],
-              [t.totals.remaining, result.totals.remainingPrincipalTry],
-            ].map(([label, value], i) => (
+            {tiles.map(([label, value], i) => (
               <li
                 key={label}
                 data-tone={i}
@@ -180,7 +231,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
               >
                 <p className="text-sm font-medium text-slate-800">{label}</p>
                 <p className="mt-1 text-xl font-bold tracking-tight text-slate-900 tabular-nums [overflow-wrap:anywhere]">
-                  {formatMoney(value ?? '')}
+                  {formatMoney(value)}
                 </p>
               </li>
             ))}
@@ -206,6 +257,11 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
                     <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
                       {t.table.amount}
                     </th>
+                    {hasLateInterest && (
+                      <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
+                        {t.table.lateInterest}
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -219,6 +275,11 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
                       </th>
                       <td className="px-4 py-2 whitespace-nowrap">{b.installmentCount}</td>
                       <td className="px-4 py-2 whitespace-nowrap">{formatMoney(b.overdueTry)}</td>
+                      {hasLateInterest && (
+                        <td className="px-4 py-2 whitespace-nowrap">
+                          {formatMoney(b.lateInterestTry ?? '0')}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
