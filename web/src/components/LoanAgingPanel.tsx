@@ -20,10 +20,14 @@ import { LoanAgingChart } from './LoanAgingChart';
 const BUTTON =
   'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
 
-type FieldKey = 'month' | 'paid';
+type FieldKey = 'month' | 'paid' | 'date';
 type Errors = Partial<Record<FieldKey | 'form', string>>;
 
-const SERVER_FIELD: Record<string, FieldKey> = { asOfMonth: 'month', paidTry: 'paid' };
+const SERVER_FIELD: Record<string, FieldKey> = {
+  asOfMonth: 'month',
+  asOfDate: 'date',
+  paidTry: 'paid',
+};
 
 function mapErrors(fieldErrors: FieldErrors): Errors {
   const errors: Errors = {};
@@ -60,6 +64,7 @@ interface Shown {
 export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
   const titleId = useId();
   const [month, setMonth] = useState(() => defaultMonth(loan.termMonths));
+  const [asOfDate, setAsOfDate] = useState('');
   const [paid, setPaid] = useState('0');
   const [errors, setErrors] = useState<Errors>({});
   const [calculating, setCalculating] = useState(false);
@@ -67,9 +72,11 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
   // Bumped by every edit and calculation: an answer that finds it changed arrives late and is not used.
   const epoch = useRef(0);
 
+  // Spec 0054: with a start date the day "today" replaces the month (the server counts real days); without one nothing changes.
+  const dated = loan.startDate !== undefined;
   const wire = (): LoanAgingInput => ({
     ...loan,
-    asOfMonth: normalizeNumber(month),
+    ...(dated ? { asOfDate: asOfDate.trim() } : { asOfMonth: normalizeNumber(month) }),
     paidTry: normalizeMoney(paid),
   });
   const key = JSON.stringify(wire());
@@ -113,20 +120,34 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
         <ProjectionNote />
       </div>
       <p className="text-slate-800">{t.intro}</p>
-      <p className="text-sm text-slate-700">{t.rule}</p>
+      <p className="text-sm text-slate-700">{dated ? t.ruleDated : t.rule}</p>
 
       <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2" noValidate>
-        <Field
-          label={t.fields.month}
-          value={month}
-          onChange={(v) => {
-            edit(setMonth, v);
-          }}
-          error={errors.month}
-          hint={t.hints.month}
-          inputMode="numeric"
-          accent="sky"
-        />
+        {dated ? (
+          <Field
+            label={t.fields.asOfDate}
+            value={asOfDate}
+            onChange={(v) => {
+              edit(setAsOfDate, v);
+            }}
+            error={errors.date}
+            hint={t.hints.asOfDate}
+            type="date"
+            accent="sky"
+          />
+        ) : (
+          <Field
+            label={t.fields.month}
+            value={month}
+            onChange={(v) => {
+              edit(setMonth, v);
+            }}
+            error={errors.month}
+            hint={t.hints.month}
+            inputMode="numeric"
+            accent="sky"
+          />
+        )}
         <Field
           label={t.fields.paid}
           value={paid}

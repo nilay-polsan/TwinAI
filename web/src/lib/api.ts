@@ -13,6 +13,8 @@ export interface LoanInput {
   termMonths: string;
   method: 'annuity' | 'equalPrincipal' | 'bullet';
   side: 'lender' | 'borrower';
+  /** Spec 0054: the day the loan starts, "yyyy-MM-dd"; left out when the user gave none (every month then counts 30 days). */
+  startDate?: string;
 }
 
 export interface LoanRow {
@@ -21,6 +23,8 @@ export interface LoanRow {
   interestTry: string;
   principalTry: string;
   remainingTry: string;
+  /** Spec 0054: the due date, present only when the request carried a start date. */
+  dueDate?: string;
 }
 
 export interface LoanSchedule {
@@ -34,7 +38,9 @@ export interface LoanSchedule {
 
 /** What the loan aging endpoint receives (spec 0046): the loan, the month "today" ends, and what has been paid so far. */
 export interface LoanAgingInput extends LoanInput {
-  asOfMonth: string;
+  /** The month "today" ends (without dates) or, with a start date (spec 0054), `asOfDate`: "yyyy-MM-dd". One of the two. */
+  asOfMonth?: string;
+  asOfDate?: string;
   paidTry: string;
 }
 
@@ -51,6 +57,8 @@ export interface LoanAging {
   side: 'lender' | 'borrower';
   method: 'annuity' | 'equalPrincipal' | 'bullet';
   asOfMonth: number;
+  /** Spec 0054: echoed when the aging was asked for with dates. */
+  asOfDate?: string;
   buckets: LoanAgingBucket[];
   totals: { totalOverdueTry: string; notYetDueTry: string; remainingPrincipalTry: string };
 }

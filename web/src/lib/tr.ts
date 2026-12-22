@@ -117,8 +117,11 @@ export const tr = {
       period: 'Faiz dönemi',
       term: 'Vade (ay)',
       method: 'Geri ödeme yöntemi',
+      startDate: 'Başlangıç tarihi (isteğe bağlı)',
     },
     hints: {
+      startDate:
+        'Girerseniz her taksidin vade tarihi gösterilir. Girmezseniz her ay 30 gün sayılır.',
       principal: 'En çok 6 ondalık basamak.',
       rate: 'Örn. 2 veya 2,5; 0 ile 100 arası.',
       term: '1 ile 360 arası tam sayı.',
@@ -148,8 +151,16 @@ export const tr = {
       intro:
         'Bugünün kaçıncı ayın sonu olduğunu ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
       rule: 'Her ay 30 gün sayılır; ödemeler en eski taksitten başlayarak dağıtılır; gecikme faizi ya da ceza hesaplanmaz.',
-      fields: { month: 'Kaçıncı ay (bugün)', paid: 'Bugüne dek ödenen (TRY)' },
+      fields: {
+        month: 'Kaçıncı ay (bugün)',
+        asOfDate: 'Bugünün tarihi',
+        paid: 'Bugüne dek ödenen (TRY)',
+      },
+      ruleDated:
+        'Gecikme günü, vade tarihi ile bugünün tarihi arasındaki gerçek takvim günüdür; ödemeler en eski taksitten başlayarak dağıtılır; gecikme faizi ya da ceza hesaplanmaz.',
       hints: {
+        asOfDate:
+          'Başlangıç tarihinden önce olamaz; vadesi bugüne dek gelen taksitler gecikme sayılır.',
         month: '0 ile vade arası; o ayın sonu "bugün" sayılır.',
         paid: 'En çok 6 ondalık basamak.',
         paidRounding:
@@ -202,6 +213,7 @@ export const tr = {
       caption: 'Ay ay ödeme planı',
       scrollRegion: 'Ödeme planı tablosu (kaydırılabilir)',
       month: 'Ay',
+      dueDate: 'Vade tarihi',
       installment: 'Taksit (TRY)',
       interest: 'Faiz (TRY)',
       principal: 'Anapara (TRY)',
@@ -249,6 +261,7 @@ export const tr = {
     aging: {
       button: 'Yaşlandırmayı CSV olarak indir',
       month: 'Kaçıncı ay (bugün)',
+      asOfDate: 'Bugünün tarihi',
       band: 'Dilim',
       amount: 'Tutar (TRY)',
       count: 'Taksit sayısı',

@@ -41,6 +41,12 @@ function roundsUp(rest: string, kept: string): boolean {
   return Number(kept.slice(-1)) % 2 === 1; // exact tie: round to even
 }
 
+/** A server date "yyyy-MM-dd" as "31.01.2026" (spec 0054): the digits are rearranged as text, no date object; anything else is returned as it came. */
+export function formatDate(text: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  return match ? `${match[3] ?? ''}.${match[2] ?? ''}.${match[1] ?? ''}` : text;
+}
+
 /** A non-negative decimal text as "1.234,50": digits grouped, every typed decimal kept (at least two), nothing rounded. */
 export function formatExact(text: string): string {
   const [intPart = '', frac = ''] = text.split('.');

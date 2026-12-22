@@ -71,6 +71,7 @@ const REFERENCE = {
   period: 'monthly',
   term: '12',
   method: 'annuity',
+  startDate: '',
 } as const satisfies Record<string, string>;
 
 interface FormState {
@@ -80,15 +81,18 @@ interface FormState {
   period: LoanInput['ratePeriod'];
   term: string;
   method: LoanInput['method'];
+  /** Spec 0054: optional; '' means none. */
+  startDate: string;
 }
 
-type FieldKey = 'principal' | 'rate' | 'term';
+type FieldKey = 'principal' | 'rate' | 'term' | 'startDate';
 type Errors = Partial<Record<FieldKey | 'form', string>>;
 
 const SERVER_FIELD: Record<string, FieldKey> = {
   principal: 'principal',
   rate: 'rate',
   term: 'term',
+  startDate: 'startDate',
 };
 
 /** What the server receives: invariant text; judging it (range, decimals, number or not) is the server's job. */
@@ -100,6 +104,7 @@ function toWire(form: FormState): LoanInput {
     termMonths: normalizeNumber(form.term),
     method: form.method,
     side: form.side,
+    ...(form.startDate.trim() === '' ? {} : { startDate: form.startDate.trim() }),
   };
 }
 
@@ -267,6 +272,17 @@ export function BorrowingPage() {
             }}
           />
         </div>
+        <Field
+          label={tr.loan.fields.startDate}
+          value={form.startDate}
+          onChange={(v) => {
+            change('startDate', v);
+          }}
+          error={errors.startDate}
+          hint={tr.loan.hints.startDate}
+          type="date"
+          accent="sky"
+        />
         <div className="flex flex-col gap-2 lg:col-span-3">
           {errors.form && (
             <p

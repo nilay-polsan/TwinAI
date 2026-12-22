@@ -1,5 +1,6 @@
 import type { LoanAging, LoanSchedule } from './api';
 import { toCsv } from './csv';
+import { formatDate } from './format';
 import { tr } from './tr';
 
 export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
@@ -14,11 +15,14 @@ function notes(): string[][] {
 export function scheduleCsv(rows: LoanSchedule['rows'], totals: LoanSchedule['totals']): string {
   const t = tr.loan.table;
   const c = tr.csv.schedule;
+  // Spec 0054: the due date goes after the month when the server sent dates; without them the file is what it was.
+  const dated = rows.some((r) => r.dueDate !== undefined);
   return toCsv([
     ...notes(),
-    [t.month, t.installment, t.interest, t.principal, t.remaining],
+    [t.month, ...(dated ? [t.dueDate] : []), t.installment, t.interest, t.principal, t.remaining],
     ...rows.map((r) => [
       String(r.month),
+      ...(dated ? [formatDate(r.dueDate ?? '')] : []),
       r.installmentTry,
       r.interestTry,
       r.principalTry,
@@ -37,6 +41,7 @@ export function agingCsv(aging: LoanAging): string {
   return toCsv([
     ...notes(),
     [c.month, String(aging.asOfMonth)],
+    ...(aging.asOfDate === undefined ? [] : [[c.asOfDate, formatDate(aging.asOfDate)]]),
     [],
     [c.band, c.amount, c.count],
     ...aging.buckets.map((b) => [a.bands[b.band], b.overdueTry, String(b.installmentCount)]),
