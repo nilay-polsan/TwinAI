@@ -46,8 +46,9 @@ public static class LoanEngine
     /// <summary>
     /// The age of the unpaid instalments at month <paramref name="asOfMonth"/> (spec 0046): the payments (<paramref name="paidTry"/> in all) cover the oldest
     /// instalments first; every due instalment (month up to <paramref name="asOfMonth"/>) keeps its unpaid part, aged by the months late. No rounding, no clock.
+    /// With <paramref name="lateRate"/> (spec 0052, BR-14) the unpaid parts also run up simple late interest; without it the result is exactly as before.
     /// </summary>
-    public static Result<LoanAging> Aging(LoanInput input, int asOfMonth, decimal paidTry)
+    public static Result<LoanAging> Aging(LoanInput input, int asOfMonth, decimal paidTry, LateInterestRate? lateRate = null)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -59,6 +60,23 @@ public static class LoanEngine
         if (asOfMonth < 0 || (termIsValid && asOfMonth > input.TermMonths))
         {
             errors.Add(new ValidationError("asOfMonth", ValidationCodes.OutOfRange));
+        }
+
+        if (lateRate is not null)
+        {
+            if (lateRate.Rate is < 0m or > MaxRate)
+            {
+                errors.Add(new ValidationError("lateRate", ValidationCodes.OutOfRange));
+            }
+            else if (Scale(lateRate.Rate) > MaxDecimals)
+            {
+                errors.Add(new ValidationError("lateRate", ValidationCodes.TooManyDecimals));
+            }
+
+            if (!Enum.IsDefined(lateRate.Period))
+            {
+                errors.Add(new ValidationError("lateRatePeriod", ValidationCodes.OutOfRange));
+            }
         }
 
         if (paidTry < 0m)
@@ -86,12 +104,15 @@ public static class LoanEngine
             }
         }
 
-        return errors.Count > 0 ? Result<LoanAging>.Failure(errors) : Result<LoanAging>.Success(Age(input.PrincipalTry, schedule!, asOfMonth, paidTry));
+        return errors.Count > 0 ? Result<LoanAging>.Failure(errors) : Result<LoanAging>.Success(Age(input.PrincipalTry, schedule!, asOfMonth, paidTry, lateRate));
     }
 
-    private static LoanAging Age(decimal principal, LoanSchedule schedule, int asOfMonth, decimal paidTry)
+    private static LoanAging Age(decimal principal, LoanSchedule schedule, int asOfMonth, decimal paidTry, LateInterestRate? lateRate)
     {
+        // BR-14: simple interest, no compounding. A yearly late rate is nominal, one twelfth a month (BR-11).
+        decimal? monthlyLate = lateRate is null ? null : lateRate.Period == RatePeriod.Annual ? lateRate.Rate / 12m : lateRate.Rate;
         var amounts = new decimal[5];
+        var interest = new decimal[5];
         var counts = new int[5];
         decimal notYetDue = 0m;
         decimal due = 0m;
@@ -117,14 +138,28 @@ public static class LoanEngine
                 continue;
             }
 
-            var band = (int)BandOf((asOfMonth - row.Month) * DaysPerMonth);
+            var daysLate = (asOfMonth - row.Month) * DaysPerMonth;
+            var band = (int)BandOf(daysLate);
             amounts[band] += unpaid;
             counts[band]++;
+
+            // Unpaid part x monthly late rate x (days late / 30); the current band is 0 days late and carries none. The half cent forgiven above never reaches here.
+            if (monthlyLate is { } late)
+            {
+                interest[band] += unpaid * late * ((decimal)daysLate / DaysPerMonth);
+            }
         }
 
-        var buckets = Enum.GetValues<AgingBand>().Select(b => new AgingBucket(b, amounts[(int)b], counts[(int)b])).ToList();
+        var buckets = Enum.GetValues<AgingBand>().Select(b => new AgingBucket(b, amounts[(int)b], counts[(int)b], monthlyLate is null ? null : interest[(int)b])).ToList();
         var remaining = asOfMonth == 0 ? principal : schedule.Rows[asOfMonth - 1].RemainingTry;
-        return new LoanAging(buckets, amounts.Sum(), notYetDue, remaining);
+        var totalOverdue = amounts.Sum();
+        if (monthlyLate is null)
+        {
+            return new LoanAging(buckets, totalOverdue, notYetDue, remaining);
+        }
+
+        var totalInterest = interest.Sum();
+        return new LoanAging(buckets, totalOverdue, notYetDue, remaining, totalInterest, totalOverdue + totalInterest);
     }
 
     private static AgingBand BandOf(int daysLate) => daysLate switch
