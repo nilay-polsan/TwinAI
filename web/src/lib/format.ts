@@ -55,3 +55,21 @@ export function formatExact(text: string): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${whole},${frac.padEnd(2, '0')}`;
 }
+
+/**
+ * Spec 0053: a ratio text from the API ("0.2682…") as a percentage ("%26,82"), by moving the decimal point two places in the TEXT and
+ * rounding it like money (two decimals, half to even): the ratio never passes through a floating-point number and nothing is computed.
+ */
+export function formatRatioAsPercent(ratio: string): string {
+  const match = DECIMAL_TEXT.exec(ratio.trim());
+  if (!match) {
+    return ratio;
+  }
+  const sign = match[1] ?? '';
+  const intPart = match[2] ?? '0';
+  const digits = intPart + (match[3] ?? '');
+  const point = intPart.length + 2;
+  const padded = digits.padEnd(point, '0');
+  const rest = padded.slice(point);
+  return `%${formatMoney(`${sign}${padded.slice(0, point)}${rest === '' ? '' : `.${rest}`}`)}`;
+}

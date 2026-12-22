@@ -152,14 +152,16 @@ export const tr = {
         'Bugünün kaçıncı ayın sonu olduğunu ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
       introDated:
         'Başlangıç tarihi girildiği için bugünün tarihini ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
-      rule: 'Her ay 30 gün sayılır; ödemeler en eski taksitten başlayarak dağıtılır; gecikme faizi ya da ceza hesaplanmaz.',
+      rule: 'Her ay 30 gün sayılır; ödemeler en eski taksitten başlayarak dağıtılır; ceza hesaplanmaz, gecikme faizi yalnızca oran girerseniz hesaplanır.',
       fields: {
         month: 'Kaçıncı ay (bugün)',
         asOfDate: 'Bugünün tarihi',
         paid: 'Bugüne dek ödenen (TRY)',
+        lateRate: 'Gecikme faizi oranı (%, isteğe bağlı)',
+        latePeriod: 'Gecikme faizi dönemi',
       },
       ruleDated:
-        'Gecikme günü, vade tarihi ile bugünün tarihi arasındaki gerçek takvim günüdür; ödemeler en eski taksitten başlayarak dağıtılır; gecikme faizi ya da ceza hesaplanmaz.',
+        'Gecikme günü, vade tarihi ile bugünün tarihi arasındaki gerçek takvim günüdür; ödemeler en eski taksitten başlayarak dağıtılır; ceza hesaplanmaz, gecikme faizi yalnızca oran girerseniz hesaplanır.',
       hints: {
         asOfDate:
           'Başlangıç tarihinden önce olamaz; vadesi bugüne dek gelen taksitler gecikme sayılır.',
@@ -167,6 +169,8 @@ export const tr = {
         paid: 'En çok 6 ondalık basamak.',
         paidRounding:
           'Planda gösterilen tutarı olduğu gibi yazabilirsiniz; yarım kuruşa kadar fark yoksayılır.',
+        lateRate:
+          "Boş bırakırsanız gecikme faizi hesaplanmaz. Basit faiz, ödenmemiş tutar üzerinden, gecikmiş ay sayısıyla; yıllık oran 12'ye bölünür.",
       },
       calculate: 'Yaşlandırmayı hesapla',
       calculating: 'Hesaplanıyor…',
@@ -182,6 +186,8 @@ export const tr = {
         overdue: 'Vadesi gelmiş, ödenmemiş',
         notYetDue: 'Vadesi gelmemiş',
         remaining: 'Plana göre kalan anapara',
+        lateInterest: 'Gecikme faizi',
+        dueWithLateInterest: 'Ödenmemiş tutar + gecikme faizi',
       },
       chart: {
         title: 'Dilimlere göre ödenmemiş tutar (TRY)',
@@ -193,6 +199,7 @@ export const tr = {
         band: 'Dilim',
         count: 'Taksit sayısı',
         amount: 'Tutar (TRY)',
+        lateInterest: 'Gecikme faizi (TRY)',
       },
     },
     compare: {
@@ -211,6 +218,44 @@ export const tr = {
         total: 'Toplam ödeme (TRY)',
       },
     },
+    prepay: {
+      title: 'Ek ödeme simülasyonu',
+      intro:
+        'Planın bir ayında fazladan anapara ödemesi yaparsanız kalan planın nasıl değiştiğini görün. Rakamlar sunucudan gelir.',
+      rule: 'Ek ödeme o ayın sonunda, taksitten sonra yapılır ve yalnızca anaparayı düşürür; faiz kalan anaparadan işler. Ek ödeme toplam ödemeye dahildir.',
+      fields: { month: 'Ek ödeme ayı (ay sonu)', amount: 'Ek ödeme tutarı (TRY)' },
+      hints: {
+        month: '1 ile vadenin bir eksiği arası.',
+        amount: 'En çok 6 ondalık basamak; o ayın sonundaki kalan anaparayı geçemez.',
+      },
+      effect: {
+        legend: 'Ek ödemenin etkisi',
+        shorten: 'Süreyi kısalt',
+        lower: 'Taksiti düşür',
+        note: 'Süreyi kısaltırsanız taksit aynı kalır, borç daha erken biter. Taksiti düşürürseniz vade aynı kalır.',
+        bullet:
+          'Tek ödemeli borçta vade kısaltılamaz; ek ödeme yalnızca son ödemeyi ve faizi düşürür.',
+      },
+      calculate: 'Ek ödemeyi hesapla',
+      calculating: 'Hesaplanıyor…',
+      totals: {
+        label: 'Ek ödeme özeti',
+        monthsSaved: 'Kısalan ay sayısı',
+        interestDifference: 'Toplam faiz farkı (özgün − yeni)',
+        newInterest: 'Yeni toplam faiz',
+        newPayment: 'Yeni toplam ödeme (ek ödeme dahil)',
+      },
+      table: {
+        caption: 'Ek ödemeli ödeme planı',
+        scrollRegion: 'Ek ödemeli ödeme planı tablosu (kaydırılabilir)',
+        month: 'Ay',
+        installment: 'Taksit (TRY)',
+        interest: 'Faiz (TRY)',
+        principal: 'Anapara (TRY)',
+        extra: 'Ek ödeme (TRY)',
+        remaining: 'Kalan (TRY)',
+      },
+    },
     table: {
       caption: 'Ay ay ödeme planı',
       scrollRegion: 'Ödeme planı tablosu (kaydırılabilir)',
@@ -220,6 +265,22 @@ export const tr = {
       interest: 'Faiz (TRY)',
       principal: 'Anapara (TRY)',
       remaining: 'Kalan borç (TRY)',
+    },
+    /** Spec 0053: the effective yearly rate and the plan year by year. */
+    effective: {
+      label: 'Efektif yıllık faiz',
+      note: 'Aylık bileşikleşmeyle yıllık maliyet; nominal yıllık orandan farklıdır. Komisyon ve masraf dahil değildir.',
+    },
+    yearly: {
+      title: 'Yıllık özet',
+      caption: 'Yıllık özet',
+      scrollRegion: 'Yıllık özet tablosu (kaydırılabilir)',
+      year: 'Yıl',
+      months: 'Ay sayısı',
+      interest: 'Faiz (TRY)',
+      principal: 'Anapara (TRY)',
+      payment: 'Ödeme (TRY)',
+      ending: 'Dönem sonu kalan (TRY)',
     },
   },
   compare: {

@@ -124,6 +124,7 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
           dueDate: `${String(2026 + Math.floor((i + 1) / 12))}-${String(((i + 1) % 12) + 1).padStart(2, '0')}-28`,
         }),
   }));
+  const years = Math.ceil(months / 12);
   const totals =
     request.method === 'equalPrincipal'
       ? { totalInterestTry: '1300', totalPaymentTry: '11300' }
@@ -137,6 +138,16 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     monthlyRate: request.ratePeriod === 'annual' ? '0.0025' : request.rate,
     rows,
     totals,
+    // Spec 0053: fixed text for the effective rate and a yearly block per twelve months, each year with figures of its own so a test can tell the rows apart.
+    effectiveAnnualRate: '0.268241794562545318301696',
+    yearly: Array.from({ length: years }, (_, i) => ({
+      year: i + 1,
+      months: Math.min(12, months - 12 * i),
+      interestTry: `${(i + 1) * 100}.5`,
+      principalTry: String((i + 1) * 1000),
+      paymentTry: `${(i + 1) * 1000 + 100}.5`,
+      endingBalanceTry: i === years - 1 ? '0' : String((years - i - 1) * 5000),
+    })),
   });
 }
 
@@ -151,6 +162,8 @@ function loanAging(body: unknown): Response {
     asOfMonth?: string;
     asOfDate?: string;
     paidTry: string;
+    lateRate?: string;
+    lateRatePeriod?: string;
   };
   const bad = (field: string, message: string) =>
     json(
@@ -169,6 +182,23 @@ function loanAging(body: unknown): Response {
     );
   if (request.paidTry === '-1')
     return bad('paidTry', "Ödenen tutar 0'dan küçük ya da planın toplam ödemesinden büyük olamaz.");
+  if (Number(request.lateRate) > 1)
+    return bad('lateRate', 'Gecikme faizi oranı %0 ile %100 arasında olmalıdır.');
+  // Spec 0052: the late-interest members exist only when a late rate was sent (fixed text again; the UI never computes them).
+  const late = request.lateRate !== undefined;
+  const lateInterest: Record<string, string> = {
+    current: '0',
+    days1To30: '30',
+    days31To60: '60',
+    days61To90: '0',
+    over90: '270.5',
+  };
+  const bucket = (band: string, overdueTry: string, installmentCount: number) => ({
+    band,
+    overdueTry,
+    installmentCount,
+    ...(late ? { lateInterestTry: lateInterest[band] } : {}),
+  });
   return json({
     source: 'Synthetic',
     side: request.side,
@@ -177,13 +207,89 @@ function loanAging(body: unknown): Response {
     asOfMonth: request.asOfDate === undefined ? Number(request.asOfMonth) : 3,
     ...(request.asOfDate === undefined ? {} : { asOfDate: request.asOfDate }),
     buckets: [
-      { band: 'current', overdueTry: '1000', installmentCount: 1 },
-      { band: 'days1To30', overdueTry: '1000.5', installmentCount: 1 },
-      { band: 'days31To60', overdueTry: '2000', installmentCount: 2 },
-      { band: 'days61To90', overdueTry: '0', installmentCount: 0 },
-      { band: 'over90', overdueTry: '12345678901234567.89', installmentCount: 3 },
+      bucket('current', '1000', 1),
+      bucket('days1To30', '1000.5', 1),
+      bucket('days31To60', '2000', 2),
+      bucket('days61To90', '0', 0),
+      bucket('over90', '12345678901234567.89', 3),
     ],
-    totals: { totalOverdueTry: '20000.5', notYetDueTry: '6000', remainingPrincipalTry: '5000' },
+    totals: {
+      totalOverdueTry: '20000.5',
+      notYetDueTry: '6000',
+      remainingPrincipalTry: '5000',
+      ...(late ? { totalLateInterestTry: '360.5', totalDueWithLateInterestTry: '20361' } : {}),
+    },
+  });
+}
+
+/**
+ * The fake server's answer to POST /api/loan/prepayment (spec 0051): three rows of fixed text (the extra payment on the last one) and totals, one of them
+ * beyond what a floating-point number keeps exactly, so a test can see the screen show what it was given. The UI never computes these.
+ */
+function loanPrepayment(body: unknown): Response {
+  const request = body as {
+    side: string;
+    method: string;
+    effect: string;
+    extraMonth: string;
+    extraTry: string;
+  };
+  const bad = (field: string, message: string) =>
+    json(
+      {
+        title: 'Girdi geçersiz.',
+        errors: { [field]: [message] },
+        codes: { [field]: ['outOfRange'] },
+      },
+      400,
+    );
+  if (request.extraMonth === '99')
+    return bad('extraMonth', 'Ek ödeme ayı 1 ile vadenin bir eksiği arasında olmalıdır.');
+  if (request.extraTry === '-1')
+    return bad(
+      'extraTry',
+      "Ek ödeme 0'dan büyük olmalı ve o ayın sonundaki kalan anaparayı geçmemelidir.",
+    );
+  return json({
+    source: 'Synthetic',
+    side: request.side,
+    method: request.method,
+    effect: request.effect,
+    monthlyRate: '0.02',
+    rows: [
+      {
+        month: 1,
+        installmentTry: '1000',
+        interestTry: '120',
+        principalTry: '880',
+        extraPaymentTry: '0',
+        remainingTry: '9120',
+      },
+      {
+        month: 2,
+        installmentTry: '1000',
+        interestTry: '100',
+        principalTry: '900',
+        extraPaymentTry: '0',
+        remainingTry: '8220',
+      },
+      {
+        month: 3,
+        installmentTry: '1000',
+        interestTry: '80',
+        principalTry: '920',
+        extraPaymentTry: '2000.5',
+        remainingTry: '5299.5',
+      },
+    ],
+    monthsSaved: request.effect === 'shortenTerm' ? 2 : 0,
+    totals: {
+      totalInterestTry: '1000.25',
+      totalPaymentTry: '13000',
+      originalTotalInterestTry: '1347.1',
+      originalTotalPaymentTry: '11347.1',
+      interestDifferenceTry: '12345678901234567.89',
+    },
   });
 }
 
@@ -338,6 +444,11 @@ export function installFakeServer(): FakeServer {
       if (input === '/api/loan/aging') {
         if (server.gate) await server.gate;
         return loanAging(body);
+      }
+
+      if (input === '/api/loan/prepayment') {
+        if (server.gate) await server.gate;
+        return loanPrepayment(body);
       }
 
       if (input === '/api/scenarios' && method === 'GET') {

@@ -23,7 +23,7 @@ public class LoanCalendarApiTests(PostgresFixture postgres)
             ["startDate"] = startDate,
         });
 
-    private static Dictionary<string, object?> Aging(string? startDate = null, string? asOfDate = null, string? asOfMonth = null, string paid = "0", string principal = "12000", string term = "12") =>
+    private static Dictionary<string, object?> Aging(string? startDate = null, string? asOfDate = null, string? asOfMonth = null, string paid = "0", string principal = "12000", string term = "12", string? lateRate = null, string? lateRatePeriod = null) =>
         Without(new Dictionary<string, object?>
         {
             ["principalTry"] = principal,
@@ -36,6 +36,8 @@ public class LoanCalendarApiTests(PostgresFixture postgres)
             ["paidTry"] = paid,
             ["startDate"] = startDate,
             ["asOfDate"] = asOfDate,
+            ["lateRate"] = lateRate,
+            ["lateRatePeriod"] = lateRatePeriod,
         });
 
     // A field the caller left out is left out of the body altogether (the old request shape), not sent as null.
@@ -247,6 +249,27 @@ public class LoanCalendarApiTests(PostgresFixture postgres)
 
         Assert.Equal("outOfRange", codes.GetProperty(badField)[0].GetString());
         Assert.Equal("incompleteDates", codes.GetProperty(missingField)[0].GetString());
+    }
+
+    // The engine divides days by 30 in decimal, which leaves a ~1e-24 tail (60.99999...): compare as numbers, not as text.
+    private static void AssertNear(decimal expected, string? text) =>
+        Assert.InRange(decimal.Parse(text!, System.Globalization.CultureInfo.InvariantCulture), expected - 0.000000001m, expected + 0.000000001m);
+
+    // Spec 0054 with spec 0052: real calendar days with a late rate. Start 31 Jan, today 30 Apr, nothing paid, 3 % a month: the 28 Feb instalment is 61 days late
+    // (1000 x 0.03 x 61/30 = 61), the 31 Mar one 30 days (30), the 30 Apr one 0 days (none).
+    [Fact]
+    public async Task A_Late_Rate_Works_With_Dates_And_Uses_The_Real_Days()
+    {
+        var (factory, client) = await StartAsync();
+        await using var _ = factory;
+
+        using var doc = await ApiClient.Json(await client.PostAsync("/api/loan/aging", Aging(startDate: "2026-01-31", asOfDate: "2026-04-30", lateRate: "0.03", lateRatePeriod: "monthly")));
+
+        var root = doc.RootElement;
+        AssertNear(61m, Band(root, "days61To90").GetProperty("lateInterestTry").GetString());
+        AssertNear(30m, Band(root, "days1To30").GetProperty("lateInterestTry").GetString());
+        AssertNear(91m, root.GetProperty("totals").GetProperty("totalLateInterestTry").GetString());
+        Assert.Equal("2026-04-30", root.GetProperty("asOfDate").GetString());
     }
 
     [Fact]
