@@ -129,6 +129,14 @@ export const tr = {
     sides: { lender: 'Sandık borç veriyor', borrower: 'Sandık borç alıyor' },
     periods: { monthly: 'Aylık', annual: 'Yıllık' },
     methods: { annuity: 'Eşit taksit', equalPrincipal: 'Eşit anapara', bullet: 'Tek ödemeli' },
+    methodHelp: {
+      annuity:
+        'Her ay aynı tutar ödenir; ilk aylarda taksitin büyük kısmı faiz, sonraki aylarda anapara payı büyüktür.',
+      equalPrincipal:
+        'Anapara her ay eşit bölünür; faiz kalan borca işlediği için taksit ay ay azalır.',
+      bullet:
+        'Faiz her ay ödenir; anapara vade sonunda tek seferde ödenir, bu yüzden son ay taksidi çok büyüktür.',
+    },
     calculate: 'Hesapla',
     calculating: 'Hesaplanıyor…',
     empty: 'Henüz sonuç yok. Değerleri girip "Hesapla" düğmesine basın.',
