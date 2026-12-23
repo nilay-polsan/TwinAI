@@ -4,7 +4,7 @@ namespace Twin.Simulation;
 /// The repayment-schedule engine of one loan (spec 0044). Same input, same output: no clock, no randomness, no I/O.
 /// Only <c>decimal</c>: the annuity power is built by repeated multiplication, never <c>Math.Pow</c> (docs/conventions.md).
 /// </summary>
-public static class LoanEngine
+public static partial class LoanEngine
 {
     public const decimal MaxPrincipalTry = 1_000_000_000_000m;
     public const decimal MaxRate = 1m;

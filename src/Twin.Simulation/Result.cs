@@ -9,6 +9,8 @@ public static class ValidationCodes
     public const string OutOfRange = "outOfRange";
     public const string TooManyDecimals = "tooManyDecimals";
     public const string ResultTooLarge = "resultTooLarge";
+    public const string UnknownEffect = "unknownEffect";
+    public const string UnsupportedEffect = "unsupportedEffect";
 }
 
 /// <summary>
