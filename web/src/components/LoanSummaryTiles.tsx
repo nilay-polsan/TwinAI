@@ -21,8 +21,8 @@ export function LoanSummaryTiles({ schedule }: { schedule: LoanSchedule }) {
       label: schedule.method === 'annuity' ? t.installmentMonthly : t.installmentFirst,
       value: first.installmentTry,
     },
-    { label: t.interest[schedule.side], value: schedule.totals.totalInterestTry },
-    { label: t.total[schedule.side], value: schedule.totals.totalPaymentTry },
+    { label: t.interest, value: schedule.totals.totalInterestTry },
+    { label: t.total, value: schedule.totals.totalPaymentTry },
   ];
   return (
     <ul aria-label={t.label} className="grid gap-5 sm:grid-cols-3">
