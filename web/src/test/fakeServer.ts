@@ -138,7 +138,14 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
  * keeps exactly), so a test can see the screen show what it was given. Test code plays the server here; the UI never computes these.
  */
 function loanAging(body: unknown): Response {
-  const request = body as { side: string; method: string; asOfMonth: string; paidTry: string };
+  const request = body as {
+    side: string;
+    method: string;
+    asOfMonth: string;
+    paidTry: string;
+    lateRate?: string;
+    lateRatePeriod?: string;
+  };
   const bad = (field: string, message: string) =>
     json(
       {
@@ -151,19 +158,41 @@ function loanAging(body: unknown): Response {
   if (request.asOfMonth === '99') return bad('asOfMonth', 'Ay 0 ile vade arasında olmalıdır.');
   if (request.paidTry === '-1')
     return bad('paidTry', "Ödenen tutar 0'dan küçük ya da planın toplam ödemesinden büyük olamaz.");
+  if (Number(request.lateRate) > 1)
+    return bad('lateRate', 'Gecikme faizi oranı %0 ile %100 arasında olmalıdır.');
+  // Spec 0052: the late-interest members exist only when a late rate was sent (fixed text again; the UI never computes them).
+  const late = request.lateRate !== undefined;
+  const lateInterest: Record<string, string> = {
+    current: '0',
+    days1To30: '30',
+    days31To60: '60',
+    days61To90: '0',
+    over90: '270.5',
+  };
+  const bucket = (band: string, overdueTry: string, installmentCount: number) => ({
+    band,
+    overdueTry,
+    installmentCount,
+    ...(late ? { lateInterestTry: lateInterest[band] } : {}),
+  });
   return json({
     source: 'Synthetic',
     side: request.side,
     method: request.method,
     asOfMonth: Number(request.asOfMonth),
     buckets: [
-      { band: 'current', overdueTry: '1000', installmentCount: 1 },
-      { band: 'days1To30', overdueTry: '1000.5', installmentCount: 1 },
-      { band: 'days31To60', overdueTry: '2000', installmentCount: 2 },
-      { band: 'days61To90', overdueTry: '0', installmentCount: 0 },
-      { band: 'over90', overdueTry: '12345678901234567.89', installmentCount: 3 },
+      bucket('current', '1000', 1),
+      bucket('days1To30', '1000.5', 1),
+      bucket('days31To60', '2000', 2),
+      bucket('days61To90', '0', 0),
+      bucket('over90', '12345678901234567.89', 3),
     ],
-    totals: { totalOverdueTry: '20000.5', notYetDueTry: '6000', remainingPrincipalTry: '5000' },
+    totals: {
+      totalOverdueTry: '20000.5',
+      notYetDueTry: '6000',
+      remainingPrincipalTry: '5000',
+      ...(late ? { totalLateInterestTry: '360.5', totalDueWithLateInterestTry: '20361' } : {}),
+    },
   });
 }
 

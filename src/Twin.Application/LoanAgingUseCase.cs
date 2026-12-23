@@ -5,9 +5,20 @@ namespace Twin.Application;
 
 /// <summary>
 /// Raw aging input as the boundary receives it (spec 0046): the loan fields of <see cref="LoanRequest"/> plus <c>asOfMonth</c> (the month "today" is the end of,
-/// 0 to the term) and <c>paidTry</c> (everything paid so far), invariant-culture numeric text.
+/// 0 to the term) and <c>paidTry</c> (everything paid so far), invariant-culture numeric text. <c>lateRate</c> and <c>lateRatePeriod</c> (spec 0052) are optional,
+/// both or neither: with them the age bands also carry the late interest.
 /// </summary>
-public sealed record LoanAgingRequest(string? PrincipalTry, string? Rate, string? RatePeriod, string? TermMonths, string? Method, string? Side, string? AsOfMonth, string? PaidTry);
+public sealed record LoanAgingRequest(
+    string? PrincipalTry,
+    string? Rate,
+    string? RatePeriod,
+    string? TermMonths,
+    string? Method,
+    string? Side,
+    string? AsOfMonth,
+    string? PaidTry,
+    string? LateRate = null,
+    string? LateRatePeriod = null);
 
 /// <summary>The age bands of a loan at a month; the side and the method are echoed (the side only labels the screen).</summary>
 public sealed record LoanAgingResponse(DataSource Source, string Side, string Method, int AsOfMonth, LoanAging Aging);
@@ -33,11 +44,12 @@ public sealed class LoanAgingUseCase
 
         var asOf = LoanScheduleUseCase.ParseWholeNumber(errors, "asOfMonth", request.AsOfMonth, 0);
         var paid = InputParser.ParseDecimal(errors, "paidTry", request.PaidTry);
+        var lateRate = ParseLateRate(errors, request.LateRate, request.LateRatePeriod);
 
         // The engine judges the fields that did parse, even when another did not (all errors at once). A field that failed to parse holds a placeholder and
         // any engine error about it is dropped. A month is judged against the term and a payment against the plan only when those were read: when they
         // were not, the upper-bound error (a value that is not negative) would be about a placeholder plan, so it is dropped too.
-        var run = LoanEngine.Aging(new LoanInput(principal, rate, period, term, method), asOf, paid);
+        var run = LoanEngine.Aging(new LoanInput(principal, rate, period, term, method), asOf, paid, lateRate);
         var failed = errors.Select(e => e.Field).ToHashSet();
         var engineErrors = run.IsSuccess ? [] : run.Errors
             .Where(e => !failed.Contains(e.Field))
@@ -50,5 +62,35 @@ public sealed class LoanAgingUseCase
         return all.Count == 0
             ? Result<LoanAgingResponse>.Success(new LoanAgingResponse(DataSource.Synthetic, side, LoanScheduleUseCase.MethodName(method), asOf, run.Value!))
             : Result<LoanAgingResponse>.Failure(all);
+    }
+
+    /// <summary>
+    /// The optional late rate (spec 0052, CB-4): neither field is no late interest; one without the other is refused on the field that is missing; a value that is
+    /// there is read and judged by the engine, so every error comes back at once.
+    /// </summary>
+    private static LateInterestRate? ParseLateRate(List<ValidationError> errors, string? rateText, string? periodText)
+    {
+        var hasRate = !string.IsNullOrWhiteSpace(rateText);
+        var hasPeriod = !string.IsNullOrWhiteSpace(periodText);
+        if (!hasRate && !hasPeriod)
+        {
+            return null;
+        }
+
+        var rate = hasRate ? InputParser.ParseDecimal(errors, "lateRate", rateText) : 0m;
+        var period = hasPeriod
+            ? LoanScheduleUseCase.ParseChoice(errors, "lateRatePeriod", periodText, RatePeriod.Monthly, ("monthly", RatePeriod.Monthly), ("annual", RatePeriod.Annual))
+            : RatePeriod.Monthly;
+        if (!hasRate)
+        {
+            errors.Add(new ValidationError("lateRate", InputErrorCodes.IncompleteLateRate));
+        }
+
+        if (!hasPeriod)
+        {
+            errors.Add(new ValidationError("lateRatePeriod", InputErrorCodes.IncompleteLateRate));
+        }
+
+        return new LateInterestRate(rate, period);
     }
 }
