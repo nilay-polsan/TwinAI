@@ -270,10 +270,14 @@ export function BorrowingPage() {
             legend={tr.loan.fields.method}
             value={form.method}
             options={METHODS}
+            describedBy="loan-method-help"
             onChange={(v) => {
               change('method', v);
             }}
           />
+          <p id="loan-method-help" className="mt-1.5 text-xs text-slate-700">
+            {tr.loan.methodHelp[form.method]}
+          </p>
         </div>
         <Field
           label={tr.loan.fields.startDate}
