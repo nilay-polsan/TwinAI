@@ -50,7 +50,8 @@ public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentT
 // Spec 0053: one block of up to twelve months (Months is below 12 only for the last year) and the effective yearly rate, (1 + monthly rate)^12 - 1, as a ratio string.
 public sealed record LoanYearDto(int Year, int Months, string InterestTry, string PrincipalTry, string PaymentTry, string EndingBalanceTry);
 
-public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals, string EffectiveAnnualRate, IReadOnlyList<LoanYearDto> Yearly);
+// Spec 0058: with simple interest the effective yearly rate is left out (it is defined for compounding) and InterestKind says "simple"; for the compound plan both are exactly as before.
+public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EffectiveAnnualRate, IReadOnlyList<LoanYearDto> Yearly, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? InterestKind = null);
 
 // Spec 0046: the age of the unpaid instalments of a loan. Money is a string; band is a stable code (current, days1To30, days31To60, days61To90, over90).
 // Spec 0052: the late-interest fields exist only when a late rate was asked for (absent, never null, so a request without one gets the response it always got).
@@ -101,8 +102,9 @@ internal static class Mapping
         Text(r.Schedule.MonthlyRate),
         r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry), r.DueDates is null ? null : IsoDate(r.DueDates[row.Month - 1]))).ToList(),
         new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)),
-        Text(r.Schedule.EffectiveAnnualRate),
-        r.Schedule.Yearly.Select(y => new LoanYearDto(y.Year, y.Months, Text(y.InterestTry), Text(y.PrincipalTry), Text(y.PaymentTry), Text(y.EndingBalanceTry))).ToList());
+        r.Kind == InterestKind.Simple ? null : Text(r.Schedule.EffectiveAnnualRate),
+        r.Schedule.Yearly.Select(y => new LoanYearDto(y.Year, y.Months, Text(y.InterestTry), Text(y.PrincipalTry), Text(y.PaymentTry), Text(y.EndingBalanceTry))).ToList(),
+        r.Kind == InterestKind.Simple ? "simple" : null);
 
     public static LoanAgingDto ToDto(LoanAgingResponse r) => new(
         r.Source.ToString(),

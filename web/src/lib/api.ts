@@ -15,6 +15,8 @@ export interface LoanInput {
   side: 'lender' | 'borrower';
   /** Spec 0054: the day the loan starts, "yyyy-MM-dd"; left out when the user gave none (every month then counts 30 days). */
   startDate?: string;
+  /** Spec 0058: sent only for simple interest; left out it is the compound plan the server always computed. */
+  interestKind?: 'simple';
 }
 
 export interface LoanRow {
@@ -35,8 +37,10 @@ export interface LoanSchedule {
   rows: LoanRow[];
   totals: { totalInterestTry: string; totalPaymentTry: string };
   /** Spec 0053: what the monthly rate compounds to over a year, a ratio text ("0.2682…"), and the plan in blocks of up to twelve months. */
-  effectiveAnnualRate: string;
+  effectiveAnnualRate?: string;
   yearly: LoanYear[];
+  /** Spec 0058: "simple" only for a simple-interest plan (which has no effective rate); absent for the compound plan. */
+  interestKind?: 'simple';
 }
 
 /** One block of up to twelve months of a plan (spec 0053); `months` is below 12 only for the last year. */

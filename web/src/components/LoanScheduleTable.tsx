@@ -8,9 +8,11 @@ import { CsvDownloadButton } from './CsvDownloadButton';
 export function LoanScheduleTable({
   rows,
   totals,
+  interestKind,
 }: {
   rows: LoanRow[];
   totals: LoanSchedule['totals'];
+  interestKind?: 'simple';
 }) {
   const c = tr.loan.table;
   // Spec 0054: a due date column only when the server sent dates (the user gave a start date).
@@ -20,7 +22,7 @@ export function LoanScheduleTable({
       <CsvDownloadButton
         label={tr.csv.schedule.button}
         fileName={SCHEDULE_FILE_NAME}
-        text={scheduleCsv(rows, totals)}
+        text={scheduleCsv(rows, totals, interestKind)}
       />
       <div
         role="region"

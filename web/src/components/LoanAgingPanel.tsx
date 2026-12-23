@@ -238,7 +238,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
           <CsvDownloadButton
             label={tr.csv.aging.button}
             fileName={AGING_FILE_NAME}
-            text={agingCsv(result)}
+            text={agingCsv(result, loan.interestKind)}
           />
           <ul aria-label={t.totals.label} className="grid gap-4 sm:grid-cols-3">
             {tiles.map(([label, value], i) => (

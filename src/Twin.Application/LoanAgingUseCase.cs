@@ -20,7 +20,8 @@ public sealed record LoanAgingRequest(
     string? LateRate = null,
     string? LateRatePeriod = null,
     string? StartDate = null,
-    string? AsOfDate = null);
+    string? AsOfDate = null,
+    string? InterestKind = null);
 
 /// <summary>
 /// The age bands of a loan at a month; the side and the method are echoed (the side only labels the screen). With dates (spec 0054) <see cref="AsOfMonth"/> is the number of
@@ -44,6 +45,7 @@ public sealed class LoanAgingUseCase
             ("annuity", RepaymentMethod.Annuity), ("equalPrincipal", RepaymentMethod.EqualPrincipal), ("bullet", RepaymentMethod.Bullet));
         var side = LoanScheduleUseCase.ParseChoice(errors, "side", request.Side, LoanScheduleUseCase.Lender,
             (LoanScheduleUseCase.Lender, LoanScheduleUseCase.Lender), (LoanScheduleUseCase.Borrower, LoanScheduleUseCase.Borrower));
+        var kind = LoanScheduleUseCase.ParseInterestKind(errors, request.InterestKind);
         var planFailed = errors.Count > 0;
         var termFailed = errors.Any(e => e.Field == "term");
 
@@ -96,7 +98,7 @@ public sealed class LoanAgingUseCase
         // The engine judges the fields that did parse, even when another did not (all errors at once). A field that failed to parse holds a placeholder and
         // any engine error about it is dropped. A month is judged against the term and a payment against the plan only when those were read: when they
         // were not, the upper-bound error (a value that is not negative) would be about a placeholder plan, so it is dropped too.
-        var loan = new LoanInput(principal, rate, period, term, method);
+        var loan = new LoanInput(principal, rate, period, term, method, kind);
         var dated = startDate is not null && asOfDate is not null;
         var run = dated ? LoanEngine.Aging(loan, startDate!.Value, asOfDate!.Value, paid, lateRate) : LoanEngine.Aging(loan, asOf, paid, lateRate);
         var failed = errors.Select(e => e.Field).ToHashSet();

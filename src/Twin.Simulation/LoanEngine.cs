@@ -264,6 +264,11 @@ public static partial class LoanEngine
             errors.Add(new ValidationError("method", ValidationCodes.OutOfRange));
         }
 
+        if (!Enum.IsDefined(input.Kind))
+        {
+            errors.Add(new ValidationError("interestKind", ValidationCodes.OutOfRange));
+        }
+
         return errors;
     }
 
@@ -282,16 +287,19 @@ public static partial class LoanEngine
         decimal totalInterest = 0m;
         decimal totalPayment = 0m;
 
+        // Spec 0058, BR-17: simple (flat) interest is the first principal times the monthly rate every month, and an annuity is then the same flat plan as equal principal.
+        var simple = input.Kind == InterestKind.Simple;
+
         for (var month = 1; month <= term; month++)
         {
-            var interest = balance * monthlyRate;
+            var interest = (simple ? input.PrincipalTry : balance) * monthlyRate;
             var last = month == term;
 
             // The last month repays whatever is left, so the loan ends at exactly zero whatever the division left over.
             var principal = input.Method switch
             {
-                RepaymentMethod.Annuity => last ? balance : instalment - interest,
-                RepaymentMethod.EqualPrincipal => last ? balance : equalPrincipal,
+                RepaymentMethod.Annuity when !simple => last ? balance : instalment - interest,
+                RepaymentMethod.Annuity or RepaymentMethod.EqualPrincipal => last ? balance : equalPrincipal,
                 _ => last ? balance : 0m,
             };
 

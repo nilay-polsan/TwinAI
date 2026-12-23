@@ -20,6 +20,16 @@ public enum RepaymentMethod
     Bullet,
 }
 
+/// <summary>How interest runs (spec 0058, BR-17).</summary>
+public enum InterestKind
+{
+    /// <summary>The plan as it always was: interest each month on what is still owed (the default).</summary>
+    Compound,
+
+    /// <summary>Flat interest: every month's interest is the first principal times the monthly rate, whatever is left to repay.</summary>
+    Simple,
+}
+
 /// <summary>
 /// The parameters of one loan. The rate is a ratio (3 % is 0.03; percentages exist only in the user interface,
 /// docs/conventions.md); the term is in months.
@@ -29,4 +39,5 @@ public enum RepaymentMethod
 /// <param name="RatePeriod">Whether <paramref name="Rate"/> is monthly or yearly.</param>
 /// <param name="TermMonths">Number of monthly instalments.</param>
 /// <param name="Method">Repayment method.</param>
-public sealed record LoanInput(decimal PrincipalTry, decimal Rate, RatePeriod RatePeriod, int TermMonths, RepaymentMethod Method);
+/// <param name="Kind">How interest runs; <see cref="InterestKind.Compound"/> unless asked otherwise (spec 0058).</param>
+public sealed record LoanInput(decimal PrincipalTry, decimal Rate, RatePeriod RatePeriod, int TermMonths, RepaymentMethod Method, InterestKind Kind = InterestKind.Compound);

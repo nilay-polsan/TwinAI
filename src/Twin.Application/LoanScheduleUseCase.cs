@@ -23,10 +23,11 @@ public sealed class LoanScheduleUseCase
             ("annuity", RepaymentMethod.Annuity), ("equalPrincipal", RepaymentMethod.EqualPrincipal), ("bullet", RepaymentMethod.Bullet));
         var side = ParseChoice(errors, "side", request.Side, Lender, (Lender, Lender), (Borrower, Borrower));
         var startDate = ParseDate(errors, "startDate", request.StartDate);
+        var kind = ParseInterestKind(errors, request.InterestKind);
 
         // The engine judges the fields that did parse, even when another did not (all errors at once). A field that failed to
         // parse holds a placeholder inside its allowed range, and any engine error about it is dropped.
-        var run = LoanEngine.Schedule(new LoanInput(principal, rate, period, term, method));
+        var run = LoanEngine.Schedule(new LoanInput(principal, rate, period, term, method, kind));
         var failed = errors.Select(e => e.Field).ToHashSet();
         var engineErrors = run.IsSuccess ? [] : run.Errors.Where(e => !failed.Contains(e.Field)).ToList();
 
@@ -48,8 +49,28 @@ public sealed class LoanScheduleUseCase
 
         IReadOnlyList<ValidationError> all = [.. errors, .. engineErrors, .. dateErrors];
         return all.Count == 0
-            ? Result<LoanScheduleResponse>.Success(new LoanScheduleResponse(DataSource.Synthetic, side, MethodName(method), run.Value!, dueDates))
+            ? Result<LoanScheduleResponse>.Success(new LoanScheduleResponse(DataSource.Synthetic, side, MethodName(method), run.Value!, dueDates, kind))
             : Result<LoanScheduleResponse>.Failure(all);
+    }
+
+    /// <summary>The optional interest kind (spec 0058): left out or blank it is compound; "compound" and "simple" are read exactly; anything else is refused on <c>interestKind</c>.</summary>
+    internal static InterestKind ParseInterestKind(List<ValidationError> errors, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return InterestKind.Compound;
+        }
+
+        switch (text.Trim())
+        {
+            case "compound":
+                return InterestKind.Compound;
+            case "simple":
+                return InterestKind.Simple;
+            default:
+                errors.Add(new ValidationError("interestKind", InputErrorCodes.InvalidInterestKind));
+                return InterestKind.Compound;
+        }
     }
 
     /// <summary>An optional date "yyyy-MM-dd" (spec 0054): an empty text is no date, anything else must be that exact calendar date. Invariant culture, no clock.</summary>

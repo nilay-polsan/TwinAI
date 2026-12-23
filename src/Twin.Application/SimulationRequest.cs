@@ -51,4 +51,5 @@ public static class InputErrorCodes
     public const string AssistantRealData = "assistantRealData";
     public const string AssistantUnavailable = "assistantUnavailable";
     public const string IncompleteLateRate = "incompleteLateRate";
+    public const string InvalidInterestKind = "invalidInterestKind";
 }
