@@ -165,7 +165,7 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     expect(tones).toEqual(['0', '1', '2', '3', '4']);
   });
 
-  it('marks the result as sample data and as a projection under assumptions, and says what a month and the 30-day rule are', async () => {
+  it('marks the result as a projection (no sample-data label, spec 0059) under assumptions, and says what a month and the 30-day rule are', async () => {
     renderApp();
     await calculatePlan();
 
@@ -173,7 +173,7 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     await screen.findByRole('table', { name: 'Gecikme dilimleri' });
 
     const section = screen.getByRole('region', { name: /yaşlandırması/ });
-    expect(within(section).getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
+    expect(within(section).queryByText('ÖRNEK VERİ')).toBeNull();
     expect(within(section).getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThan(0);
     expect(within(section).getByText(/Her ay 30 gün sayılır/)).toBeTruthy();
   });

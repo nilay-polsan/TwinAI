@@ -162,6 +162,6 @@ describe('Gecikme faizi (spec 0052, CB-6)', () => {
       .getByRole('heading', { level: 2, name: 'Alacak yaşlandırması' })
       .closest('section');
     expect(section?.textContent ?? '').not.toMatch(/en iyi|en kötü|en riskli|kazanç|tasarruf|kâr/i);
-    expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ÖRNEK VERİ')).toBeNull();
   });
 });

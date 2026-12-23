@@ -150,7 +150,8 @@ describe('the question and the answer card (AC-2, AC-3)', () => {
     expect(
       within(card).getByText('3. yıl · Aidat artışlı (TRY): 532.000.000,00'),
     ).toBeInTheDocument();
-    expect(card).toHaveTextContent('Sentetik (ÖRNEK VERİ)');
+    expect(card).toHaveTextContent('Sentetik');
+    expect(card).not.toHaveTextContent('ÖRNEK VERİ');
     expect(card).toHaveTextContent('Örnek yanıt (sahte sağlayıcı)');
   });
 
@@ -165,7 +166,8 @@ describe('the question and the answer card (AC-2, AC-3)', () => {
     const card = await within(section).findByRole('status');
     expect(card).toHaveTextContent('Sağlayıcı: acme');
     expect(card).not.toHaveTextContent('Örnek yanıt');
-    expect(card).toHaveTextContent('Sentetik (ÖRNEK VERİ)');
+    expect(card).toHaveTextContent('Sentetik');
+    expect(card).not.toHaveTextContent('ÖRNEK VERİ');
   });
 
   it('shows "Gerçek" for a real source and the raw name for a figure it does not know, without crashing', async () => {
@@ -212,7 +214,8 @@ describe('the question and the answer card (AC-2, AC-3)', () => {
     const card = await within(section).findByRole('status');
     expect(card).toHaveTextContent('Bu soruyu yanıtlayacak veri yok.');
     expect(within(card).queryByRole('list')).not.toBeInTheDocument();
-    expect(card).toHaveTextContent('Sentetik (ÖRNEK VERİ)');
+    expect(card).toHaveTextContent('Sentetik');
+    expect(card).not.toHaveTextContent('ÖRNEK VERİ');
     expect(card).toHaveTextContent('Örnek yanıt (sahte sağlayıcı)');
     expect(within(section).queryByRole('alert')).not.toBeInTheDocument();
   });

@@ -55,9 +55,9 @@ describe('scheduleCsv (CB-1, CB-3, CB-4)', () => {
   const csv = scheduleCsv(rows, { totalInterestTry: '387.0881', totalPaymentTry: '10387.0881' });
   const lines = parse(csv);
 
-  it('opens with the sample-data and assumption notes (BR-7, BR-8)', () => {
-    expect(lines[0]).toEqual(['ÖRNEK VERİ']);
-    expect(lines[1]).toEqual(['varsayıma dayalı projeksiyon']);
+  it('opens with the assumption note and no sample-data line (BR-8; BR-7 label removed by spec 0059)', () => {
+    expect(csv).not.toContain('ÖRNEK VERİ');
+    expect(lines[0]).toEqual(['varsayıma dayalı projeksiyon']);
   });
 
   it('has the Turkish header and one line per month, with the server text and a decimal comma', () => {
@@ -89,9 +89,9 @@ describe('agingCsv (CB-2, CB-3, CB-4)', () => {
   const csv = agingCsv(aging);
   const lines = parse(csv);
 
-  it('opens with the sample-data and assumption notes', () => {
-    expect(lines[0]).toEqual(['ÖRNEK VERİ']);
-    expect(lines[1]).toEqual(['varsayıma dayalı projeksiyon']);
+  it('opens with the assumption note and no sample-data line (spec 0059)', () => {
+    expect(csv).not.toContain('ÖRNEK VERİ');
+    expect(lines[0]).toEqual(['varsayıma dayalı projeksiyon']);
   });
 
   it('has one line per band with its amount and instalment count, the band names as on screen', () => {

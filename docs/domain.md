@@ -36,7 +36,7 @@ Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yer
 - **BR-4:** Sonuçlar **nominal** ve **reel (enflasyondan arındırılmış)** olarak iki biçimde sunulur.
 - **BR-5:** Hesaplama motoru deterministiktir: aynı girdi → aynı çıktı; rastgelelik ve sistem saati yok.
 - **BR-6:** Bir senaryo kaydedildikten sonra girdileri değişmez; değişiklik yeni bir senaryodur.
-- **BR-7:** Her sunulan sayı, veri kaynağını (`Synthetic`/`Real`) taşır; sentetik veri her ekranda ve raporda "ÖRNEK VERİ" olarak etiketlenir.
+- **BR-7:** Her sunulan sayı, veri kaynağını (`Synthetic`/`Real`) taşır; kaynak API yanıtında ve veri modelinde tutulur. Eskiden sentetik veri her ekranda ve raporda "ÖRNEK VERİ" olarak etiketleniyordu; bu etiket kullanıcı kararıyla (Nilay Cezik, 2026-12-23, spec 0059) kaldırıldı. Karşılaştırma tablosundaki "Veri kaynağı" satırı kaynağı ("Sentetik"/"Gerçek") yazmaya devam eder.
 - **BR-8:** Finansal çıktılar "varsayıma dayalı projeksiyon"dur ve arayüz/raporda bu şekilde belirtilir.
 - **BR-9:** Karşılaştırma modülü en az üç senaryoyu aynı anda gösterir.
 - **BR-10:** Borçlanma hesaplayıcısı bağımsızdır: tek bir borcun ödeme planını hesaplar, kaydedilmez ve Sandık'ın fon büyüklüğü projeksiyonuna karışmaz (yükümlülükler hâlâ kapsam dışıdır, `docs/architecture.md`).

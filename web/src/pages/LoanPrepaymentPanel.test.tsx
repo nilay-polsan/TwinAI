@@ -196,14 +196,14 @@ describe('Ek ödeme bölümü (spec 0051, CB-6)', () => {
     expect(within(section()).getByText(/Okunan değer.*10\.000,00 TRY/)).toBeTruthy();
   });
 
-  it('carries the sample-data marking and judges nothing: no saving, gain, best or cheapest wording', async () => {
+  it('carries the projection note, no sample-data label (spec 0059), and judges nothing: no saving, gain, best or cheapest wording', async () => {
     renderApp();
     await calculatePlan();
     await calculatePrepayment();
     await resultTable();
 
     const text = section().textContent;
-    expect(text).toMatch(/ÖRNEK VERİ/);
+    expect(text).not.toMatch(/ÖRNEK VERİ/);
     expect(text).toMatch(/varsayıma dayalı/i);
     expect(text).not.toMatch(/tasarruf|kazanç|kazan|kâr|en iyi|en ucuz|en pahalı|avantaj/i);
   });

@@ -73,7 +73,8 @@ describe('Ödeme planı CSV (spec 0050, CB-1, CB-3, CB-4, CB-6)', () => {
     expect(downloads[0]).toMatch(/^odeme-plani\.csv\|blob:test\/1$/);
     const { bytes, text } = await lastFile();
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    expect(text.startsWith('﻿ÖRNEK VERİ\r\nvarsayıma dayalı projeksiyon\r\n')).toBe(true);
+    expect(text).not.toContain('ÖRNEK VERİ');
+    expect(text.startsWith('﻿varsayıma dayalı projeksiyon\r\n')).toBe(true);
     expect(text).toContain('Ay;Taksit (TRY);Faiz (TRY);Anapara (TRY);Kalan borç (TRY)\r\n');
     expect(text).toContain('1;845,5959;200;645,5959;');
     expect(text).toContain('Toplam faiz (TRY);1347,1\r\n');
@@ -141,7 +142,8 @@ describe('Yaşlandırma CSV (CB-2, CB-3, CB-4, CB-6)', () => {
     expect(downloads).toHaveLength(1);
     expect(downloads[0]).toMatch(/^yaslandirma\.csv\|blob:test\/1$/);
     const { text } = await lastFile();
-    expect(text.startsWith('﻿ÖRNEK VERİ\r\nvarsayıma dayalı projeksiyon\r\n')).toBe(true);
+    expect(text).not.toContain('ÖRNEK VERİ');
+    expect(text.startsWith('﻿varsayıma dayalı projeksiyon\r\n')).toBe(true);
     expect(text).toContain('Dilim;Tutar (TRY);Taksit sayısı\r\n');
     expect(text).toContain('Güncel;1000;1\r\n');
     expect(text).toContain('1–30 gün;1000,5;1\r\n');

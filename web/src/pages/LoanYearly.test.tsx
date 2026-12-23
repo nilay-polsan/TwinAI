@@ -126,13 +126,13 @@ describe('Efektif yıllık faiz ve yıllık özet (spec 0053)', () => {
   });
 
   // Neutrality (spec 0002), the sample data and projection notes
-  it('stays neutral and carries the sample-data and projection notes', async () => {
+  it('stays neutral and carries the projection note and no sample-data label (spec 0059)', async () => {
     renderApp();
     await calculate('30');
     await yearlyTable();
 
     const body = document.body.textContent;
     expect(body).not.toMatch(/en iyi|en kötü|en ucuz|en pahalı|riskli|tasarruf|kazanç/i);
-    expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ÖRNEK VERİ')).toBeNull();
   });
 });

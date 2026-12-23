@@ -138,7 +138,7 @@ describe('Borç yöntem karşılaştırması (spec 0049)', () => {
       screen.queryByText(/en iyi|en kötü|en ucuz|en pahalı|önerilen|tavsiye|avantaj/i),
     ).toBeNull();
     const section = screen.getByRole('region', { name: 'Yöntem karşılaştırması' });
-    expect(within(section).getByText('ÖRNEK VERİ')).toBeTruthy();
+    expect(within(section).queryByText('ÖRNEK VERİ')).toBeNull();
     expect(within(section).getByText(/varsayıma dayalı/i)).toBeTruthy();
   });
 
