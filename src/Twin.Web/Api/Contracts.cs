@@ -46,7 +46,10 @@ public sealed record LoanRowDto(int Month, string InstallmentTry, string Interes
 
 public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentTry);
 
-public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals);
+// Spec 0053: one block of up to twelve months (Months is below 12 only for the last year) and the effective yearly rate, (1 + monthly rate)^12 - 1, as a ratio string.
+public sealed record LoanYearDto(int Year, int Months, string InterestTry, string PrincipalTry, string PaymentTry, string EndingBalanceTry);
+
+public sealed record LoanScheduleDto(string Source, string Side, string Method, string MonthlyRate, IReadOnlyList<LoanRowDto> Rows, LoanTotalsDto Totals, string EffectiveAnnualRate, IReadOnlyList<LoanYearDto> Yearly);
 
 // Spec 0046: the age of the unpaid instalments of a loan. Money is a string; band is a stable code (current, days1To30, days31To60, days61To90, over90).
 // Spec 0052: the late-interest fields exist only when a late rate was asked for (absent, never null, so a request without one gets the response it always got).
@@ -95,7 +98,9 @@ internal static class Mapping
         r.Method,
         Text(r.Schedule.MonthlyRate),
         r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry))).ToList(),
-        new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)));
+        new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)),
+        Text(r.Schedule.EffectiveAnnualRate),
+        r.Schedule.Yearly.Select(y => new LoanYearDto(y.Year, y.Months, Text(y.InterestTry), Text(y.PrincipalTry), Text(y.PaymentTry), Text(y.EndingBalanceTry))).ToList());
 
     public static LoanAgingDto ToDto(LoanAgingResponse r) => new(
         r.Source.ToString(),

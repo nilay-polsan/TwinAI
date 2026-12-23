@@ -4,10 +4,12 @@ import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
 import { LoanAgingPanel } from '../components/LoanAgingPanel';
 import { LoanBalanceChart } from '../components/LoanBalanceChart';
+import { LoanEffectiveRate } from '../components/LoanEffectiveRate';
 import { LoanMethodCompare } from '../components/LoanMethodCompare';
 import { LoanPrepaymentPanel } from '../components/LoanPrepaymentPanel';
 import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
+import { LoanYearlyTable } from '../components/LoanYearlyTable';
 import {
   ApiError,
   NetworkError,
@@ -315,6 +317,9 @@ export function BorrowingPage() {
             <div className="lg:col-span-12">
               <LoanSummaryTiles schedule={result} />
             </div>
+            <div className="lg:col-span-12">
+              <LoanEffectiveRate rate={result.effectiveAnnualRate} />
+            </div>
             <div className={`${CARD} self-start lg:col-span-12 xl:col-span-5`}>
               <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-sky-500" />
               <LoanBalanceChart rows={result.rows} />
@@ -323,6 +328,12 @@ export function BorrowingPage() {
               <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />
               <LoanScheduleTable rows={result.rows} totals={result.totals} />
             </div>
+            {result.yearly.length > 1 && (
+              <div className={`${CARD} lg:col-span-12`}>
+                <CardAccent from="from-violet-500" via="via-fuchsia-500" to="to-sky-500" />
+                <LoanYearlyTable years={result.yearly} />
+              </div>
+            )}
             {shown && (
               <div className={`${CARD} lg:col-span-12`}>
                 <CardAccent from="from-sky-500" via="via-teal-500" to="to-indigo-500" />

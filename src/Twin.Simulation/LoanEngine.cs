@@ -7,6 +7,8 @@ namespace Twin.Simulation;
 public static partial class LoanEngine
 {
     public const decimal MaxPrincipalTry = 1_000_000_000_000m;
+    // The effective yearly rate (1 + r)^12 - 1 cannot overflow while this stays at most 1 (spec 0053: largest case 2^12 - 1);
+    // if it is ever raised, compute the effective rate inside Schedule's OverflowException handler (it is mapped outside it).
     public const decimal MaxRate = 1m;
     public const int MaxTermMonths = 360;
 
