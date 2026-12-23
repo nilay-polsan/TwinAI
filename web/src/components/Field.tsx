@@ -15,7 +15,7 @@ interface FieldProps {
   hint?: string;
   /** What the app read from a money field (spec 0048); '' keeps the polite live region mounted but empty. Leave undefined for fields without one. */
   reading?: string;
-  type?: 'text' | 'password';
+  type?: 'text' | 'password' | 'date';
   autoComplete?: string;
   inputMode?: 'decimal' | 'numeric' | 'text';
   /** Decorative icon shown in a coloured badge next to the label; it never changes the label's name. */

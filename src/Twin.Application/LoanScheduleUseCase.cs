@@ -1,3 +1,4 @@
+using System.Globalization;
 using Twin.Domain;
 using Twin.Simulation;
 
@@ -21,6 +22,7 @@ public sealed class LoanScheduleUseCase
         var method = ParseChoice(errors, "method", request.Method, RepaymentMethod.Annuity,
             ("annuity", RepaymentMethod.Annuity), ("equalPrincipal", RepaymentMethod.EqualPrincipal), ("bullet", RepaymentMethod.Bullet));
         var side = ParseChoice(errors, "side", request.Side, Lender, (Lender, Lender), (Borrower, Borrower));
+        var startDate = ParseDate(errors, "startDate", request.StartDate);
 
         // The engine judges the fields that did parse, even when another did not (all errors at once). A field that failed to
         // parse holds a placeholder inside its allowed range, and any engine error about it is dropped.
@@ -28,10 +30,44 @@ public sealed class LoanScheduleUseCase
         var failed = errors.Select(e => e.Field).ToHashSet();
         var engineErrors = run.IsSuccess ? [] : run.Errors.Where(e => !failed.Contains(e.Field)).ToList();
 
-        IReadOnlyList<ValidationError> all = [.. errors, .. engineErrors];
+        // Spec 0054: a start date adds a due date to every row; without one the response is exactly what it was.
+        IReadOnlyList<DateOnly>? dueDates = null;
+        var dateErrors = new List<ValidationError>();
+        if (startDate is { } start)
+        {
+            var dates = LoanEngine.DueDates(start, term);
+            if (dates.IsSuccess)
+            {
+                dueDates = dates.Value;
+            }
+            else
+            {
+                dateErrors.AddRange(dates.Errors);
+            }
+        }
+
+        IReadOnlyList<ValidationError> all = [.. errors, .. engineErrors, .. dateErrors];
         return all.Count == 0
-            ? Result<LoanScheduleResponse>.Success(new LoanScheduleResponse(DataSource.Synthetic, side, MethodName(method), run.Value!))
+            ? Result<LoanScheduleResponse>.Success(new LoanScheduleResponse(DataSource.Synthetic, side, MethodName(method), run.Value!, dueDates))
             : Result<LoanScheduleResponse>.Failure(all);
+    }
+
+    /// <summary>An optional date "yyyy-MM-dd" (spec 0054): an empty text is no date, anything else must be that exact calendar date. Invariant culture, no clock.</summary>
+    internal static DateOnly? ParseDate(List<ValidationError> errors, string field, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var trimmed = text.Trim();
+        if (trimmed.Length != 10 || !DateOnly.TryParseExact(trimmed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            errors.Add(new ValidationError(field, InputErrorCodes.InvalidDate));
+            return null;
+        }
+
+        return date;
     }
 
     internal static string MethodName(RepaymentMethod method) => method switch

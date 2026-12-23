@@ -42,7 +42,8 @@ public sealed record ComparisonAssistantReferenceDto(string Scenario, int Years,
 public sealed record ComparisonAssistantAnswerDto(string Text, IReadOnlyList<ComparisonAssistantReferenceDto> References, string Source, string Provider, bool HasData);
 
 // Spec 0044: a loan repayment schedule. Money and the monthly rate are strings (no rounding by JavaScript).
-public sealed record LoanRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string RemainingTry);
+// Spec 0054: DueDate ("yyyy-MM-dd") is present only when the request carried a start date; otherwise the property is left out, not null.
+public sealed record LoanRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string RemainingTry, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DueDate = null);
 
 public sealed record LoanTotalsDto(string TotalInterestTry, string TotalPaymentTry);
 
@@ -66,7 +67,8 @@ public sealed record LoanAgingTotalsDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TotalLateInterestTry = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TotalDueWithLateInterestTry = null);
 
-public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals);
+// Spec 0054: AsOfDate is present only for an aging computed with dates (then AsOfMonth is the number of instalments due that day).
+public sealed record LoanAgingDto(string Source, string Side, string Method, int AsOfMonth, IReadOnlyList<LoanAgingBucketDto> Buckets, LoanAgingTotalsDto Totals, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AsOfDate = null);
 
 // Spec 0051: the plan after an extra payment. Money and the monthly rate are strings; effect is shortenTerm or lowerInstallment.
 public sealed record PrepaymentRowDto(int Month, string InstallmentTry, string InterestTry, string PrincipalTry, string ExtraPaymentTry, string RemainingTry);
@@ -97,7 +99,7 @@ internal static class Mapping
         r.Side,
         r.Method,
         Text(r.Schedule.MonthlyRate),
-        r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry))).ToList(),
+        r.Schedule.Rows.Select(row => new LoanRowDto(row.Month, Text(row.InstallmentTry), Text(row.InterestTry), Text(row.PrincipalTry), Text(row.RemainingTry), r.DueDates is null ? null : IsoDate(r.DueDates[row.Month - 1]))).ToList(),
         new LoanTotalsDto(Text(r.Schedule.TotalInterestTry), Text(r.Schedule.TotalPaymentTry)),
         Text(r.Schedule.EffectiveAnnualRate),
         r.Schedule.Yearly.Select(y => new LoanYearDto(y.Year, y.Months, Text(y.InterestTry), Text(y.PrincipalTry), Text(y.PaymentTry), Text(y.EndingBalanceTry))).ToList());
@@ -113,7 +115,10 @@ internal static class Mapping
             Text(r.Aging.NotYetDueTry),
             Text(r.Aging.RemainingPrincipalTry),
             OptionalText(r.Aging.TotalLateInterestTry),
-            OptionalText(r.Aging.TotalDueWithLateInterestTry)));
+            OptionalText(r.Aging.TotalDueWithLateInterestTry)),
+        r.AsOfDate is null ? null : IsoDate(r.AsOfDate.Value));
+
+    private static string IsoDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string? OptionalText(decimal? value) => value is { } v ? Text(v) : null;
 

@@ -88,6 +88,7 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     termMonths: string;
     method: string;
     side: string;
+    startDate?: string;
   };
   if (request.termMonths === '999') {
     return json(
@@ -116,6 +117,12 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     interestTry: '200',
     principalTry: '645.5959',
     remainingTry: String((months - i - 1) * 1000),
+    // Spec 0054: dates only when the request had a start date; the fake plays the server with fixed text (the 28th of each following month).
+    ...(request.startDate === undefined
+      ? {}
+      : {
+          dueDate: `${String(2026 + Math.floor((i + 1) / 12))}-${String(((i + 1) % 12) + 1).padStart(2, '0')}-28`,
+        }),
   }));
   const years = Math.ceil(months / 12);
   const totals =
@@ -152,7 +159,8 @@ function loanAging(body: unknown): Response {
   const request = body as {
     side: string;
     method: string;
-    asOfMonth: string;
+    asOfMonth?: string;
+    asOfDate?: string;
     paidTry: string;
     lateRate?: string;
     lateRatePeriod?: string;
@@ -167,6 +175,11 @@ function loanAging(body: unknown): Response {
       400,
     );
   if (request.asOfMonth === '99') return bad('asOfMonth', 'Ay 0 ile vade arasında olmalıdır.');
+  if (request.asOfDate === '2020-01-01')
+    return bad(
+      'asOfDate',
+      'Bugünün tarihi 2000-01-01 ile 2100-12-31 arasında olmalı ve başlangıç tarihinden önce olmamalıdır.',
+    );
   if (request.paidTry === '-1')
     return bad('paidTry', "Ödenen tutar 0'dan küçük ya da planın toplam ödemesinden büyük olamaz.");
   if (Number(request.lateRate) > 1)
@@ -190,7 +203,9 @@ function loanAging(body: unknown): Response {
     source: 'Synthetic',
     side: request.side,
     method: request.method,
-    asOfMonth: Number(request.asOfMonth),
+    // Spec 0054: with dates the month shown is how many instalments were due (fixed text here) and the day is echoed.
+    asOfMonth: request.asOfDate === undefined ? Number(request.asOfMonth) : 3,
+    ...(request.asOfDate === undefined ? {} : { asOfDate: request.asOfDate }),
     buckets: [
       bucket('current', '1000', 1),
       bucket('days1To30', '1000.5', 1),

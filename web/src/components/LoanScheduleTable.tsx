@@ -1,5 +1,5 @@
 import type { LoanRow, LoanSchedule } from '../lib/api';
-import { formatMoney } from '../lib/format';
+import { formatDate, formatMoney } from '../lib/format';
 import { SCHEDULE_FILE_NAME, scheduleCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
 import { CsvDownloadButton } from './CsvDownloadButton';
@@ -13,6 +13,8 @@ export function LoanScheduleTable({
   totals: LoanSchedule['totals'];
 }) {
   const c = tr.loan.table;
+  // Spec 0054: a due date column only when the server sent dates (the user gave a start date).
+  const dated = rows.some((row) => row.dueDate !== undefined);
   return (
     <div className="flex flex-col gap-3">
       <CsvDownloadButton
@@ -26,13 +28,20 @@ export function LoanScheduleTable({
         tabIndex={0}
         className="max-h-96 overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
-        <table className="w-full min-w-lg border-collapse text-right tabular-nums">
+        <table
+          className={`w-full ${dated ? 'min-w-2xl' : 'min-w-lg'} border-collapse text-right tabular-nums`}
+        >
           <caption className="sr-only">{c.caption}</caption>
           <thead className="sticky top-0">
             <tr className="border-b border-slate-200 bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-sm text-slate-800">
               <th scope="col" className="px-4 py-2.5 text-left whitespace-nowrap">
                 {c.month}
               </th>
+              {dated && (
+                <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
+                  {c.dueDate}
+                </th>
+              )}
               <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
                 {c.installment}
               </th>
@@ -56,6 +65,9 @@ export function LoanScheduleTable({
                 <th scope="row" className="px-4 py-2 text-left font-medium whitespace-nowrap">
                   {row.month}
                 </th>
+                {dated && (
+                  <td className="px-4 py-2 whitespace-nowrap">{formatDate(row.dueDate ?? '')}</td>
+                )}
                 <td className="px-4 py-2 whitespace-nowrap">{formatMoney(row.installmentTry)}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{formatMoney(row.interestTry)}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{formatMoney(row.principalTry)}</td>
