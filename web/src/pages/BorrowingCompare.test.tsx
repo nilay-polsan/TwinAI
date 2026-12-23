@@ -71,10 +71,9 @@ describe('Borç yöntem karşılaştırması (spec 0049)', () => {
   });
 
   // CB-1: the loan the user typed, not the reference
-  it('compares the loan on the form, including the side and the rate period', async () => {
+  it('compares the loan on the form, including the rate period (side is always the lender, spec 0057)', async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole('radio', { name: 'Sandık borç alıyor' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Yıllık' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Yıllık' }));
     const principal = screen.getByLabelText('Anapara (TRY)');
     await userEvent.clear(principal);
     await userEvent.type(principal, '25000');
@@ -83,7 +82,7 @@ describe('Borç yöntem karşılaştırması (spec 0049)', () => {
     await comparisonTable();
 
     for (const body of scheduleBodies()) {
-      expect(body).toMatchObject({ principalTry: '25000', ratePeriod: 'annual', side: 'borrower' });
+      expect(body).toMatchObject({ principalTry: '25000', ratePeriod: 'annual', side: 'lender' });
     }
   });
 
