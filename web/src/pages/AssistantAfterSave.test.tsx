@@ -134,7 +134,8 @@ describe('asking after a save (AC-2)', () => {
     expect(calls[0]?.url).toBe(`/api/scenarios/${newId ?? ''}/assistant`);
     expect(calls[0]?.body).toEqual({ question: 'Üçüncü yıl fon büyüklüğü ne?' });
     expect(calls[0]?.csrf).toBe('test-token');
-    expect(section()).toHaveTextContent('Sentetik (ÖRNEK VERİ)');
+    expect(section()).toHaveTextContent('Sentetik');
+    expect(section()).not.toHaveTextContent('ÖRNEK VERİ');
     expect(section()).toHaveTextContent('Örnek yanıt (sahte sağlayıcı)');
     expect(section()).toHaveTextContent('Üçüncü yıl fon büyüklüğü ne?');
   });

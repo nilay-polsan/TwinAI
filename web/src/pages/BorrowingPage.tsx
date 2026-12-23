@@ -1,5 +1,5 @@
 import { useRef, useState, type SubmitEvent } from 'react';
-import { ProjectionNote, SampleDataBadge } from '../components/Badges';
+import { ProjectionNote } from '../components/Badges';
 import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
 import { LoanAgingPanel } from '../components/LoanAgingPanel';
@@ -196,7 +196,6 @@ export function BorrowingPage() {
         <div className="relative flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{tr.loan.title}</h1>
-            <SampleDataBadge />
           </div>
           <p className="max-w-2xl text-white">{tr.loan.intro}</p>
           <ProjectionNote className="text-white" />
@@ -328,7 +327,6 @@ export function BorrowingPage() {
             <h2 id="loan-results-title" className="text-xl font-semibold tracking-tight">
               {tr.loan.resultsTitle}
             </h2>
-            <SampleDataBadge />
             <ProjectionNote />
           </div>
           {calculating && (

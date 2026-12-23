@@ -122,7 +122,7 @@ describe('sign-in (AC-1, AC-2, AC-3)', () => {
 });
 
 describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
-  it('opens pre-filled with the reference case and the sample-data labels, before any calculation (AC-4, AC-9)', async () => {
+  it('opens pre-filled with the reference case and the projection note (no sample-data label, spec 0059), before any calculation (AC-4, AC-9)', async () => {
     const user = userEvent.setup();
     await openSimulation(user);
 
@@ -132,7 +132,7 @@ describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
     expect(screen.getByLabelText('Üye sayısı')).toHaveValue('50000');
     expect(screen.getByLabelText('Aylık aidat (TRY)')).toHaveValue('200');
     expect(screen.getByLabelText('Aidat artış oranı (%)')).toHaveValue('20');
-    expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ÖRNEK VERİ')).toBeNull();
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThan(0);
     expect(screen.getByText(/Henüz sonuç yok/)).toBeInTheDocument();
   });
@@ -151,7 +151,7 @@ describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
       ['3. yıl', '460.000.000,00', '532.000.000,00', '72.000.000,00'],
       ['5. yıl', '700.000.000,00', '820.000.000,00', '120.000.000,00'],
     ]);
-    expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('ÖRNEK VERİ')).toBeNull();
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThanOrEqual(2);
   });
 

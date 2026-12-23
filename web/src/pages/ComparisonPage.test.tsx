@@ -240,18 +240,14 @@ describe('comparison screen', () => {
     expect(diffs[2]).toBe('−60.000.000,00');
   });
 
-  it('labels the screen as sample data and projection and every column with its own source (AC-7)', async () => {
+  it('labels the screen as a projection (no sample-data label, spec 0059) and every column with its own source (AC-7)', async () => {
     seedAbc('Real');
     renderApp('/compare?ids=a,b,c');
     await screen.findByRole('table');
 
-    expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ÖRNEK VERİ')).toBeNull();
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThan(0);
-    expect(cells('Veri kaynağı')).toEqual([
-      'Sentetik (ÖRNEK VERİ)',
-      'Sentetik (ÖRNEK VERİ)',
-      'Gerçek',
-    ]);
+    expect(cells('Veri kaynağı')).toEqual(['Sentetik', 'Sentetik', 'Gerçek']);
   });
 
   it('marks no scenario as best or worst (AC-8)', async () => {

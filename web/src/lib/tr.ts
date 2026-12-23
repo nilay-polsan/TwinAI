@@ -1,7 +1,6 @@
 // All user-facing text (Turkish). Code, identifiers and logs stay English (docs/conventions.md).
 export const tr = {
   appName: 'POLSAN Dijital İkiz',
-  sampleData: 'ÖRNEK VERİ',
   projectionNote: 'varsayıma dayalı projeksiyon',
   networkError:
     'Sunucuya ulaşılamadı. Girdileriniz korundu; bağlantınızı kontrol edip tekrar deneyin.',
@@ -325,7 +324,7 @@ export const tr = {
       rate: 'Aidat artış oranı (%)',
     },
     sourceName: (source: string) =>
-      source === 'Synthetic' ? 'Sentetik (ÖRNEK VERİ)' : source === 'Real' ? 'Gerçek' : source,
+      source === 'Synthetic' ? 'Sentetik' : source === 'Real' ? 'Gerçek' : source,
     yearBase: (n: number) => `${String(n)}. yıl · baz fon büyüklüğü (TRY)`,
     yearScenario: (n: number) => `${String(n)}. yıl · senaryo fon büyüklüğü (TRY)`,
     yearOwn: (n: number) => `${String(n)}. yıl · kendi farkı (TRY)`,

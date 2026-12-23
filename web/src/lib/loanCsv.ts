@@ -6,9 +6,9 @@ import { tr } from './tr';
 export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
 export const AGING_FILE_NAME = 'yaslandirma.csv';
 
-/** BR-7 and BR-8: a file that leaves the screen carries the same notes as the screen. */
+/** BR-8: a file that leaves the screen carries the same assumption note as the screen (the sample-data line was dropped by spec 0059). */
 function notes(): string[][] {
-  return [[tr.sampleData], [tr.projectionNote], []];
+  return [[tr.projectionNote], []];
 }
 
 /** Spec 0058: a simple-interest file says so on a line of its own; a compound one (the plan as it always was) is unchanged. */

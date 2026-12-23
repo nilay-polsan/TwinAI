@@ -205,13 +205,13 @@ describe('Borçlanma ekranı (spec 0045)', () => {
   });
 
   // CB-4
-  it('marks the result as sample data and as a projection under assumptions, and no longer talks about two sides (spec 0057)', async () => {
+  it('marks the result as a projection under assumptions (no sample-data label, spec 0059) and no longer talks about two sides (spec 0057)', async () => {
     renderApp();
 
     await calculate();
     await screen.findByRole('table');
 
-    expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ÖRNEK VERİ')).toBeNull();
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Hesap iki tarafta aynıdır/)).toBeNull();
   });

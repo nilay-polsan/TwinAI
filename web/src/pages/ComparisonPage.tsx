@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ProjectionNote, SampleDataBadge } from '../components/Badges';
+import { ProjectionNote } from '../components/Badges';
 import { ComparisonTable } from '../components/ComparisonTable';
 import { ApiError, NetworkError, api, type Comparison } from '../lib/api';
 import { tr } from '../lib/tr';
@@ -82,7 +82,6 @@ export function ComparisonPage() {
             </svg>
           </span>
           <h1 className="text-3xl font-bold tracking-tight">{tr.compare.title}</h1>
-          <SampleDataBadge />
           <span className="rounded-full bg-white/90 px-3 py-0.5">
             <ProjectionNote />
           </span>

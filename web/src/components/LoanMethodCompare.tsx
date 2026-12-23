@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { ApiError, NetworkError, api, type LoanInput, type LoanSchedule } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { tr } from '../lib/tr';
-import { ProjectionNote, SampleDataBadge } from './Badges';
+import { ProjectionNote } from './Badges';
 
 const BUTTON =
   'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-700 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
@@ -65,7 +65,6 @@ export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
         <h2 id={titleId} className="text-xl font-semibold tracking-tight">
           {t.title}
         </h2>
-        <SampleDataBadge />
         <ProjectionNote />
       </div>
       <p className="text-sm text-slate-700">{t.intro}</p>

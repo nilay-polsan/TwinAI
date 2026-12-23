@@ -11,7 +11,7 @@ import {
 import { formatMoney } from '../lib/format';
 import { moneyReading, normalizeMoney, normalizeNumber } from '../lib/inputs';
 import { tr } from '../lib/tr';
-import { ProjectionNote, SampleDataBadge } from './Badges';
+import { ProjectionNote } from './Badges';
 import { ChoiceGroup } from './ChoiceGroup';
 import { Field } from './Field';
 
@@ -125,7 +125,6 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
         <h2 id={titleId} className="text-xl font-semibold tracking-tight">
           {t.title}
         </h2>
-        <SampleDataBadge />
         <ProjectionNote />
       </div>
       <p className="text-slate-800">{t.intro}</p>

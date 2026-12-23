@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ProjectionNote, SampleDataBadge } from '../components/Badges';
+import { ProjectionNote } from '../components/Badges';
 import { AssistantPanel } from '../components/AssistantPanel';
 import { ProjectionChart } from '../components/ProjectionChart';
 import { Field } from '../components/Field';
@@ -319,7 +319,6 @@ export function SimulationPage() {
         <div className="relative flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{tr.sim.title}</h1>
-            <SampleDataBadge />
           </div>
           <p className="max-w-2xl text-white">{tr.sim.intro}</p>
           <ProjectionNote className="text-white" />
@@ -407,7 +406,6 @@ export function SimulationPage() {
             <h2 id="results-title" className="text-xl font-semibold tracking-tight">
               {tr.sim.resultsTitle}
             </h2>
-            <SampleDataBadge />
             <ProjectionNote />
           </div>
           {calculating && (

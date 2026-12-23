@@ -12,7 +12,7 @@ import { formatMoney } from '../lib/format';
 import { moneyReading, normalizeMoney, normalizeNumber, percentToRatio } from '../lib/inputs';
 import { AGING_FILE_NAME, agingCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
-import { ProjectionNote, SampleDataBadge } from './Badges';
+import { ProjectionNote } from './Badges';
 import { ChoiceGroup } from './ChoiceGroup';
 import { CsvDownloadButton } from './CsvDownloadButton';
 import { Field } from './Field';
@@ -147,7 +147,6 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
         <h2 id={titleId} className="text-xl font-semibold tracking-tight">
           {t.title}
         </h2>
-        <SampleDataBadge />
         <ProjectionNote />
       </div>
       <p className="text-slate-800">{dated ? t.introDated : t.intro}</p>
