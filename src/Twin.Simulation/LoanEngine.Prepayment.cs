@@ -11,6 +11,13 @@ public static partial class LoanEngine
         ArgumentNullException.ThrowIfNull(input);
 
         var errors = Validate(input);
+
+        // Spec 0058: the extra payment is worked out on the compound plan only; a simple-interest loan is refused rather than computed with the wrong rule.
+        if (Enum.IsDefined(input.Kind) && input.Kind == InterestKind.Simple)
+        {
+            errors.Add(new ValidationError("interestKind", ValidationCodes.UnsupportedInterestKind));
+        }
+
         var loanIsValid = errors.Count == 0;
         var termIsValid = input.TermMonths is >= 1 and <= MaxTermMonths;
 

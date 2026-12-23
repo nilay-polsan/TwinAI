@@ -89,6 +89,7 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     method: string;
     side: string;
     startDate?: string;
+    interestKind?: string;
   };
   if (request.termMonths === '999') {
     return json(
@@ -139,7 +140,10 @@ function loanSchedule(body: unknown, failMethod: string | null): Response {
     rows,
     totals,
     // Spec 0053: fixed text for the effective rate and a yearly block per twelve months, each year with figures of its own so a test can tell the rows apart.
-    effectiveAnnualRate: '0.268241794562545318301696',
+    // Spec 0058: a simple-interest plan has no effective rate and says it is simple; the compound plan is what it was.
+    ...(request.interestKind === 'simple'
+      ? { interestKind: 'simple' }
+      : { effectiveAnnualRate: '0.268241794562545318301696' }),
     yearly: Array.from({ length: years }, (_, i) => ({
       year: i + 1,
       months: Math.min(12, months - 12 * i),

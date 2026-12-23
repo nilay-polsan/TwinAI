@@ -11,14 +11,24 @@ function notes(): string[][] {
   return [[tr.sampleData], [tr.projectionNote], []];
 }
 
+/** Spec 0058: a simple-interest file says so on a line of its own; a compound one (the plan as it always was) is unchanged. */
+function kindLines(interestKind: 'simple' | undefined, label: string): string[][] {
+  return interestKind === 'simple' ? [[label, tr.loan.kinds.simple], []] : [];
+}
+
 /** The payment plan as the CSV text: the server's figures as written (a point becomes a comma in `toCsv`), nothing computed here. */
-export function scheduleCsv(rows: LoanSchedule['rows'], totals: LoanSchedule['totals']): string {
+export function scheduleCsv(
+  rows: LoanSchedule['rows'],
+  totals: LoanSchedule['totals'],
+  interestKind?: 'simple',
+): string {
   const t = tr.loan.table;
   const c = tr.csv.schedule;
   // Spec 0054: the due date goes after the month when the server sent dates; without them the file is what it was.
   const dated = rows.some((r) => r.dueDate !== undefined);
   return toCsv([
     ...notes(),
+    ...kindLines(interestKind, c.interestKind),
     [t.month, ...(dated ? [t.dueDate] : []), t.installment, t.interest, t.principal, t.remaining],
     ...rows.map((r) => [
       String(r.month),
@@ -35,11 +45,12 @@ export function scheduleCsv(rows: LoanSchedule['rows'], totals: LoanSchedule['to
 }
 
 /** The aging as the CSV text: one line per band, then the month "today" ends and the three totals, all as the server sent them. */
-export function agingCsv(aging: LoanAging): string {
+export function agingCsv(aging: LoanAging, interestKind?: 'simple'): string {
   const c = tr.csv.aging;
   const a = tr.loan.aging;
   return toCsv([
     ...notes(),
+    ...kindLines(interestKind, c.interestKind),
     [aging.asOfDate === undefined ? c.month : c.dueCount, String(aging.asOfMonth)],
     ...(aging.asOfDate === undefined ? [] : [[c.asOfDate, formatDate(aging.asOfDate)]]),
     [],

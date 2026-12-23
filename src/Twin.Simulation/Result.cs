@@ -11,6 +11,7 @@ public static class ValidationCodes
     public const string ResultTooLarge = "resultTooLarge";
     public const string UnknownEffect = "unknownEffect";
     public const string UnsupportedEffect = "unsupportedEffect";
+    public const string UnsupportedInterestKind = "unsupportedInterestKind";
 }
 
 /// <summary>

@@ -74,6 +74,7 @@ const REFERENCE = {
   period: 'monthly',
   term: '12',
   method: 'annuity',
+  interestKind: 'compound',
   startDate: '',
 } as const satisfies Record<string, string>;
 
@@ -84,6 +85,8 @@ interface FormState {
   period: LoanInput['ratePeriod'];
   term: string;
   method: LoanInput['method'];
+  /** Spec 0058: 'compound' is the plan as it always was and is not sent. */
+  interestKind: 'compound' | 'simple';
   /** Spec 0054: optional; '' means none. */
   startDate: string;
 }
@@ -107,6 +110,7 @@ function toWire(form: FormState): LoanInput {
     termMonths: normalizeNumber(form.term),
     method: form.method,
     side: form.side,
+    ...(form.interestKind === 'simple' ? { interestKind: 'simple' as const } : {}),
     ...(form.startDate.trim() === '' ? {} : { startDate: form.startDate.trim() }),
   };
 }
@@ -142,6 +146,10 @@ const SIDES = [
 const PERIODS = [
   { value: 'monthly', label: tr.loan.periods.monthly },
   { value: 'annual', label: tr.loan.periods.annual },
+] as const;
+const KINDS = [
+  { value: 'compound', label: tr.loan.kinds.compound },
+  { value: 'simple', label: tr.loan.kinds.simple },
 ] as const;
 const METHODS = [
   { value: 'annuity', label: tr.loan.methods.annuity },
@@ -275,6 +283,20 @@ export function BorrowingPage() {
             }}
           />
         </div>
+        <div className="flex flex-col gap-2 lg:col-span-2">
+          <ChoiceGroup
+            legend={tr.loan.fields.interestKind}
+            value={form.interestKind}
+            options={KINDS}
+            describedBy="loan-kind-help"
+            onChange={(v) => {
+              change('interestKind', v);
+            }}
+          />
+          <p id="loan-kind-help" className="text-xs text-slate-700">
+            {tr.loan.kindHelp[form.interestKind]}
+          </p>
+        </div>
         <Field
           label={tr.loan.fields.startDate}
           value={form.startDate}
@@ -334,7 +356,11 @@ export function BorrowingPage() {
               <LoanSummaryTiles schedule={result} />
             </div>
             <div className="lg:col-span-12">
-              <LoanEffectiveRate rate={result.effectiveAnnualRate} />
+              {result.effectiveAnnualRate === undefined ? (
+                <p className="text-sm text-slate-700">{tr.loan.simpleNotApplied.effective}</p>
+              ) : (
+                <LoanEffectiveRate rate={result.effectiveAnnualRate} />
+              )}
             </div>
             <div className={`${CARD} self-start lg:col-span-12 xl:col-span-5`}>
               <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-sky-500" />
@@ -342,7 +368,11 @@ export function BorrowingPage() {
             </div>
             <div className={`${CARD} lg:col-span-12 xl:col-span-7`}>
               <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />
-              <LoanScheduleTable rows={result.rows} totals={result.totals} />
+              <LoanScheduleTable
+                rows={result.rows}
+                totals={result.totals}
+                interestKind={result.interestKind}
+              />
             </div>
             {result.yearly.length > 1 && (
               <div className={`${CARD} lg:col-span-12`}>
@@ -359,7 +389,11 @@ export function BorrowingPage() {
             {shown && (
               <div className={`${CARD} lg:col-span-12`}>
                 <CardAccent from="from-teal-500" via="via-sky-500" to="to-indigo-500" />
-                <LoanPrepaymentPanel key={shown.key} loan={shown.wire} />
+                {shown.wire.interestKind === 'simple' ? (
+                  <p className="text-sm text-slate-700">{tr.loan.simpleNotApplied.prepay}</p>
+                ) : (
+                  <LoanPrepaymentPanel key={shown.key} loan={shown.wire} />
+                )}
               </div>
             )}
           </>

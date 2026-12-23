@@ -16,7 +16,8 @@ public sealed record LoanPrepaymentRequest(
     string? Side,
     string? ExtraMonth,
     string? ExtraTry,
-    string? Effect);
+    string? Effect,
+    string? InterestKind = null);
 
 /// <summary>The plan after an extra payment; the side, the method and the effect are echoed (the side only labels the screen).</summary>
 public sealed record LoanPrepaymentResponse(DataSource Source, string Side, string Method, string Effect, LoanPrepayment Plan);
@@ -40,6 +41,7 @@ public sealed class LoanPrepaymentUseCase
             ("annuity", RepaymentMethod.Annuity), ("equalPrincipal", RepaymentMethod.EqualPrincipal), ("bullet", RepaymentMethod.Bullet));
         var side = LoanScheduleUseCase.ParseChoice(errors, "side", request.Side, LoanScheduleUseCase.Lender,
             (LoanScheduleUseCase.Lender, LoanScheduleUseCase.Lender), (LoanScheduleUseCase.Borrower, LoanScheduleUseCase.Borrower));
+        var kind = LoanScheduleUseCase.ParseInterestKind(errors, request.InterestKind);
         var planFailed = errors.Count > 0;
         var termFailed = errors.Any(e => e.Field == "term");
 
@@ -50,7 +52,7 @@ public sealed class LoanPrepaymentUseCase
         // The engine judges the fields that did parse, even when another did not (all errors at once). A field that failed to parse holds a placeholder and any
         // engine error about it is dropped. The month is judged against the term and the amount against the plan only when those were read: when they were not,
         // the error would be about a placeholder plan, so it is dropped too.
-        var run = LoanEngine.Prepay(new LoanInput(principal, rate, period, term, method), extraMonth, extra, effect);
+        var run = LoanEngine.Prepay(new LoanInput(principal, rate, period, term, method, kind), extraMonth, extra, effect);
         var failed = errors.Select(e => e.Field).ToHashSet();
         var engineErrors = run.IsSuccess ? [] : run.Errors
             .Where(e => !failed.Contains(e.Field))

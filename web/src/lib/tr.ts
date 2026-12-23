@@ -118,6 +118,7 @@ export const tr = {
       term: 'Vade (ay)',
       method: 'Geri ödeme yöntemi',
       startDate: 'Başlangıç tarihi (isteğe bağlı)',
+      interestKind: 'Faiz türü',
     },
     hints: {
       startDate:
@@ -129,6 +130,17 @@ export const tr = {
     sides: { lender: 'Sandık borç veriyor', borrower: 'Sandık borç alıyor' },
     periods: { monthly: 'Aylık', annual: 'Yıllık' },
     methods: { annuity: 'Eşit taksit', equalPrincipal: 'Eşit anapara', bullet: 'Tek ödemeli' },
+    /** Spec 0058: how interest runs. */
+    kinds: { compound: 'Bileşik', simple: 'Basit' },
+    kindHelp: {
+      compound: 'Faiz her ay, o ay başındaki kalan borç üzerinden işler.',
+      simple:
+        'Faiz her ay yalnızca ilk anapara üzerinden işler; faize faiz eklenmez. Bu durumda eşit taksit ve eşit anapara aynı planı verir.',
+    },
+    simpleNotApplied: {
+      effective: 'Basit faizde efektif yıllık faiz hesaplanmaz; bileşik faiz için tanımlıdır.',
+      prepay: 'Basit faizde erken ödeme hesaplanmaz; hesaplamak için bileşik faizi seçin.',
+    },
     calculate: 'Hesapla',
     calculating: 'Hesaplanıyor…',
     empty: 'Henüz sonuç yok. Değerleri girip "Hesapla" düğmesine basın.',
@@ -318,11 +330,13 @@ export const tr = {
   csv: {
     schedule: {
       button: 'Ödeme planını CSV olarak indir',
+      interestKind: 'Faiz türü',
       totalInterest: 'Toplam faiz (TRY)',
       totalPayment: 'Toplam ödeme (TRY)',
     },
     aging: {
       button: 'Yaşlandırmayı CSV olarak indir',
+      interestKind: 'Faiz türü',
       month: 'Kaçıncı ay (bugün)',
       dueCount: 'Vadesi gelen taksit sayısı',
       asOfDate: 'Bugünün tarihi',
