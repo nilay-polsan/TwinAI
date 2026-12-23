@@ -52,12 +52,13 @@ describe('Borçlanma ekranı (spec 0045)', () => {
   });
 
   // CB-2
-  it('offers the side, amount, rate, rate period, term and method, with no result before a calculation', async () => {
+  it('offers the amount, rate, rate period, term and method (spec 0057: no side choice), with no result before a calculation', async () => {
     renderApp();
 
-    expect(await screen.findByRole('radio', { name: 'Sandık borç veriyor' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Sandık borç alıyor' })).toBeTruthy();
-    expect(screen.getByLabelText('Anapara (TRY)')).toBeTruthy();
+    expect(await screen.findByLabelText('Anapara (TRY)')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Sandık borç veriyor' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Sandık borç alıyor' })).toBeNull();
+    expect(screen.queryByText('Taraf')).toBeNull();
     expect(screen.getByLabelText('Faiz oranı (%)')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Aylık' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Yıllık' })).toBeTruthy();
@@ -108,17 +109,16 @@ describe('Borçlanma ekranı (spec 0045)', () => {
     }
   });
 
-  it('sends the chosen side, period and method', async () => {
+  it('sends the chosen period and method, and always the lending side (spec 0057)', async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole('radio', { name: 'Sandık borç alıyor' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Yıllık' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Yıllık' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Eşit anapara' }));
 
     await calculate();
     await screen.findByRole('table');
 
     expect(lastLoanBody()).toMatchObject({
-      side: 'borrower',
+      side: 'lender',
       ratePeriod: 'annual',
       method: 'equalPrincipal',
     });
@@ -183,18 +183,6 @@ describe('Borçlanma ekranı (spec 0045)', () => {
     expect(within(tiles).queryByText('Faiz gideri')).toBeNull();
   });
 
-  it('labels the tiles for a borrowing Sandık as expense and payment', async () => {
-    renderApp();
-    await userEvent.click(await screen.findByRole('radio', { name: 'Sandık borç alıyor' }));
-
-    await calculate();
-    const tiles = await screen.findByRole('list', { name: 'Borç özeti' });
-
-    expect(within(tiles).getByText('Faiz gideri')).toBeTruthy();
-    expect(within(tiles).getByText('Toplam ödeme')).toBeTruthy();
-    expect(within(tiles).queryByText('Faiz geliri')).toBeNull();
-  });
-
   it('draws the remaining balance as a line with one point per month', async () => {
     renderApp();
     await replace(/Vade/, '12');
@@ -217,7 +205,7 @@ describe('Borçlanma ekranı (spec 0045)', () => {
   });
 
   // CB-4
-  it('marks the result as sample data and as a projection under assumptions, and says the sides compute the same', async () => {
+  it('marks the result as sample data and as a projection under assumptions, and no longer talks about two sides (spec 0057)', async () => {
     renderApp();
 
     await calculate();
@@ -225,7 +213,7 @@ describe('Borçlanma ekranı (spec 0045)', () => {
 
     expect(screen.getAllByText('ÖRNEK VERİ').length).toBeGreaterThan(0);
     expect(screen.getAllByText('varsayıma dayalı projeksiyon').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Hesap iki tarafta aynıdır; yalnızca etiketler değişir/)).toBeTruthy();
+    expect(screen.queryByText(/Hesap iki tarafta aynıdır/)).toBeNull();
   });
 
   it('never calls a figure best, worst or recommended (spec 0002 neutrality)', async () => {

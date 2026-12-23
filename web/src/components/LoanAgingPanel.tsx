@@ -145,7 +145,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id={titleId} className="text-xl font-semibold tracking-tight">
-          {t.title[loan.side]}
+          {t.title}
         </h2>
         <SampleDataBadge />
         <ProjectionNote />
