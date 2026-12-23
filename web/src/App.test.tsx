@@ -126,7 +126,9 @@ describe('simulation screen (AC-4, AC-7, AC-9, AC-12)', () => {
     const user = userEvent.setup();
     await openSimulation(user);
 
-    expect(screen.getByLabelText('Başlangıç fon büyüklüğü (TRY)')).toHaveValue('100000000');
+    expect(screen.getByLabelText('Başlangıç sandık gelir büyüklüğü (TRY)')).toHaveValue(
+      '100000000',
+    );
     expect(screen.getByLabelText('Üye sayısı')).toHaveValue('50000');
     expect(screen.getByLabelText('Aylık aidat (TRY)')).toHaveValue('200');
     expect(screen.getByLabelText('Aidat artış oranı (%)')).toHaveValue('20');

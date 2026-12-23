@@ -171,7 +171,7 @@ describe('comparison screen', () => {
       'B',
       'C',
     ]);
-    expect(cells('Başlangıç fonu (TRY)')).toEqual([
+    expect(cells('Başlangıç sandık gelir büyüklüğü (TRY)')).toEqual([
       '100.000.000,00',
       '100.000.000,00',
       '100.000.000,00',

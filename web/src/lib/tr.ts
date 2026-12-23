@@ -32,7 +32,7 @@ export const tr = {
     title: 'Finansal Simülasyon',
     intro: 'Aidat artışının 1., 3. ve 5. yıl sonundaki fon büyüklüğüne etkisini hesaplayın.',
     fields: {
-      initialFund: 'Başlangıç fon büyüklüğü (TRY)',
+      initialFund: 'Başlangıç sandık gelir büyüklüğü (TRY)',
       memberCount: 'Üye sayısı',
       monthlyDues: 'Aylık aidat (TRY)',
       ratePercent: 'Aidat artış oranı (%)',
@@ -302,7 +302,7 @@ export const tr = {
     scrollRegion: 'Karşılaştırma tablosu (yatay kaydırılabilir)',
     rows: {
       source: 'Veri kaynağı',
-      initialFund: 'Başlangıç fonu (TRY)',
+      initialFund: 'Başlangıç sandık gelir büyüklüğü (TRY)',
       memberCount: 'Üye sayısı',
       monthlyDues: 'Aylık aidat (TRY)',
       rate: 'Aidat artış oranı (%)',

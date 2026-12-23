@@ -99,7 +99,7 @@ describe('Para girişi: binlik nokta ve okunan değer (spec 0048)', () => {
   it('Simülasyon: initial fund and monthly dues read dotted amounts; the member count stays as typed', async () => {
     renderApp('/');
     await screen.findByRole('heading', { name: 'Finansal Simülasyon' });
-    await replace('Başlangıç fon büyüklüğü (TRY)', '100.000.000');
+    await replace('Başlangıç sandık gelir büyüklüğü (TRY)', '100.000.000');
     await replace('Aylık aidat (TRY)', '1.250,75');
     await replace('Üye sayısı', '50000');
 
