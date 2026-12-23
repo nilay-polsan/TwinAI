@@ -131,7 +131,7 @@ export const tr = {
     methods: { annuity: 'Eşit taksit', equalPrincipal: 'Eşit anapara', bullet: 'Tek ödemeli' },
     methodHelp: {
       annuity:
-        'Her ay aynı tutar ödenir; ilk aylarda taksitin büyük kısmı faiz, sonraki aylarda anapara payı büyüktür.',
+        'Her ay aynı tutar ödenir; faiz payı ilk aylarda en yüksektir, anapara payı ay ay artar.',
       equalPrincipal:
         'Anapara her ay eşit bölünür; faiz kalan borca işlediği için taksit ay ay azalır.',
       bullet:
