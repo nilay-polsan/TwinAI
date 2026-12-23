@@ -106,11 +106,9 @@ export const tr = {
   loan: {
     title: 'Borçlanma Simülasyonu',
     intro:
-      'Sandık bir tutarı verilen faizle borç verirse ya da borç alırsa, ay ay ne ödeneceğini ve kalan borcun nasıl eridiğini görün.',
-    sameNote: 'Hesap iki tarafta aynıdır; yalnızca etiketler değişir.',
+      'Sandık bir tutarı verilen faizle borç verirse, ay ay ne tahsil edileceğini ve kalan borcun nasıl eridiğini görün.',
     annualNote: 'Yıllık oran nominal sayılır, aylık = yıllık / 12.',
     fields: {
-      side: 'Taraf',
       principal: 'Anapara (TRY)',
       rate: 'Faiz oranı (%)',
       period: 'Faiz dönemi',
@@ -125,9 +123,16 @@ export const tr = {
       rate: 'Örn. 2 veya 2,5; 0 ile 100 arası.',
       term: '1 ile 360 arası tam sayı.',
     },
-    sides: { lender: 'Sandık borç veriyor', borrower: 'Sandık borç alıyor' },
     periods: { monthly: 'Aylık', annual: 'Yıllık' },
     methods: { annuity: 'Eşit taksit', equalPrincipal: 'Eşit anapara', bullet: 'Tek ödemeli' },
+    methodHelp: {
+      annuity:
+        'Her ay aynı tutar ödenir; faiz payı ilk aylarda en yüksektir, anapara payı ay ay artar.',
+      equalPrincipal:
+        'Anapara her ay eşit bölünür; faiz kalan borca işlediği için taksit ay ay azalır.',
+      bullet:
+        'Faiz her ay ödenir; anapara vade sonunda tek seferde ödenir, bu yüzden son ay taksidi çok büyüktür.',
+    },
     calculate: 'Hesapla',
     calculating: 'Hesaplanıyor…',
     empty: 'Henüz sonuç yok. Değerleri girip "Hesapla" düğmesine basın.',
@@ -136,8 +141,8 @@ export const tr = {
       label: 'Borç özeti',
       installmentMonthly: 'Aylık taksit',
       installmentFirst: 'İlk taksit',
-      interest: { lender: 'Faiz geliri', borrower: 'Faiz gideri' },
-      total: { lender: 'Toplam tahsilat', borrower: 'Toplam ödeme' },
+      interest: 'Faiz geliri',
+      total: 'Toplam tahsilat',
     },
     chart: {
       title: 'Kalan borç (TRY)',
@@ -146,7 +151,7 @@ export const tr = {
       month: (n: number) => `${String(n)}. ay`,
     },
     aging: {
-      title: { lender: 'Alacak yaşlandırması', borrower: 'Borç yaşlandırması' },
+      title: 'Alacak yaşlandırması',
       intro:
         'Bugünün kaçıncı ayın sonu olduğunu ve bugüne dek ne kadar ödendiğini girin; vadesi gelmiş ama ödenmemiş taksitler, ne kadar geciktiklerine göre dilimlere ayrılır.',
       introDated:

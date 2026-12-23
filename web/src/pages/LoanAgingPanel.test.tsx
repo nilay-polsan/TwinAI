@@ -59,16 +59,12 @@ describe('Yaşlandırma bölümü (spec 0046, CB-6)', () => {
     expect(screen.getAllByRole('table')).toHaveLength(1);
   });
 
-  it('is titled for the side: receivable aging for a lending Sandık, debt aging for a borrowing one', async () => {
+  it('is titled as receivable aging (spec 0057: the screen has only the lending side)', async () => {
     renderApp();
     await calculatePlan();
+
     expect(screen.getByRole('heading', { level: 2, name: 'Alacak yaşlandırması' })).toBeTruthy();
-
-    await userEvent.click(screen.getByRole('radio', { name: 'Sandık borç alıyor' }));
-    await calculatePlan();
-
-    expect(screen.getByRole('heading', { level: 2, name: 'Borç yaşlandırması' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Alacak yaşlandırması' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Borç yaşlandırması' })).toBeNull();
   });
 
   it('sends the plan, the month and the amount as invariant text with the csrf token', async () => {

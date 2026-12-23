@@ -66,9 +66,8 @@ function CardAccent({ from, via, to }: { from: string; via: string; to: string }
   );
 }
 
-// The reference of the request: 10 000 TRY at 2 % a month over a year, equal instalments, the Sandık lending.
+// The reference of the request: 10 000 TRY at 2 % a month over a year, equal instalments.
 const REFERENCE = {
-  side: 'lender',
   principal: '10000',
   rate: '2',
   period: 'monthly',
@@ -78,7 +77,6 @@ const REFERENCE = {
 } as const satisfies Record<string, string>;
 
 interface FormState {
-  side: LoanInput['side'];
   principal: string;
   rate: string;
   period: LoanInput['ratePeriod'];
@@ -106,7 +104,8 @@ function toWire(form: FormState): LoanInput {
     ratePeriod: form.period,
     termMonths: normalizeNumber(form.term),
     method: form.method,
-    side: form.side,
+    // Spec 0057: the screen has only the lending side; the server still accepts "borrower" for other callers.
+    side: 'lender',
     ...(form.startDate.trim() === '' ? {} : { startDate: form.startDate.trim() }),
   };
 }
@@ -135,10 +134,6 @@ interface Shown {
   schedule: LoanSchedule;
 }
 
-const SIDES = [
-  { value: 'lender', label: tr.loan.sides.lender },
-  { value: 'borrower', label: tr.loan.sides.borrower },
-] as const;
 const PERIODS = [
   { value: 'monthly', label: tr.loan.periods.monthly },
   { value: 'annual', label: tr.loan.periods.annual },
@@ -201,16 +196,6 @@ export function BorrowingPage() {
 
       <form onSubmit={calculate} className={`${CARD} grid gap-5 lg:grid-cols-3`} noValidate>
         <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-indigo-500" />
-        <div className="lg:col-span-3">
-          <ChoiceGroup
-            legend={tr.loan.fields.side}
-            value={form.side}
-            options={SIDES}
-            onChange={(v) => {
-              change('side', v);
-            }}
-          />
-        </div>
         <Field
           label={tr.loan.fields.principal}
           value={form.principal}
@@ -269,10 +254,14 @@ export function BorrowingPage() {
             legend={tr.loan.fields.method}
             value={form.method}
             options={METHODS}
+            describedBy="loan-method-help"
             onChange={(v) => {
               change('method', v);
             }}
           />
+          <p id="loan-method-help" className="mt-1.5 text-xs text-slate-700">
+            {tr.loan.methodHelp[form.method]}
+          </p>
         </div>
         <Field
           label={tr.loan.fields.startDate}
@@ -324,7 +313,6 @@ export function BorrowingPage() {
             </p>
           )}
           {!result && !calculating && <p>{tr.loan.empty}</p>}
-          {result && <p className="text-sm text-slate-700">{tr.loan.sameNote}</p>}
         </div>
         {result && (
           <>

@@ -17,7 +17,7 @@ Kodda İngilizce karşılık kullanılır (`docs/conventions.md`); anlam her yer
 | Projeksiyon | `Projection` | Senaryodan çıkan 1/3/5/10 yıllık hesap | **Tahmin değil**, varsayıma dayalı projeksiyon |
 | Sentetik veri | `Synthetic` | Örnek veri; gerçek POLSAN verisi değildir | Veri kaynağı alanı: `Synthetic` \| `Real` |
 | Borç | `Loan` | Sandık'ın verdiği ya da aldığı tek bir borç; tutar, faiz, vade ve geri ödeme yöntemiyle tanımlanır | Sandık'ın fon büyüklüğü projeksiyonundan bağımsızdır (BR-10) |
-| Taraf | `Side` | Sandık'ın borçtaki konumu: borç veren (`lender`) ya da borç alan (`borrower`) | Yalnızca etiketleri belirler, hiçbir rakamı değiştirmez |
+| Taraf | `Side` | Sandık'ın borçtaki konumu: borç veren (`lender`) ya da borç alan (`borrower`) | Yalnızca etiketleri belirler, hiçbir rakamı değiştirmez. Arayüzde yalnızca borç veren taraf vardır (spec 0057, kullanıcı kararı 2026-12-23: "Sandık borç alıyor" ve Taraf alanı kaldırıldı); API ve motor iki değeri de kabul etmeyi sürdürür |
 | Anapara | `Principal` | Verilen ya da alınan tutar (TRY) | Faiz hariçtir |
 | Faiz oranı | `Rate` | Anaparaya uygulanan oran, oran biçiminde (%3 → `0.03`), aylık ya da yıllık | Yıllık oran nominaldir (BR-11) |
 | Vade | `Term` | Taksit sayısı, ay cinsinden (1 ile 360) | |
