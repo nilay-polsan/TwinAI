@@ -1,4 +1,4 @@
-import { useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { ProjectionNote } from '../components/Badges';
 import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
@@ -19,6 +19,7 @@ import {
   type LoanSchedule,
 } from '../lib/api';
 import { moneyReading, normalizeMoney, normalizeNumber, percentToRatio } from '../lib/inputs';
+import { loadLoanForm, saveLoanForm } from '../lib/loanFormMemory';
 import { tr } from '../lib/tr';
 
 const iconProps = {
@@ -153,12 +154,17 @@ const METHODS = [
 ] as const;
 
 export function BorrowingPage() {
-  const [form, setForm] = useState<FormState>(REFERENCE);
+  // Spec 0063: what was typed earlier in this tab comes back; the answer never does.
+  const [form, setForm] = useState<FormState>(() => loadLoanForm() ?? REFERENCE);
   const [errors, setErrors] = useState<Errors>({});
   const [calculating, setCalculating] = useState(false);
   const [shown, setShown] = useState<Shown | null>(null);
   // Bumped by every edit and calculation: an answer that finds it changed arrives late and is not used.
   const epoch = useRef(0);
+
+  useEffect(() => {
+    saveLoanForm(form);
+  }, [form]);
 
   const key = JSON.stringify(toWire(form));
   const result = shown?.key === key ? shown.schedule : null;
