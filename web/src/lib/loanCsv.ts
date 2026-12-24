@@ -1,10 +1,11 @@
-import type { LoanAging, LoanSchedule } from './api';
+import type { LoanAging, LoanSchedule, LoanYear } from './api';
 import { toCsv } from './csv';
 import { formatDate } from './format';
 import { tr } from './tr';
 
 export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
 export const AGING_FILE_NAME = 'yaslandirma.csv';
+export const YEARLY_FILE_NAME = 'yillik-ozet.csv';
 
 /** BR-8: a file that leaves the screen carries the same assumption note as the screen (the sample-data line was dropped by spec 0059). */
 function notes(): string[][] {
@@ -60,5 +61,32 @@ export function agingCsv(aging: LoanAging, interestKind?: 'simple'): string {
     [`${a.totals.overdue} (TRY)`, aging.totals.totalOverdueTry],
     [`${a.totals.notYetDue} (TRY)`, aging.totals.notYetDueTry],
     [`${a.totals.remaining} (TRY)`, aging.totals.remainingPrincipalTry],
+  ]);
+}
+
+/**
+ * Spec 0062: the yearly summary as the CSV text. The effective yearly rate (spec 0053) goes on a line of its own above the table as the
+ * server's ratio text; a simple-interest plan has none, so no such line is written (and it says "Basit" instead). Nothing is computed here.
+ */
+export function yearlyCsv(
+  years: LoanYear[],
+  effectiveAnnualRate?: string,
+  interestKind?: 'simple',
+): string {
+  const c = tr.csv.yearly;
+  const y = tr.loan.yearly;
+  return toCsv([
+    ...notes(),
+    ...kindLines(interestKind, c.interestKind),
+    ...(effectiveAnnualRate === undefined ? [] : [[c.effective, effectiveAnnualRate], []]),
+    [y.year, y.months, y.interest, y.principal, y.payment, y.ending],
+    ...years.map((r) => [
+      String(r.year),
+      String(r.months),
+      r.interestTry,
+      r.principalTry,
+      r.paymentTry,
+      r.endingBalanceTry,
+    ]),
   ]);
 }

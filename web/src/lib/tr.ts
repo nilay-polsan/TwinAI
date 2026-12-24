@@ -348,6 +348,11 @@ export const tr = {
       amount: 'Tutar (TRY)',
       count: 'Taksit sayısı',
     },
+    yearly: {
+      button: 'Yıllık özeti CSV olarak indir',
+      interestKind: 'Faiz türü',
+      effective: 'Efektif yıllık faiz (oran)',
+    },
     downloaded: 'Dosya indirildi.',
   },
 };
