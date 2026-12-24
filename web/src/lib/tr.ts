@@ -224,6 +224,10 @@ export const tr = {
         'Formdaki tutar, faiz ve vade için üç geri ödeme yöntemini yan yana görün. Rakamlar sunucudan gelir; sıra ve renk bir değer yargısı taşımaz.',
       action: 'Yöntemleri karşılaştır',
       calculating: 'Karşılaştırılıyor…',
+      /** Spec 0061: which interest kind the table was computed with, and why two rows can match. */
+      kindLabel: (kind: string) => `Faiz türü: ${kind}`,
+      simpleNote:
+        'Basit faizde eşit taksit ve eşit anapara aynı planı verir; tablodaki bu iki satır bu yüzden aynıdır.',
       table: {
         caption: 'Yöntem karşılaştırması',
         scrollRegion: 'Yöntem karşılaştırma tablosu (kaydırılabilir)',
