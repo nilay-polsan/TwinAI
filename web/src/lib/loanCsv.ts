@@ -1,6 +1,6 @@
 import type { LoanAging, LoanSchedule, LoanYear } from './api';
 import { toCsv } from './csv';
-import { formatDate } from './format';
+import { formatDate, roundMoneyText as money } from './format';
 import { tr } from './tr';
 
 export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
@@ -17,7 +17,12 @@ function kindLines(interestKind: 'simple' | undefined, label: string): string[][
   return interestKind === 'simple' ? [[label, tr.loan.kinds.simple], []] : [];
 }
 
-/** The payment plan as the CSV text: the server's figures as written (a point becomes a comma in `toCsv`), nothing computed here. */
+/**
+ * Spec 0066: every MONEY cell of the three CSVs goes through `money` (two decimals, rounded on the text like the screen, no thousands dots);
+ * month/year numbers, counts, dates, the effective yearly rate and labels are written as they came. A point becomes a comma in `toCsv`.
+ */
+
+/** The payment plan as the CSV text: the server's money figures rounded to two decimals by `money`, nothing computed here. */
 export function scheduleCsv(
   rows: LoanSchedule['rows'],
   totals: LoanSchedule['totals'],
@@ -34,14 +39,14 @@ export function scheduleCsv(
     ...rows.map((r) => [
       String(r.month),
       ...(dated ? [formatDate(r.dueDate ?? '')] : []),
-      r.installmentTry,
-      r.interestTry,
-      r.principalTry,
-      r.remainingTry,
+      money(r.installmentTry),
+      money(r.interestTry),
+      money(r.principalTry),
+      money(r.remainingTry),
     ]),
     [],
-    [c.totalInterest, totals.totalInterestTry],
-    [c.totalPayment, totals.totalPaymentTry],
+    [c.totalInterest, money(totals.totalInterestTry)],
+    [c.totalPayment, money(totals.totalPaymentTry)],
   ]);
 }
 
@@ -65,18 +70,18 @@ export function agingCsv(aging: LoanAging, interestKind?: 'simple'): string {
     [c.band, c.amount, c.count, ...(late ? [c.lateInterest] : [])],
     ...aging.buckets.map((b) => [
       a.bands[b.band],
-      b.overdueTry,
+      money(b.overdueTry),
       String(b.installmentCount),
-      ...(late ? [b.lateInterestTry ?? ''] : []),
+      ...(late ? [money(b.lateInterestTry ?? '')] : []),
     ]),
     [],
-    [`${a.totals.overdue} (TRY)`, aging.totals.totalOverdueTry],
-    [`${a.totals.notYetDue} (TRY)`, aging.totals.notYetDueTry],
-    [`${a.totals.remaining} (TRY)`, aging.totals.remainingPrincipalTry],
+    [`${a.totals.overdue} (TRY)`, money(aging.totals.totalOverdueTry)],
+    [`${a.totals.notYetDue} (TRY)`, money(aging.totals.notYetDueTry)],
+    [`${a.totals.remaining} (TRY)`, money(aging.totals.remainingPrincipalTry)],
     ...(late
       ? [
-          [c.totalLateInterest, aging.totals.totalLateInterestTry ?? ''],
-          [c.totalDueWithLateInterest, aging.totals.totalDueWithLateInterestTry ?? ''],
+          [c.totalLateInterest, money(aging.totals.totalLateInterestTry ?? '')],
+          [c.totalDueWithLateInterest, money(aging.totals.totalDueWithLateInterestTry ?? '')],
         ]
       : []),
   ]);
@@ -101,10 +106,10 @@ export function yearlyCsv(
     ...years.map((r) => [
       String(r.year),
       String(r.months),
-      r.interestTry,
-      r.principalTry,
-      r.paymentTry,
-      r.endingBalanceTry,
+      money(r.interestTry),
+      money(r.principalTry),
+      money(r.paymentTry),
+      money(r.endingBalanceTry),
     ]),
   ]);
 }

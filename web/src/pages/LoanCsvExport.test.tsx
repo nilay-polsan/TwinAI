@@ -76,9 +76,9 @@ describe('Ödeme planı CSV (spec 0050, CB-1, CB-3, CB-4, CB-6)', () => {
     expect(text).not.toContain('ÖRNEK VERİ');
     expect(text.startsWith('﻿varsayıma dayalı projeksiyon\r\n')).toBe(true);
     expect(text).toContain('Ay;Taksit (TRY);Faiz (TRY);Anapara (TRY);Kalan borç (TRY)\r\n');
-    expect(text).toContain('1;845,5959;200;645,5959;');
-    expect(text).toContain('Toplam faiz (TRY);1347,1\r\n');
-    expect(text.endsWith('Toplam ödeme (TRY);11347,1\r\n')).toBe(true);
+    expect(text).toContain('1;845,60;200,00;645,60;');
+    expect(text).toContain('Toplam faiz (TRY);1347,10\r\n');
+    expect(text.endsWith('Toplam ödeme (TRY);11347,10\r\n')).toBe(true);
   });
 
   it('writes one line per month of the plan on screen', async () => {
@@ -145,11 +145,11 @@ describe('Yaşlandırma CSV (CB-2, CB-3, CB-4, CB-6)', () => {
     expect(text).not.toContain('ÖRNEK VERİ');
     expect(text.startsWith('﻿varsayıma dayalı projeksiyon\r\n')).toBe(true);
     expect(text).toContain('Dilim;Tutar (TRY);Taksit sayısı\r\n');
-    expect(text).toContain('Güncel;1000;1\r\n');
-    expect(text).toContain('1–30 gün;1000,5;1\r\n');
+    expect(text).toContain('Güncel;1000,00;1\r\n');
+    expect(text).toContain('1–30 gün;1000,50;1\r\n');
     expect(text).toContain('90+ gün;12345678901234567,89;3\r\n');
-    expect(text).toContain('Vadesi gelmiş, ödenmemiş (TRY);20000,5\r\n');
-    expect(text.endsWith('Plana göre kalan anapara (TRY);5000\r\n')).toBe(true);
+    expect(text).toContain('Vadesi gelmiş, ödenmemiş (TRY);20000,50\r\n');
+    expect(text.endsWith('Plana göre kalan anapara (TRY);5000,00\r\n')).toBe(true);
   });
 
   it('keeps the plan download and the aging download apart', async () => {

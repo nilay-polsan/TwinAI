@@ -30,8 +30,8 @@ describe('yearlyCsv (spec 0062, CB-1, CB-3)', () => {
     expect(text).toContain(
       'Yıl;Ay sayısı;Faiz (TRY);Anapara (TRY);Ödeme (TRY);Dönem sonu kalan (TRY)\r\n',
     );
-    expect(text).toContain('1;12;100,5;1000;1100,5;10000\r\n');
-    expect(text.endsWith('2;6;200,25;2000;2200,25;0\r\n')).toBe(true);
+    expect(text).toContain('1;12;100,50;1000,00;1100,50;10000,00\r\n');
+    expect(text.endsWith('2;6;200,25;2000,00;2200,25;0,00\r\n')).toBe(true);
     expect(text).not.toContain('Faiz türü');
     expect(text).not.toContain('ÖRNEK VERİ');
   });

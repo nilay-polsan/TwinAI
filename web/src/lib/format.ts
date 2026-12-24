@@ -6,11 +6,37 @@ const DECIMAL_TEXT = /^(-?)(\d+)(?:\.(\d+))?$/;
  * large values never pass through a floating-point number.
  */
 export function formatMoney(text: string): string {
-  const match = DECIMAL_TEXT.exec(text.trim());
-  if (!match) {
+  const rounded = roundToCents(text);
+  if (rounded === null) {
     return text;
   }
-  const sign = match[1] ?? '';
+  const digits = rounded.cents.toString().padStart(3, '0');
+  const whole = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const result = `${whole},${digits.slice(-2)}`;
+  return rounded.cents === 0n ? result : `${rounded.negative ? '−' : ''}${result}`;
+}
+
+/**
+ * Spec 0066: the same two-decimal rounding as `formatMoney` (half to even, on the text, no floating point) but written as plain text for a
+ * file: "974.8712698833794019153070517" -> "974.87", an ASCII minus (none on a zero result), no thousands dots. A text that is not a decimal
+ * figure is returned as it came. The CSV writer turns the point into a decimal comma.
+ */
+export function roundMoneyText(text: string): string {
+  const rounded = roundToCents(text);
+  if (rounded === null) {
+    return text;
+  }
+  const digits = rounded.cents.toString().padStart(3, '0');
+  const result = `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+  return rounded.cents === 0n || !rounded.negative ? result : `-${result}`;
+}
+
+/** The figure in whole cents (a BigInt) rounded half to even, and its sign; null when the text is not a plain decimal. */
+function roundToCents(text: string): { negative: boolean; cents: bigint } | null {
+  const match = DECIMAL_TEXT.exec(text.trim());
+  if (!match) {
+    return null;
+  }
   const intPart = match[2] ?? '0';
   const frac = match[3] ?? '';
 
@@ -20,11 +46,7 @@ export function formatMoney(text: string): string {
   if (roundsUp(rest, kept)) {
     cents += 1n;
   }
-
-  const digits = cents.toString().padStart(3, '0');
-  const whole = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const result = `${whole},${digits.slice(-2)}`;
-  return cents === 0n ? result : `${sign === '-' ? '−' : ''}${result}`;
+  return { negative: (match[1] ?? '') === '-', cents };
 }
 
 function roundsUp(rest: string, kept: string): boolean {
