@@ -44,21 +44,39 @@ export function scheduleCsv(
   ]);
 }
 
-/** The aging as the CSV text: one line per band, then the month "today" ends and the three totals, all as the server sent them. */
+/**
+ * The aging as the CSV text: one line per band, then the month "today" ends and the three totals, all as the server sent them.
+ * Spec 0060: when the server sent late interest (a late rate was asked for) the band table gets a late-interest column and the totals two more
+ * lines; without it the file is what it always was.
+ */
 export function agingCsv(aging: LoanAging, interestKind?: 'simple'): string {
   const c = tr.csv.aging;
   const a = tr.loan.aging;
+  const late =
+    aging.totals.totalLateInterestTry !== undefined ||
+    aging.buckets.some((b) => b.lateInterestTry !== undefined);
   return toCsv([
     ...notes(),
     ...kindLines(interestKind, c.interestKind),
     [aging.asOfDate === undefined ? c.month : c.dueCount, String(aging.asOfMonth)],
     ...(aging.asOfDate === undefined ? [] : [[c.asOfDate, formatDate(aging.asOfDate)]]),
     [],
-    [c.band, c.amount, c.count],
-    ...aging.buckets.map((b) => [a.bands[b.band], b.overdueTry, String(b.installmentCount)]),
+    [c.band, c.amount, c.count, ...(late ? [c.lateInterest] : [])],
+    ...aging.buckets.map((b) => [
+      a.bands[b.band],
+      b.overdueTry,
+      String(b.installmentCount),
+      ...(late ? [b.lateInterestTry ?? ''] : []),
+    ]),
     [],
     [`${a.totals.overdue} (TRY)`, aging.totals.totalOverdueTry],
     [`${a.totals.notYetDue} (TRY)`, aging.totals.notYetDueTry],
     [`${a.totals.remaining} (TRY)`, aging.totals.remainingPrincipalTry],
+    ...(late
+      ? [
+          [c.totalLateInterest, aging.totals.totalLateInterestTry ?? ''],
+          [c.totalDueWithLateInterest, aging.totals.totalDueWithLateInterestTry ?? ''],
+        ]
+      : []),
   ]);
 }
