@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api, setUnauthorizedHandler } from './api';
+import { clearLoanForm } from './loanFormMemory';
 
 type AuthState =
   { status: 'loading' } | { status: 'anonymous' } | { status: 'authenticated'; username: string };
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.logout();
+    clearLoanForm(); // Spec 0063: the remembered form goes with the session.
     setState({ status: 'anonymous' });
   }, []);
 
