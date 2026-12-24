@@ -17,6 +17,7 @@ import { ChoiceGroup } from './ChoiceGroup';
 import { CsvDownloadButton } from './CsvDownloadButton';
 import { Field } from './Field';
 import { LoanAgingChart } from './LoanAgingChart';
+import { ScrollHint } from './ScrollHint';
 
 const BUTTON =
   'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
@@ -302,6 +303,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
                 </tbody>
               </table>
             </div>
+            <ScrollHint />
           </div>
         </div>
       )}

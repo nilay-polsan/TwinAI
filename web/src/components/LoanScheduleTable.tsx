@@ -3,6 +3,7 @@ import { formatDate, formatMoney } from '../lib/format';
 import { SCHEDULE_FILE_NAME, scheduleCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
 import { CsvDownloadButton } from './CsvDownloadButton';
+import { ScrollHint } from './ScrollHint';
 
 /** The month-by-month plan: every cell is the server's text through `formatMoney`; a long plan scrolls inside its own box. */
 export function LoanScheduleTable({
@@ -79,6 +80,7 @@ export function LoanScheduleTable({
           </tbody>
         </table>
       </div>
+      <ScrollHint />
     </div>
   );
 }
