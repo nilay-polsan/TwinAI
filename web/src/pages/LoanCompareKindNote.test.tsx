@@ -59,4 +59,16 @@ describe('Karşılaştırmada faiz türü etiketi ve notu (spec 0061)', () => {
 
     expect(screen.queryByText(/^Faiz türü: /)).toBeNull();
   });
+
+  // CB-1: changing the kind after a comparison removes the result, so a label can never name a kind the table was not computed with
+  it('drops the label and the table when the kind is changed after comparing', async () => {
+    renderApp();
+    await compare();
+    expect(screen.getByText('Faiz türü: Bileşik')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Basit' }));
+
+    expect(screen.queryByText(/^Faiz türü: /)).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Yöntem karşılaştırması' })).toBeNull();
+  });
 });
