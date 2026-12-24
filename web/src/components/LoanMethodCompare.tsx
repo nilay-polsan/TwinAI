@@ -80,7 +80,17 @@ export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
             {current.message}
           </p>
         )}
-        {current && 'schedules' in current && <CompareTable schedules={current.schedules} />}
+        {current && 'schedules' in current && (
+          <>
+            <p className="text-sm font-medium text-slate-800">
+              {t.kindLabel(tr.loan.kinds[loan.interestKind === 'simple' ? 'simple' : 'compound'])}
+            </p>
+            {loan.interestKind === 'simple' && (
+              <p className="text-sm text-slate-700">{t.simpleNote}</p>
+            )}
+            <CompareTable schedules={current.schedules} />
+          </>
+        )}
       </div>
     </section>
   );
