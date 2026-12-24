@@ -18,11 +18,10 @@ function kindLines(interestKind: 'simple' | undefined, label: string): string[][
 }
 
 /**
- * Spec 0066: every MONEY cell of the three CSVs goes through `money` (two decimals, rounded on the text like the screen, no thousands dots);
- * month/year numbers, counts, dates, the effective yearly rate and labels are written as they came. A point becomes a comma in `toCsv`.
+ * The payment plan as the CSV text (spec 0066: every MONEY cell of the three CSVs goes through `money`: two decimals, rounded on the text like the screen,
+ * no thousands dots; month/year numbers, counts, dates, the effective yearly rate and labels are written as they came; a point becomes a comma in `toCsv`).
+ * Nothing is computed here.
  */
-
-/** The payment plan as the CSV text: the server's money figures rounded to two decimals by `money`, nothing computed here. */
 export function scheduleCsv(
   rows: LoanSchedule['rows'],
   totals: LoanSchedule['totals'],
@@ -51,7 +50,7 @@ export function scheduleCsv(
 }
 
 /**
- * The aging as the CSV text: one line per band, then the month "today" ends and the three totals, all as the server sent them.
+ * The aging as the CSV text: one line per band, then the month "today" ends and the three totals; money cells are rounded to two decimals by `money`, the rest as the server sent it.
  * Spec 0060: when the server sent late interest (a late rate was asked for) the band table gets a late-interest column and the totals two more
  * lines; without it the file is what it always was.
  */
