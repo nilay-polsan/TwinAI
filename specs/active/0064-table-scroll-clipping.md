@@ -14,8 +14,8 @@ Canlı doğrulamada (ekran görüntüleri `C:\Users\ncezik\AppData\Local\Temp\cl
 
 ## Changed behavior
 - [ ] CB-1 — Yıllık özet tablosu 1024 px ve üstünde hiçbir sayıyı ortadan bölmez: tablo kartına sığar ya da bütün olarak kaydırılır ve kesim sütun sınırındadır. Kök neden BUILD'de ekran görüntüsüyle tespit edilir (sütun genişliği, `whitespace-nowrap`, kart doluluğu) ve plana yazılır.
-- [ ] CB-2 — Yatay kaydırılan tüm borçlanma tabloları (ödeme planı, yıllık özet, yöntem karşılaştırma, yaşlandırma) dar ekranda (`md` altı) tablonun altında, yalnızca dar ekranda görünen tek cümlelik bir ipucu taşır ("Tabloyu yana kaydırarak tüm sütunları görebilirsiniz."). `md` ve üstünde ipucu görünmez. Ortak bileşen/sınıf kullanılır; tekrar yok.
-- [ ] CB-3 — İpucu satır içi stil ya da betik gerektirmez (yalnızca Tailwind sınıfı); `md` üstünde `hidden`.
+- [ ] CB-2 — Yatay kaydırılan tüm borçlanma tabloları (ödeme planı, yıllık özet, yöntem karşılaştırma, yaşlandırma) 1024 px altında (`lg` altı) tablonun altında, yalnızca dar ekranda görünen tek cümlelik bir ipucu taşır ("Tabloyu yana kaydırarak tüm sütunları görebilirsiniz."). `lg` ve üstünde ipucu görünmez. Ortak bileşen/sınıf kullanılır; tekrar yok.
+- [ ] CB-3 — İpucu satır içi stil ya da betik gerektirmez (yalnızca Tailwind sınıfı); `lg` ve üstünde `hidden`.
 - [ ] CB-4 — Her iki düzeltme için önce/sonra ekran görüntüsü (1024 ve 390 px) plana yazılır; BUILD kendi uygulamasını ayrı porta ve kendi Postgres konteynerine kurar, kullanıcının `twinai-db-1`, minio ve 5080/5432 kaynaklarına dokunmaz.
 
 ## Preserved behavior

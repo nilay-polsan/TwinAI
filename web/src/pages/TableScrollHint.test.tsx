@@ -54,7 +54,7 @@ describe('Kaydırılan tablolarda dar ekran ipucu ve başlık sarması (spec 006
     for (const region of regions) {
       const hint = region.nextElementSibling;
       expect(hint?.textContent).toBe(HINT);
-      expect(hint?.className).toContain('md:hidden');
+      expect(hint?.className).toContain('lg:hidden');
       expect(hint?.className).toMatch(/text-slate-(700|800|900)/);
     }
   });
