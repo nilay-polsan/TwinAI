@@ -122,7 +122,8 @@ describe('Efektif yıllık faiz ve yıllık özet (spec 0053)', () => {
     await yearlyTable();
 
     expect(screen.getByRole('button', { name: 'Ödeme planını CSV olarak indir' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Yıllık özeti CSV/ })).toBeNull();
+    // Spec 0062 (user decision 2026-12-24): the yearly summary now has a CSV button of its own; the schedule CSV above still carries no yearly rows.
+    expect(screen.getByRole('button', { name: 'Yıllık özeti CSV olarak indir' })).toBeTruthy();
   });
 
   // Neutrality (spec 0002), the sample data and projection notes

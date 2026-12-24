@@ -369,7 +369,11 @@ export function BorrowingPage() {
             {result.yearly.length > 1 && (
               <div className={`${CARD} lg:col-span-12`}>
                 <CardAccent from="from-violet-500" via="via-fuchsia-500" to="to-sky-500" />
-                <LoanYearlyTable years={result.yearly} />
+                <LoanYearlyTable
+                  years={result.yearly}
+                  effectiveAnnualRate={result.effectiveAnnualRate}
+                  interestKind={result.interestKind}
+                />
               </div>
             )}
             {shown && (

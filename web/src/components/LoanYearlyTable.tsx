@@ -1,9 +1,19 @@
 import type { LoanYear } from '../lib/api';
 import { formatMoney } from '../lib/format';
+import { YEARLY_FILE_NAME, yearlyCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
+import { CsvDownloadButton } from './CsvDownloadButton';
 
 /** The plan year by year (spec 0053): every cell is the server's text through `formatMoney`; the table scrolls inside its own box. */
-export function LoanYearlyTable({ years }: { years: LoanYear[] }) {
+export function LoanYearlyTable({
+  years,
+  effectiveAnnualRate,
+  interestKind,
+}: {
+  years: LoanYear[];
+  effectiveAnnualRate?: string;
+  interestKind?: 'simple';
+}) {
   const c = tr.loan.yearly;
   return (
     <div className="flex flex-col gap-3">
@@ -59,6 +69,11 @@ export function LoanYearlyTable({ years }: { years: LoanYear[] }) {
           </tbody>
         </table>
       </div>
+      <CsvDownloadButton
+        label={tr.csv.yearly.button}
+        fileName={YEARLY_FILE_NAME}
+        text={yearlyCsv(years, effectiveAnnualRate, interestKind)}
+      />
     </div>
   );
 }

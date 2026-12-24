@@ -355,6 +355,11 @@ export const tr = {
       totalLateInterest: 'Toplam gecikme faizi (TRY)',
       totalDueWithLateInterest: 'Gecikme faizi dahil toplam (TRY)',
     },
+    yearly: {
+      button: 'Yıllık özeti CSV olarak indir',
+      interestKind: 'Faiz türü',
+      effective: 'Efektif yıllık faiz (oran)',
+    },
     downloaded: 'Dosya indirildi.',
   },
 };
