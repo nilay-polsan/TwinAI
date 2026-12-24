@@ -187,6 +187,8 @@ export const tr = {
           'Planda gösterilen tutarı olduğu gibi yazabilirsiniz; yarım kuruşa kadar fark yoksayılır.',
         lateRate:
           "Boş bırakırsanız gecikme faizi hesaplanmaz. Basit faiz, ödenmemiş tutar üzerinden, gecikmiş ay sayısıyla; yıllık oran 12'ye bölünür.",
+        lateRateDated:
+          "Boş bırakırsanız gecikme faizi hesaplanmaz. Basit faiz, ödenmemiş tutar üzerinden; gecikme günü takvime göre bulunur ve aylık oranın gün / 30'u uygulanır; yıllık oran 12'ye bölünür.",
       },
       calculate: 'Yaşlandırmayı hesapla',
       calculating: 'Hesaplanıyor…',

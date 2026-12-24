@@ -197,7 +197,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
             edit(setLateRate, v);
           }}
           error={errors.lateRate}
-          hint={t.hints.lateRate}
+          hint={dated ? t.hints.lateRateDated : t.hints.lateRate}
           inputMode="decimal"
           accent="fuchsia"
         />

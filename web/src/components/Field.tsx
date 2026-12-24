@@ -21,6 +21,8 @@ interface FieldProps {
   /** Decorative icon shown in a coloured badge next to the label; it never changes the label's name. */
   icon?: ReactNode;
   accent?: keyof typeof ACCENTS;
+  /** Extra classes for the field's root, e.g. to put several fields on shared grid rows (spec 0065). */
+  className?: string;
 }
 
 /** A visibly labelled input; the error and hint are tied to it for assistive technology. */
@@ -36,6 +38,7 @@ export function Field({
   inputMode,
   icon,
   accent = 'indigo',
+  className,
 }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
@@ -44,7 +47,7 @@ export function Field({
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ');
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={`flex flex-col gap-1.5${className ? ` ${className}` : ''}`}>
       <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-800">
         {icon && (
           <span
@@ -71,24 +74,28 @@ export function Field({
           error ? 'border-rose-700' : 'border-slate-400 hover:border-slate-500'
         }`}
       />
-      {hint && (
-        <p id={hintId} className="text-xs text-slate-600">
-          {hint}
-        </p>
-      )}
-      {reading !== undefined && (
-        <p
-          id={readingId}
-          aria-live="polite"
-          className="min-h-4 text-xs font-medium text-slate-700 tabular-nums"
-        >
-          {reading}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} role="alert" className="text-sm font-medium text-rose-800">
-          {error}
-        </p>
+      {(hint || reading !== undefined || error) && (
+        <div className="flex flex-col gap-1.5">
+          {hint && (
+            <p id={hintId} className="text-xs text-slate-600">
+              {hint}
+            </p>
+          )}
+          {reading !== undefined && (
+            <p
+              id={readingId}
+              aria-live="polite"
+              className="min-h-4 text-xs font-medium text-slate-700 tabular-nums"
+            >
+              {reading}
+            </p>
+          )}
+          {error && (
+            <p id={errorId} role="alert" className="text-sm font-medium text-rose-800">
+              {error}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
