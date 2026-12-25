@@ -98,7 +98,7 @@ export function Layout() {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="glass sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-b px-4 py-3 shadow-sm shadow-indigo-900/5 md:px-8">
+        <header className="glass-bar sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-b px-4 py-3 shadow-sm shadow-indigo-900/5 md:px-8">
           <span className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden="true"

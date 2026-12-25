@@ -77,6 +77,21 @@
   }
 }
 
+/* Üst çubuk (spec 0065): telefonda tam opak, altından geçen sayfa başlığı hiç seçilmesin; 48 rem ve üstünde cam. */
+@utility glass-bar {
+  background-color: var(--color-white);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-color: --alpha(var(--color-white) / 60%);
+  @media (width >= 48rem) {
+    background-color: --alpha(var(--color-white) / 62%);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    @media (width >= 48rem) {
+      background-color: --alpha(var(--color-white) / 94%);
+    }
+  }
+}
+
 @utility glass-strong {
   background-color: --alpha(var(--color-white) / 82%);
   backdrop-filter: blur(24px) saturate(180%);

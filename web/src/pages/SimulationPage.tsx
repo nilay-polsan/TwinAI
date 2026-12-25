@@ -343,6 +343,7 @@ export function SimulationPage() {
           inputMode="decimal"
           icon={ICON_FUND}
           accent="indigo"
+          className="sm:row-span-3 sm:grid sm:grid-rows-subgrid"
         />
         <Field
           label={tr.sim.fields.memberCount}
@@ -354,6 +355,7 @@ export function SimulationPage() {
           inputMode="numeric"
           icon={ICON_MEMBERS}
           accent="sky"
+          className="sm:row-span-3 sm:grid sm:grid-rows-subgrid"
         />
         <Field
           label={tr.sim.fields.monthlyDues}
@@ -367,6 +369,7 @@ export function SimulationPage() {
           inputMode="decimal"
           icon={ICON_DUES}
           accent="teal"
+          className="sm:row-span-3 sm:grid sm:grid-rows-subgrid"
         />
         <Field
           label={tr.sim.fields.ratePercent}
@@ -379,6 +382,7 @@ export function SimulationPage() {
           inputMode="decimal"
           icon={ICON_RATE}
           accent="fuchsia"
+          className="sm:row-span-3 sm:grid sm:grid-rows-subgrid"
         />
         <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4">
           {errors.form && (
