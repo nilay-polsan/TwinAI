@@ -74,7 +74,7 @@ describe('Yıllık özet CSV (spec 0062, CB-2)', () => {
     const text = await lastText();
     expect(text).toContain('Efektif yıllık faiz (oran);0,268241794562545318301696');
     expect(text).toContain('Yıl;Ay sayısı;Faiz (TRY);Anapara (TRY);Ödeme (TRY);');
-    expect(text).toContain('1;12;100,5;1000;1100,5;');
+    expect(text).toContain('1;12;100,50;1000,00;1100,50;');
     expect(text.split('\r\n').filter((l) => /^\d+;/.test(l))).toHaveLength(3);
   });
 

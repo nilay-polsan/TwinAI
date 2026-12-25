@@ -1,6 +1,6 @@
 import type { LoanAging } from './api';
 import { toCsv } from './csv';
-import { formatDate } from './format';
+import { formatDate, roundMoneyText } from './format';
 import { agingCsv } from './loanCsv';
 import { tr } from './tr';
 
@@ -54,36 +54,40 @@ function legacyAgingCsv(a: LoanAging): string {
     ...(a.asOfDate === undefined ? [] : [[c.asOfDate, formatDate(a.asOfDate)]]),
     [],
     [c.band, c.amount, c.count],
-    ...a.buckets.map((b) => [t.bands[b.band], b.overdueTry, String(b.installmentCount)]),
+    ...a.buckets.map((b) => [
+      t.bands[b.band],
+      roundMoneyText(b.overdueTry),
+      String(b.installmentCount),
+    ]),
     [],
-    [`${t.totals.overdue} (TRY)`, a.totals.totalOverdueTry],
-    [`${t.totals.notYetDue} (TRY)`, a.totals.notYetDueTry],
-    [`${t.totals.remaining} (TRY)`, a.totals.remainingPrincipalTry],
+    [`${t.totals.overdue} (TRY)`, roundMoneyText(a.totals.totalOverdueTry)],
+    [`${t.totals.notYetDue} (TRY)`, roundMoneyText(a.totals.notYetDueTry)],
+    [`${t.totals.remaining} (TRY)`, roundMoneyText(a.totals.remainingPrincipalTry)],
   ]);
 }
 
 describe('agingCsv with a late rate (spec 0060 CB-1)', () => {
   const rows = lines(agingCsv(aging({ late: true })));
 
-  it('adds a "Gecikme faizi (TRY)" column to the band table, the server figures with a decimal comma', () => {
+  it('adds a "Gecikme faizi (TRY)" column to the band table, the figures rounded to two decimals with a decimal comma', () => {
     const header = rows.findIndex((l) => l[0] === 'Dilim');
     expect(rows[header]).toEqual(['Dilim', 'Tutar (TRY)', 'Taksit sayısı', 'Gecikme faizi (TRY)']);
     expect(rows.slice(header + 1, header + 6)).toEqual([
-      ['Güncel', '0', '0', '0'],
-      ['1–30 gün', '1000,5', '1', '10,25'],
-      ['31–60 gün', '2000,5', '2', '20,25'],
-      ['61–90 gün', '3000,5', '3', '30,25'],
-      ['90+ gün', '4000,5', '4', '40,25'],
+      ['Güncel', '0,00', '0', '0,00'],
+      ['1–30 gün', '1000,50', '1', '10,25'],
+      ['31–60 gün', '2000,50', '2', '20,25'],
+      ['61–90 gün', '3000,50', '3', '30,25'],
+      ['90+ gün', '4000,50', '4', '40,25'],
     ]);
   });
 
   it('writes the total late interest and the total with it after the three usual totals, as sent', () => {
     expect(rows.slice(-5)).toEqual([
-      ['Vadesi gelmiş, ödenmemiş (TRY)', '10002'],
-      ['Vadesi gelmemiş (TRY)', '6000'],
-      ['Plana göre kalan anapara (TRY)', '5000'],
-      ['Toplam gecikme faizi (TRY)', '100,0000000001'],
-      ['Gecikme faizi dahil toplam (TRY)', '10102,0000000001'],
+      ['Vadesi gelmiş, ödenmemiş (TRY)', '10002,00'],
+      ['Vadesi gelmemiş (TRY)', '6000,00'],
+      ['Plana göre kalan anapara (TRY)', '5000,00'],
+      ['Toplam gecikme faizi (TRY)', '100,00'],
+      ['Gecikme faizi dahil toplam (TRY)', '10102,00'],
     ]);
   });
 
@@ -113,8 +117,8 @@ describe('agingCsv with dates and a late rate (spec 0060 CB-4)', () => {
     expect(rows).toContainEqual(['Bugünün tarihi', '30.04.2026']);
     expect(rows).toContainEqual(['Dilim', 'Tutar (TRY)', 'Taksit sayısı', 'Gecikme faizi (TRY)']);
     expect(rows.slice(-2)).toEqual([
-      ['Toplam gecikme faizi (TRY)', '100,0000000001'],
-      ['Gecikme faizi dahil toplam (TRY)', '10102,0000000001'],
+      ['Toplam gecikme faizi (TRY)', '100,00'],
+      ['Gecikme faizi dahil toplam (TRY)', '10102,00'],
     ]);
   });
 });

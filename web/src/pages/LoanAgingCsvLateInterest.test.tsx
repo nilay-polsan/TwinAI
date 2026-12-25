@@ -50,16 +50,16 @@ describe('Yaşlandırma CSV gecikme faizi (spec 0060)', () => {
   it('has the late-interest column and totals when a late rate was typed', async () => {
     const text = await agingCsvText('3');
     expect(text).toContain('Dilim;Tutar (TRY);Taksit sayısı;Gecikme faizi (TRY)\r\n');
-    expect(text).toContain('1–30 gün;1000,5;1;30\r\n');
-    expect(text).toContain('90+ gün;12345678901234567,89;3;270,5\r\n');
-    expect(text).toContain('Toplam gecikme faizi (TRY);360,5\r\n');
-    expect(text.endsWith('Gecikme faizi dahil toplam (TRY);20361\r\n')).toBe(true);
+    expect(text).toContain('1–30 gün;1000,50;1;30,00\r\n');
+    expect(text).toContain('90+ gün;12345678901234567,89;3;270,50\r\n');
+    expect(text).toContain('Toplam gecikme faizi (TRY);360,50\r\n');
+    expect(text.endsWith('Gecikme faizi dahil toplam (TRY);20361,00\r\n')).toBe(true);
   });
 
   it('is unchanged when no late rate was typed', async () => {
     const text = await agingCsvText();
     expect(text).toContain('Dilim;Tutar (TRY);Taksit sayısı\r\n');
     expect(text).not.toContain('Gecikme faizi');
-    expect(text.endsWith('Plana göre kalan anapara (TRY);5000\r\n')).toBe(true);
+    expect(text.endsWith('Plana göre kalan anapara (TRY);5000,00\r\n')).toBe(true);
   });
 });

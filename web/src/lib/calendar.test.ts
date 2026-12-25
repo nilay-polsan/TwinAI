@@ -43,8 +43,8 @@ describe('scheduleCsv with due dates', () => {
     expect(lines[header]).toBe(
       'Ay;Vade tarihi;Taksit (TRY);Faiz (TRY);Anapara (TRY);Kalan borç (TRY)',
     );
-    expect(lines[header + 1]).toBe('1;28.02.2026;1015;15;1000;1000');
-    expect(lines[header + 2]).toBe('2;31.03.2026;1015;15;1000;0');
+    expect(lines[header + 1]).toBe('1;28.02.2026;1015,00;15,00;1000,00;1000,00');
+    expect(lines[header + 2]).toBe('2;31.03.2026;1015,00;15,00;1000,00;0,00');
   });
 
   it('is exactly the old file when there are no dates', () => {
@@ -52,7 +52,7 @@ describe('scheduleCsv with due dates', () => {
     const header = lines.findIndex((l) => l.startsWith('Ay;'));
 
     expect(lines[header]).toBe('Ay;Taksit (TRY);Faiz (TRY);Anapara (TRY);Kalan borç (TRY)');
-    expect(lines[header + 1]).toBe('1;1015;15;1000;1000');
+    expect(lines[header + 1]).toBe('1;1015,00;15,00;1000,00;1000,00');
     expect(scheduleCsv(rows(false), totals)).not.toContain('Vade tarihi');
   });
 });
