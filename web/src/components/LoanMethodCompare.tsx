@@ -3,6 +3,7 @@ import { ApiError, NetworkError, api, type LoanInput, type LoanSchedule } from '
 import { formatMoney } from '../lib/format';
 import { tr } from '../lib/tr';
 import { ProjectionNote } from './Badges';
+import { ScrollHint } from './ScrollHint';
 
 const BUTTON =
   'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-700 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
@@ -99,58 +100,61 @@ export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
 function CompareTable({ schedules }: { schedules: LoanSchedule[] }) {
   const c = tr.loan.compare.table;
   return (
-    <div
-      role="region"
-      aria-label={c.scrollRegion}
-      tabIndex={0}
-      className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-    >
-      <table className="w-full min-w-xl border-collapse text-right tabular-nums">
-        <caption className="sr-only">{c.caption}</caption>
-        <thead>
-          <tr className="border-b border-slate-200 bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-sm text-slate-800">
-            <th scope="col" className="px-4 py-2.5 text-left whitespace-nowrap">
-              {c.method}
-            </th>
-            <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
-              {c.first}
-            </th>
-            <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
-              {c.last}
-            </th>
-            <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
-              {c.interest}
-            </th>
-            <th scope="col" className="px-4 py-2.5 whitespace-nowrap">
-              {c.total}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {schedules.map((schedule) => (
-            <tr
-              key={schedule.method}
-              className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
-            >
-              <th scope="row" className="px-4 py-2 text-left font-medium whitespace-nowrap">
-                {tr.loan.methods[schedule.method]}
+    <>
+      <div
+        role="region"
+        aria-label={c.scrollRegion}
+        tabIndex={0}
+        className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      >
+        <table className="w-full min-w-xl border-collapse text-right tabular-nums">
+          <caption className="sr-only">{c.caption}</caption>
+          <thead>
+            <tr className="border-b border-slate-200 bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-sm text-slate-800">
+              <th scope="col" className="px-3 py-2.5 text-left xl:px-4">
+                {c.method}
               </th>
-              <td className="px-4 py-2 whitespace-nowrap">
-                {formatMoney(schedule.rows[0]?.installmentTry ?? '')}
-              </td>
-              <td className="px-4 py-2 whitespace-nowrap">
-                {formatMoney(schedule.rows.at(-1)?.installmentTry ?? '')}
-              </td>
-              <td className="px-4 py-2 whitespace-nowrap">
-                {formatMoney(schedule.totals.totalInterestTry)}
-              </td>
-              <td className="px-4 py-2 whitespace-nowrap">
-                {formatMoney(schedule.totals.totalPaymentTry)}
-              </td>
+              <th scope="col" className="px-3 py-2.5 xl:px-4">
+                {c.first}
+              </th>
+              <th scope="col" className="px-3 py-2.5 xl:px-4">
+                {c.last}
+              </th>
+              <th scope="col" className="px-3 py-2.5 xl:px-4">
+                {c.interest}
+              </th>
+              <th scope="col" className="px-3 py-2.5 xl:px-4">
+                {c.total}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {schedules.map((schedule) => (
+              <tr
+                key={schedule.method}
+                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
+              >
+                <th scope="row" className="px-3 py-2 text-left font-medium xl:px-4">
+                  {tr.loan.methods[schedule.method]}
+                </th>
+                <td className="px-3 py-2 whitespace-nowrap xl:px-4">
+                  {formatMoney(schedule.rows[0]?.installmentTry ?? '')}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap xl:px-4">
+                  {formatMoney(schedule.rows.at(-1)?.installmentTry ?? '')}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap xl:px-4">
+                  {formatMoney(schedule.totals.totalInterestTry)}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap xl:px-4">
+                  {formatMoney(schedule.totals.totalPaymentTry)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ScrollHint />
+    </>
   );
 }

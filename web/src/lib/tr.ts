@@ -108,6 +108,8 @@ export const tr = {
     intro:
       'Sandık bir tutarı verilen faizle borç verirse, ay ay ne tahsil edileceğini ve kalan borcun nasıl eridiğini görün.',
     annualNote: 'Yıllık oran nominal sayılır, aylık = yıllık / 12.',
+    /** Spec 0064: shown under every horizontally scrollable table on narrow screens. */
+    scrollHint: 'Tabloyu yana kaydırarak tüm sütunları görebilirsiniz.',
     fields: {
       principal: 'Anapara (TRY)',
       rate: 'Faiz oranı (%)',
