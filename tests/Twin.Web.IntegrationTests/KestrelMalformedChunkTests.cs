@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -207,6 +208,34 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.DoesNotContain("requestTooLarge", response.Text);
         Assert.DoesNotContain("requestBodyInvalid", response.Text);
         Assert.Contains("\"status\":400", response.Text);
+    }
+
+    // Spec 0070 (B-44): the same broken framings on an endpoint that binds JSON, in Development on a real Kestrel listener: the answer is the detail-free 400
+    // of spec 0026 (the four problem fields, nothing of the exception, the request or the path), and the log keeps no broken-framing detail either.
+    [Theory]
+    [InlineData("FFFFFFFFFFFFFFFF" + Crlf + "x")]
+    [InlineData("zz" + Crlf + "x" + Crlf + "0" + Crlf + Crlf)]
+    public async Task A_Broken_Framing_On_An_Endpoint_That_Binds_Json_Is_A_Detail_Free_400(string afterHeaders)
+    {
+        var response = await SendAsync("POST", "/api/auth/login", afterHeaders, signedIn: false);
+
+        Assert.Equal(400, response.Status);
+        Assert.Contains("application/problem+json", response.Text);
+        var start = response.Text.IndexOf('{');
+        var end = response.Text.LastIndexOf('}');
+        Assert.True(start >= 0 && end > start, response.Text);
+        using var doc = JsonDocument.Parse(response.Text.Substring(start, end - start + 1));
+        Assert.Equal(["status", "title", "traceId", "type"], doc.RootElement.EnumerateObject().Select(p => p.Name).Order().ToArray());
+        Assert.Equal(400, doc.RootElement.GetProperty("status").GetInt32());
+        foreach (var leak in new[] { "BadHttpRequestException", "IOException", "Bad chunk", "Overflow", "JsonException", "exception", "details", "headers", "X-CSRF-TOKEN", "twin.csrf", "Cookie", "/api/auth/login", "LoginRequest", "System.", " at Microsoft" })
+        {
+            Assert.DoesNotContain(leak, response.Text);
+        }
+
+        var logged = string.Join("\n", _factory!.Logs.Concat(_factory.LogExceptions));
+        Assert.DoesNotContain("Bad chunk", logged);
+        Assert.DoesNotContain("OverflowException", logged);
+        Assert.DoesNotContain("BadHttpRequestException", logged);
     }
 
     // Review round 1 F-1 (R-3): a binding failure of the framework is not a broken framing. In Development the framework lets it travel through the
