@@ -132,3 +132,10 @@
   -webkit-background-clip: text;
   color: transparent;
 }
+
+/* Yazdırma (spec 0075): sayfa kenar boşluğu; gizlenecek ve düzleşecek öğeler bileşenlerde `print:` sınıflarıyla işaretlidir. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+}

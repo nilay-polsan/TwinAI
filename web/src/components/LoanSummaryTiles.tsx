@@ -30,13 +30,15 @@ export function LoanSummaryTiles({ schedule }: { schedule: LoanSchedule }) {
         <li
           key={tile.label}
           data-tone={i}
-          className={`relative overflow-hidden rounded-3xl bg-linear-to-br ${TONES[i] ?? TONES[0]} p-5 text-white shadow-xl ring-1 ring-white/20 motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-2xl`}
+          className={`relative overflow-hidden rounded-3xl bg-linear-to-br ${TONES[i] ?? TONES[0]} p-5 text-white shadow-xl ring-1 ring-white/20 print:border print:border-slate-300 print:bg-none print:bg-white print:text-slate-900 print:shadow-none print:ring-0 motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-2xl`}
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full bg-white/10 blur-sm"
+            className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full bg-white/10 blur-sm print:hidden"
           />
-          <p className="relative text-sm font-medium text-white">{tile.label}</p>
+          <p className="relative text-sm font-medium text-white print:text-slate-900">
+            {tile.label}
+          </p>
           <p className="relative mt-1 text-2xl font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-3xl">
             {formatMoney(tile.value)}
           </p>

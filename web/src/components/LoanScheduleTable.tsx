@@ -29,7 +29,7 @@ export function LoanScheduleTable({
         role="region"
         aria-label={c.scrollRegion}
         tabIndex={0}
-        className="max-h-96 overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        className="max-h-96 overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 print:max-h-none print:overflow-visible"
       >
         <table
           className={`w-full ${dated ? 'min-w-2xl' : 'min-w-lg'} border-collapse text-right tabular-nums`}
@@ -63,7 +63,7 @@ export function LoanScheduleTable({
             {rows.map((row) => (
               <tr
                 key={row.month}
-                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
+                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70 print:break-inside-avoid"
               >
                 <th scope="row" className="px-4 py-2 text-left font-medium whitespace-nowrap">
                   {row.month}

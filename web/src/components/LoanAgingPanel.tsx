@@ -143,7 +143,10 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+    <section
+      aria-labelledby={titleId}
+      className={`flex flex-col gap-4${result ? '' : ' print:hidden'}`}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <h2 id={titleId} className="text-xl font-semibold tracking-tight">
           {t.title}
@@ -153,7 +156,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
       <p className="text-slate-800">{dated ? t.introDated : t.intro}</p>
       <p className="text-sm text-slate-700">{dated ? t.ruleDated : t.rule}</p>
 
-      <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form onSubmit={calculate} className="grid gap-4 print:hidden sm:grid-cols-2" noValidate>
         {dated ? (
           <Field
             label={t.fields.asOfDate}
@@ -260,7 +263,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
               role="region"
               aria-label={t.table.scrollRegion}
               tabIndex={0}
-              className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 print:max-h-none print:overflow-visible"
             >
               <table className="w-full border-collapse text-right tabular-nums">
                 <caption className="sr-only">{t.table.caption}</caption>
@@ -286,7 +289,7 @@ export function LoanAgingPanel({ loan }: { loan: LoanInput }) {
                   {result.buckets.map((b) => (
                     <tr
                       key={b.band}
-                      className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
+                      className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70 print:break-inside-avoid"
                     >
                       <th scope="row" className="px-4 py-2 text-left font-medium whitespace-nowrap">
                         {t.bands[b.band]}

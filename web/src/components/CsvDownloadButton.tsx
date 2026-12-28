@@ -20,7 +20,7 @@ export function CsvDownloadButton({
 }) {
   const [downloaded, setDownloaded] = useState<string | null>(null);
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3 print:hidden">
       <button
         type="button"
         className={BUTTON}

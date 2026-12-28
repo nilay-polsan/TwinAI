@@ -23,7 +23,7 @@ export function LoanYearlyTable({
         role="region"
         aria-label={c.scrollRegion}
         tabIndex={0}
-        className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 print:max-h-none print:overflow-visible"
       >
         <table className="w-full min-w-lg border-collapse text-right tabular-nums">
           <caption className="sr-only">{c.caption}</caption>
@@ -53,7 +53,7 @@ export function LoanYearlyTable({
             {years.map((year) => (
               <tr
                 key={year.year}
-                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
+                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70 print:break-inside-avoid"
               >
                 <th scope="row" className="px-3 py-2 text-left font-medium xl:px-4">
                   {year.year}
