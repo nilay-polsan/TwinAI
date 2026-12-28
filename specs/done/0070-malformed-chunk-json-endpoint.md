@@ -1,6 +1,6 @@
 # Spec 0070 — Bozuk chunk, JSON bağlayan uç noktada ayrıntısız 400 (B-44, mini)
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0070-plan.md`
 - Self-critique: done
