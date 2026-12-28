@@ -33,10 +33,18 @@ internal static partial class AssistantNumbers
     private static readonly char[] MoreOperators =
     [
         (char)0x02E3, (char)0x2093, (char)0x24CD, (char)0x24E7, (char)0x204E, (char)0x2051, (char)0x2042, (char)0x066D, (char)0x29F8, (char)0x29F9,
+        // Spec 0072 (B-37): a hyphen bullet, a katakana prolonged sound mark, a double vertical line, a swung dash, an overline
+        // and the Greek and Latin chi look-alikes of x (letters and punctuation, so the symbol categories do not catch them).
+        (char)0x2043, (char)0x30FC, (char)0x2016, (char)0x2053, (char)0x203E, (char)0x03C7, (char)0x03A7, (char)0xAB53,
     ];
 
+    // Box-drawing horizontals (light, heavy, dashed, double and the half lines): a table border is vertical, a horizontal can stand for a minus (spec 0072).
+    private static bool IsHorizontalBoxDrawing(int value) =>
+        value is 0x2500 or 0x2501 or 0x2504 or 0x2505 or 0x2508 or 0x2509 or 0x254C or 0x254D or 0x2550
+            or 0x2574 or 0x2576 or 0x2578 or 0x257A or 0x257C or 0x257E;
+
     // A single character between two numbers is an operation when it is on the list, a math symbol, a dash, or any other symbol or modifier
-    // symbol (box-drawing and broken-bar table borders excepted: "│ Yıl 3 │ 820.000.000 │" is a table row). A letter or a plain
+    // symbol (vertical box-drawing and broken-bar table borders excepted: "│ Yıl 3 │ 820.000.000 │" is a table row). A letter or a plain
     // punctuation mark is not: "3 a 5" and "3, 5" are not operations.
     private static bool IsOperator(Rune rune)
     {
@@ -46,6 +54,11 @@ internal static partial class AssistantNumbers
         }
 
         var category = Rune.GetUnicodeCategory(rune);
+        if (IsHorizontalBoxDrawing(rune.Value))
+        {
+            return true;
+        }
+
         if (rune.Value is '|' or 0xA6 or (>= 0x2500 and <= 0x2570) or (>= 0x2574 and <= 0x257F))
         {
             return false;
