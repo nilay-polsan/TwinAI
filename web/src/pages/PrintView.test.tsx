@@ -99,6 +99,31 @@ describe('Yazdırma görünümü (spec 0075)', () => {
     }
   });
 
+  // CB-5: an empty form must not reach the paper, a result must
+  it('hides the compare, aging and prepayment sections from the printout while they have no result, and shows them once they do', async () => {
+    renderApp();
+    await calculatePlan();
+    const titles = ['Yöntem karşılaştırması', 'Alacak yaşlandırması', 'Ek ödeme simülasyonu'];
+    for (const title of titles) {
+      const section = screen.getByRole('heading', { name: title }).closest('section');
+      expect(section).toHaveClass('print:hidden');
+    }
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yöntemleri karşılaştır' }));
+    await screen.findByRole('table', { name: 'Yöntem karşılaştırması' });
+    await userEvent.type(await screen.findByLabelText('Kaçıncı ay (bugün)'), '3');
+    await userEvent.type(await screen.findByLabelText('Bugüne dek ödenen (TRY)'), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Yaşlandırmayı hesapla' }));
+    await screen.findByRole('table', { name: 'Gecikme dilimleri' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ek ödemeyi hesapla' }));
+    await screen.findByRole('table', { name: 'Ek ödemeli ödeme planı' });
+
+    for (const title of titles) {
+      const section = screen.getByRole('heading', { name: title }).closest('section');
+      expect(section).not.toHaveClass('print:hidden');
+    }
+  });
+
   // CB-3: white text on a gradient would vanish on paper (browsers do not print backgrounds by default)
   it('turns the gradient header and the summary tiles into dark text on white for print', async () => {
     renderApp();
