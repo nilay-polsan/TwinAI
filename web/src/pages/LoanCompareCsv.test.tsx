@@ -147,4 +147,19 @@ describe('Ek ödemeli plan CSV (spec 0074, CB-2, CB-3)', () => {
     );
     expect(server.requests).toHaveLength(before);
   });
+
+  it('keeps no download of the old plan once the loan it was made for is changed', async () => {
+    renderApp();
+    await prepay();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ek ödemeli planı CSV olarak indir' }),
+    );
+    expect(await screen.findByText('Dosya indirildi.')).toBeTruthy();
+
+    const term = screen.getByLabelText(/Vade/);
+    await userEvent.clear(term);
+    await userEvent.type(term, '3');
+    expect(screen.queryByText('Dosya indirildi.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ek ödemeli planı CSV olarak indir' })).toBeNull();
+  });
 });

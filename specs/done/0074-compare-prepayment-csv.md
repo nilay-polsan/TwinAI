@@ -1,6 +1,6 @@
 # Spec 0074 — Yöntem karşılaştırma ve ek ödemeli plan CSV olarak indirilir (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0074-plan.md`
 - Self-critique: done
