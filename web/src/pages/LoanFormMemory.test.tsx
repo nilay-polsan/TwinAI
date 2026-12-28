@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../App';
@@ -129,5 +129,75 @@ describe('Borçlanma girdileri oturum boyunca hatırlanır (spec 0063)', () => {
     expect(
       server.requests.every((r) => !JSON.stringify(r.body ?? '').includes('twin.loan.form')),
     ).toBe(true);
+  });
+});
+
+describe('Kayıtlı form oturumla birlikte gider (spec 0067)', () => {
+  // CB-1: the session ends on the server side (401), not by the Çıkış button.
+  it('clears the remembered form when a request is answered with 401', async () => {
+    renderApp();
+    await replace('Anapara (TRY)', '88888');
+    expect(sessionStorage.getItem(LOAN_FORM_KEY)).not.toBeNull();
+
+    server.signedIn = false;
+    await userEvent.click(await screen.findByRole('button', { name: 'Hesapla' }));
+
+    expect(await screen.findByRole('heading', { name: 'Giriş' })).toBeInTheDocument();
+    expect(sessionStorage.getItem(LOAN_FORM_KEY)).toBeNull();
+  });
+
+  // CB-2: someone else signs in on the same tab.
+  it('clears a remembered form when a sign-in succeeds', async () => {
+    server.signedIn = false;
+    renderApp('/');
+    const username = await screen.findByLabelText('Kullanıcı adı');
+    // The start-up check (/api/auth/me) answers 401 and clears; the form is put back afterwards.
+    sessionStorage.setItem(
+      LOAN_FORM_KEY,
+      JSON.stringify({
+        v: 1,
+        form: {
+          principal: '99999',
+          rate: '2',
+          period: 'monthly',
+          term: '12',
+          method: 'annuity',
+          interestKind: 'compound',
+          startDate: '',
+        },
+      }),
+    );
+
+    await userEvent.type(username, 'admin');
+    await userEvent.type(screen.getByLabelText('Parola'), 'secret{Enter}');
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem(LOAN_FORM_KEY)).toBeNull();
+    });
+  });
+
+  // CB-3: a wrong password does not destroy the form.
+  it('keeps the remembered form when the sign-in fails', async () => {
+    server.signedIn = false;
+    renderApp('/');
+    const username = await screen.findByLabelText('Kullanıcı adı');
+    sessionStorage.setItem(LOAN_FORM_KEY, '{"v":1,"form":{}}');
+
+    await userEvent.type(username, 'admin');
+    await userEvent.type(screen.getByLabelText('Parola'), 'yanlis{Enter}');
+
+    await screen.findByRole('alert');
+    expect(sessionStorage.getItem(LOAN_FORM_KEY)).toBe('{"v":1,"form":{}}');
+  });
+
+  // CB-2: the page refresh with a live session is not a sign-in.
+  it('keeps the form when the page is reopened with a live session', async () => {
+    const first = renderApp();
+    await replace('Anapara (TRY)', '44444');
+    first.unmount();
+
+    renderApp();
+
+    expect(await screen.findByLabelText('Anapara (TRY)')).toHaveValue('44444');
   });
 });

@@ -27,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     setUnauthorizedHandler(() => {
+      clearLoanForm(); // Spec 0067: a session ended by the server takes the remembered form with it.
       setState({ status: 'anonymous' });
     });
     api.me().then(
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (username: string, password: string) => {
     const user = await api.login(username, password);
+    clearLoanForm(); // Spec 0067: a new sign-in never sees the previous session's form.
     setState({ status: 'authenticated', username: user.username });
   }, []);
 
