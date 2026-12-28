@@ -309,6 +309,50 @@ public class AssistantNumberSeparatorTests
     [InlineData("Fon 3 a 5 TRY.")]
     public async Task BorderAndLetter_AreNotOperators(string text) => await AssertAccepted(text);
 
+    // Spec 0072 (B-37): horizontal box-drawing lines (not table borders), a hyphen bullet, a katakana prolonged sound mark, a double
+    // vertical line, a swung dash, an overline and the Greek/Latin chi look-alikes of x are operations between two stored values.
+    [Theory]
+    [InlineData("─")]
+    [InlineData("━")]
+    [InlineData("┄")]
+    [InlineData("┅")]
+    [InlineData("┈")]
+    [InlineData("┉")]
+    [InlineData("╌")]
+    [InlineData("╍")]
+    [InlineData("═")]
+    [InlineData("╴")]
+    [InlineData("╶")]
+    [InlineData("╸")]
+    [InlineData("╺")]
+    [InlineData("╼")]
+    [InlineData("╾")]
+    [InlineData("⁃")]
+    [InlineData("ー")]
+    [InlineData("‖")]
+    [InlineData("⁓")]
+    [InlineData("‾")]
+    [InlineData("χ")]
+    [InlineData("Χ")]
+    [InlineData("ꭓ")]
+    public async Task HorizontalBoxDrawingAndLookAlikes_AreRefused(string symbol)
+    {
+        await AssertRefused($"820.000.000 {symbol} 770.000.000 TRY.");
+        await AssertRefused($"3 {symbol} 5 TRY.");
+    }
+
+    // Spec 0072: the table cell border exception is the vertical (and corner/junction) pieces only.
+    [Theory]
+    [InlineData("| Yıl 3 | 820.000.000 |")]
+    [InlineData("¦ Yıl 3 ¦ 820.000.000 ¦")]
+    [InlineData("│ Yıl 3 │ 820.000.000 │")]
+    [InlineData("┃ Yıl 3 ┃ 820.000.000 ┃")]
+    [InlineData("║ Yıl 3 ║ 820.000.000 ║")]
+    [InlineData("┊ Yıl 3 ┊ 820.000.000 ┊")]
+    [InlineData("╎ Yıl 3 ╎ 820.000.000 ╎")]
+    [InlineData("┼ Yıl 3 ┼ 820.000.000 ┼")]
+    public async Task VerticalTableBorders_AreStillNotOperators(string text) => await AssertAccepted(text);
+
     // Review round 2 #2: a dot-grouped number right after the label is one chain like a space-grouped one.
     [Theory]
     [InlineData("Yıl 1 820.000.000 TRY.")]
