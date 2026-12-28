@@ -9,10 +9,12 @@ import {
   type LoanPrepaymentInput,
 } from '../lib/api';
 import { formatMoney } from '../lib/format';
+import { PREPAYMENT_FILE_NAME, prepaymentCsv } from '../lib/loanCsv';
 import { moneyReading, normalizeMoney, normalizeNumber } from '../lib/inputs';
 import { tr } from '../lib/tr';
 import { ProjectionNote } from './Badges';
 import { ChoiceGroup } from './ChoiceGroup';
+import { CsvDownloadButton } from './CsvDownloadButton';
 import { Field } from './Field';
 import { ScrollHint } from './ScrollHint';
 
@@ -270,6 +272,11 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
             </table>
           </div>
           <ScrollHint />
+          <CsvDownloadButton
+            label={tr.csv.prepayment.button}
+            fileName={PREPAYMENT_FILE_NAME}
+            text={prepaymentCsv(result, wire().extraMonth, wire().extraTry)}
+          />
         </div>
       )}
     </section>

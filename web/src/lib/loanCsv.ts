@@ -1,4 +1,4 @@
-import type { LoanAging, LoanSchedule, LoanYear } from './api';
+import type { LoanAging, LoanPrepayment, LoanSchedule, LoanYear } from './api';
 import { toCsv } from './csv';
 import { formatDate, roundMoneyText as money } from './format';
 import { tr } from './tr';
@@ -6,6 +6,8 @@ import { tr } from './tr';
 export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
 export const AGING_FILE_NAME = 'yaslandirma.csv';
 export const YEARLY_FILE_NAME = 'yillik-ozet.csv';
+export const COMPARE_FILE_NAME = 'yontem-karsilastirma.csv';
+export const PREPAYMENT_FILE_NAME = 'ek-odemeli-plan.csv';
 
 /** BR-8: a file that leaves the screen carries the same assumption note as the screen (the sample-data line was dropped by spec 0059). */
 function notes(): string[][] {
@@ -110,5 +112,62 @@ export function yearlyCsv(
       money(r.paymentTry),
       money(r.endingBalanceTry),
     ]),
+  ]);
+}
+
+/**
+ * Spec 0074: the method comparison as the CSV text, the rows in the fixed order the screen shows them (identity, never a ranking, spec 0002).
+ * The screen always names the interest kind, so the file does too; a simple-interest comparison carries the screen's note about the two equal rows.
+ * Nothing is computed here: first and last instalment and the totals are the server's figures.
+ */
+export function compareCsv(schedules: LoanSchedule[], interestKind?: 'simple'): string {
+  const t = tr.loan.compare;
+  const c = t.table;
+  const simple = interestKind === 'simple';
+  return toCsv([
+    ...notes(),
+    [tr.csv.compare.interestKind, tr.loan.kinds[simple ? 'simple' : 'compound']],
+    ...(simple ? [[t.simpleNote]] : []),
+    [],
+    [c.method, c.first, c.last, c.interest, c.total],
+    ...schedules.map((s) => [
+      tr.loan.methods[s.method],
+      money(s.rows[0]?.installmentTry ?? ''),
+      money(s.rows.at(-1)?.installmentTry ?? ''),
+      money(s.totals.totalInterestTry),
+      money(s.totals.totalPaymentTry),
+    ]),
+  ]);
+}
+
+/**
+ * Spec 0074: the plan with an extra payment as the CSV text: what was asked (method, effect, month and amount of the calculation the figures belong to),
+ * the plan as the screen shows it (the extra-payment cell stays empty in a month without one) and the four totals. Nothing is computed here.
+ */
+export function prepaymentCsv(plan: LoanPrepayment, extraMonth: string, extraTry: string): string {
+  const p = tr.loan.prepay;
+  const c = p.table;
+  const effect = plan.effect === 'shortenTerm' ? p.effect.shorten : p.effect.lower;
+  return toCsv([
+    ...notes(),
+    [tr.csv.prepayment.method, tr.loan.methods[plan.method]],
+    [tr.csv.prepayment.effect, effect],
+    [p.fields.month, extraMonth],
+    [p.fields.amount, money(extraTry)],
+    [],
+    [c.month, c.installment, c.interest, c.principal, c.extra, c.remaining],
+    ...plan.rows.map((r) => [
+      String(r.month),
+      money(r.installmentTry),
+      money(r.interestTry),
+      money(r.principalTry),
+      r.extraPaymentTry === '0' ? '' : money(r.extraPaymentTry),
+      money(r.remainingTry),
+    ]),
+    [],
+    [p.totals.monthsSaved, String(plan.monthsSaved)],
+    [`${p.totals.interestDifference} (TRY)`, money(plan.totals.interestDifferenceTry)],
+    [`${p.totals.newInterest} (TRY)`, money(plan.totals.totalInterestTry)],
+    [`${p.totals.newPayment} (TRY)`, money(plan.totals.totalPaymentTry)],
   ]);
 }

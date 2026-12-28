@@ -1,8 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import { ApiError, NetworkError, api, type LoanInput, type LoanSchedule } from '../lib/api';
 import { formatMoney } from '../lib/format';
+import { COMPARE_FILE_NAME, compareCsv } from '../lib/loanCsv';
 import { tr } from '../lib/tr';
 import { ProjectionNote } from './Badges';
+import { CsvDownloadButton } from './CsvDownloadButton';
 import { ScrollHint } from './ScrollHint';
 
 const BUTTON =
@@ -89,7 +91,10 @@ export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
             {loan.interestKind === 'simple' && (
               <p className="text-sm text-slate-700">{t.simpleNote}</p>
             )}
-            <CompareTable schedules={current.schedules} />
+            <CompareTable
+              schedules={current.schedules}
+              interestKind={loan.interestKind === 'simple' ? 'simple' : undefined}
+            />
           </>
         )}
       </div>
@@ -97,7 +102,13 @@ export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
   );
 }
 
-function CompareTable({ schedules }: { schedules: LoanSchedule[] }) {
+function CompareTable({
+  schedules,
+  interestKind,
+}: {
+  schedules: LoanSchedule[];
+  interestKind?: 'simple';
+}) {
   const c = tr.loan.compare.table;
   return (
     <>
@@ -155,6 +166,11 @@ function CompareTable({ schedules }: { schedules: LoanSchedule[] }) {
         </table>
       </div>
       <ScrollHint />
+      <CsvDownloadButton
+        label={tr.csv.compare.button}
+        fileName={COMPARE_FILE_NAME}
+        text={compareCsv(schedules, interestKind)}
+      />
     </>
   );
 }
