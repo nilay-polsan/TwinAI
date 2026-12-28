@@ -78,14 +78,11 @@ export function formatExact(text: string): string {
   return `${whole},${frac.padEnd(2, '0')}`;
 }
 
-/**
- * Spec 0053: a ratio text from the API ("0.2682…") as a percentage ("%26,82"), by moving the decimal point two places in the TEXT and
- * rounding it like money (two decimals, half to even): the ratio never passes through a floating-point number and nothing is computed.
- */
-export function formatRatioAsPercent(ratio: string): string {
+/** A ratio text ("0.2682…") with its decimal point moved two places to the right in the TEXT ("26.82…"); null when it is not a plain decimal. */
+function shiftRatioToPercentText(ratio: string): string | null {
   const match = DECIMAL_TEXT.exec(ratio.trim());
   if (!match) {
-    return ratio;
+    return null;
   }
   const sign = match[1] ?? '';
   const intPart = match[2] ?? '0';
@@ -93,5 +90,24 @@ export function formatRatioAsPercent(ratio: string): string {
   const point = intPart.length + 2;
   const padded = digits.padEnd(point, '0');
   const rest = padded.slice(point);
-  return `%${formatMoney(`${sign}${padded.slice(0, point)}${rest === '' ? '' : `.${rest}`}`)}`;
+  return `${sign}${padded.slice(0, point)}${rest === '' ? '' : `.${rest}`}`;
+}
+
+/**
+ * Spec 0053: a ratio text from the API ("0.2682…") as a percentage ("%26,82"), by moving the decimal point two places in the TEXT and
+ * rounding it like money (two decimals, half to even): the ratio never passes through a floating-point number and nothing is computed.
+ */
+export function formatRatioAsPercent(ratio: string): string {
+  const shifted = shiftRatioToPercentText(ratio);
+  return shifted === null ? ratio : `%${formatMoney(shifted)}`;
+}
+
+/**
+ * Spec 0077: the same percentage as `formatRatioAsPercent` (decimal point moved in the text, two decimals, half to even) written as plain text
+ * for a file, without the percent sign: "0.2682417945…" -> "26.82". A text that is not a decimal figure is returned as it came. The CSV
+ * writer turns the point into a decimal comma.
+ */
+export function roundRatioAsPercentText(ratio: string): string {
+  const shifted = shiftRatioToPercentText(ratio);
+  return shifted === null ? ratio : roundMoneyText(shifted);
 }

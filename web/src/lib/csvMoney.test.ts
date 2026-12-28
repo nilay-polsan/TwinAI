@@ -154,7 +154,7 @@ describe('the three CSVs write money with two decimals (spec 0066 CB-1, CB-2)', 
     const lines = parse(text);
 
     expect(lines).toContainEqual(['1', '12', '100,00', '974,87', '1100,50', '9025,13']);
-    expect(text).toContain('Efektif yıllık faiz (oran);0,268241794562545318301696\r\n');
+    expect(text).toContain('Efektif yıllık faiz (%);26,82\r\n');
   });
 
   it('a text that is not a decimal figure is still guarded as a formula, not rounded', () => {

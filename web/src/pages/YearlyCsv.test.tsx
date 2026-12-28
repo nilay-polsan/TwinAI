@@ -72,7 +72,7 @@ describe('Yıllık özet CSV (spec 0062, CB-2)', () => {
     expect(downloads).toHaveLength(1);
     expect(downloads[0]).toMatch(/^yillik-ozet\.csv\|blob:test\/1$/);
     const text = await lastText();
-    expect(text).toContain('Efektif yıllık faiz (oran);0,268241794562545318301696');
+    expect(text).toContain('Efektif yıllık faiz (%);26,82');
     expect(text).toContain('Yıl;Ay sayısı;Faiz (TRY);Anapara (TRY);Ödeme (TRY);');
     expect(text).toContain('1;12;100,50;1000,00;1100,50;');
     expect(text.split('\r\n').filter((l) => /^\d+;/.test(l))).toHaveLength(3);
