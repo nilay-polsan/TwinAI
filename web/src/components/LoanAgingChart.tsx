@@ -30,7 +30,7 @@ export function LoanAgingChart({ buckets }: { buckets: LoanAgingBucket[] }) {
   );
 
   return (
-    <figure className="flex flex-col gap-2">
+    <figure className="flex flex-col gap-2 print:break-inside-avoid">
       <figcaption className="text-sm font-medium text-slate-800">
         {tr.loan.aging.chart.title}
       </figcaption>

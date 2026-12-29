@@ -51,7 +51,7 @@ export function LoanBalanceChart({ rows }: { rows: LoanRow[] }) {
   const gridY = [0, 1, 2, 3].map((i) => TOP + (PLOT_HEIGHT / 3) * i);
 
   return (
-    <figure className="flex flex-col gap-3">
+    <figure className="flex flex-col gap-3 print:break-inside-avoid">
       <figcaption className="text-sm font-semibold text-violet-900">
         {tr.loan.chart.title}
       </figcaption>
