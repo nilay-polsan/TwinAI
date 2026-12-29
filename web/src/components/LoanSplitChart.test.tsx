@@ -121,7 +121,7 @@ describe('Aylık ödemenin dağılımı grafiği (spec 0079)', () => {
       row(12, '1234.5', '10', '1224.5'),
     ]);
     const texts = Array.from(svg.querySelectorAll('text')).map((t) => t.textContent);
-    expect(texts).toEqual(['1.234,50', '1. ay', '12. ay']);
+    expect(texts).toEqual(['En yüksek taksit: 1.234,50', '1. ay', '12. ay']);
   });
 
   it('names the chart with the first and the last month shares as the server wrote them', () => {
@@ -193,7 +193,7 @@ describe('Aylık ödemenin dağılımı grafiği (spec 0079)', () => {
     expect(svg.querySelector('polygon')).toBeNull();
     // one month is named once, not as the start and the end of a range
     expect(Array.from(svg.querySelectorAll('text')).map((t) => t.textContent)).toEqual([
-      '10.500,00',
+      'En yüksek taksit: 10.500,00',
       '1. ay',
     ]);
     const interest = svg.querySelector('rect[data-bar="interest"]');

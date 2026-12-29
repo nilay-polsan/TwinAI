@@ -150,7 +150,7 @@ export function LoanSplitChart({ rows }: { rows: LoanRow[] }) {
           </>
         )}
         <text x={LEFT} y={TOP - 10} fontSize="11" fontWeight="600" fill="#334155">
-          {formatMoney(highest.installmentTry)}
+          {tr.loan.splitChart.highest(formatMoney(highest.installmentTry))}
         </text>
         <text x={LEFT} y={HEIGHT - 12} fontSize="11" fill="#334155">
           {tr.loan.chart.month(first.month)}

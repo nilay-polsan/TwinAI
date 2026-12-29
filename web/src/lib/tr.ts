@@ -174,6 +174,8 @@ export const tr = {
       month: (month: number, interest: string, principal: string) =>
         `${String(month)}. ay faiz ${interest} TRY, anapara ${principal} TRY`,
       label: (parts: string) => `Aylık ödemenin faiz ve anapara payı: ${parts}`,
+      /** The one number on the chart: the highest instalment, so the dashed top line is not read as something else. */
+      highest: (amount: string) => `En yüksek taksit: ${amount}`,
     },
     aging: {
       title: 'Alacak yaşlandırması',
