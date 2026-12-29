@@ -43,12 +43,18 @@ export function agingSummaryRows(input: LoanAgingInput): SummaryRow[] {
   ];
 }
 
-/** What the extra payment on screen was asked (spec 0080, CB-3): the month, the amount and the effect. */
+/**
+ * What the extra payment on screen was asked (spec 0080, CB-3): the month, the amount and the effect. Spec 0083: with several, a month and an amount for each,
+ * in order, the second and later ones numbered like on screen, and the effect once.
+ */
 export function prepaymentSummaryRows(input: LoanPrepaymentInput): SummaryRow[] {
   const t = tr.loan.prepay;
+  const payments = input.prepayments ?? [{ month: input.extraMonth, amount: input.extraTry }];
   return [
-    [t.fields.month, input.extraMonth],
-    [t.fields.amount, formatExact(input.extraTry)],
+    ...payments.flatMap((p, i): SummaryRow[] => [
+      [i === 0 ? t.fields.month : t.nth.month(i + 1), p.month],
+      [i === 0 ? t.fields.amount : t.nth.amount(i + 1), formatExact(p.amount)],
+    ]),
     [t.effect.legend, input.effect === 'shortenTerm' ? t.effect.shorten : t.effect.lower],
   ];
 }

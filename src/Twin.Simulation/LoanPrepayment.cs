@@ -26,3 +26,6 @@ public sealed record LoanPrepayment(
     decimal TotalInterestTry,
     decimal TotalPaymentTry,
     decimal InterestDifferenceTry);
+
+/// <summary>One extra payment (spec 0083): its amount, made at the end of <paramref name="Month"/> after that month's instalment.</summary>
+public sealed record ExtraPayment(int Month, decimal AmountTry);
