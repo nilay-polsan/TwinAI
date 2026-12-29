@@ -110,6 +110,8 @@ export const tr = {
     annualNote: 'Yıllık oran nominal sayılır, aylık = yıllık / 12.',
     /** Spec 0064: shown under every horizontally scrollable table on narrow screens. */
     scrollHint: 'Tabloyu yana kaydırarak tüm sütunları görebilirsiniz.',
+    /** Spec 0075: the button that opens the browser's print dialog for the result on screen. */
+    print: { button: 'Yazdır' },
     fields: {
       principal: 'Anapara (TRY)',
       rate: 'Faiz oranı (%)',

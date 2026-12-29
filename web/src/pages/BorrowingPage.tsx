@@ -10,6 +10,7 @@ import { LoanPrepaymentPanel } from '../components/LoanPrepaymentPanel';
 import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
 import { LoanYearlyTable } from '../components/LoanYearlyTable';
+import { PrintButton } from '../components/PrintButton';
 import {
   ApiError,
   NetworkError,
@@ -55,14 +56,14 @@ const PRIMARY_BUTTON =
 
 // The glass card every block of the page sits on (spec 0041): at least 80 % white with a blur, so the text inside keeps AA contrast.
 const CARD =
-  'relative overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-5 shadow-xl shadow-indigo-900/10 ring-1 ring-slate-900/5 backdrop-blur-xl md:p-6';
+  'relative overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-5 shadow-xl shadow-indigo-900/10 ring-1 ring-slate-900/5 backdrop-blur-xl md:p-6 print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none print:ring-0 print:backdrop-blur-none';
 
 /** A thin gradient line along the top edge of a card; decorative. The classes are written out in full so Tailwind finds them. */
 function CardAccent({ from, via, to }: { from: string; via: string; to: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r ${from} ${via} ${to}`}
+      className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r ${from} ${via} ${to} print:hidden`}
     />
   );
 }
@@ -198,17 +199,21 @@ export function BorrowingPage() {
 
   return (
     <div className="relative isolate mx-auto flex max-w-6xl flex-col gap-6">
-      <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-fuchsia-700 via-violet-700 to-indigo-700 p-6 text-white shadow-xl shadow-violet-600/25 md:p-8">
+      <header className="relative overflow-hidden rounded-3xl bg-linear-to-br from-fuchsia-700 via-violet-700 to-indigo-700 p-6 text-white shadow-xl shadow-violet-600/25 md:p-8 print:rounded-none print:bg-none print:bg-white print:p-0 print:text-slate-900 print:shadow-none">
         <div className="relative flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{tr.loan.title}</h1>
           </div>
-          <p className="max-w-2xl text-white">{tr.loan.intro}</p>
-          <ProjectionNote className="text-white" />
+          <p className="max-w-2xl text-white print:text-slate-800">{tr.loan.intro}</p>
+          <ProjectionNote className="text-white print:text-slate-700" />
         </div>
       </header>
 
-      <form onSubmit={calculate} className={`${CARD} grid gap-5 lg:grid-cols-3`} noValidate>
+      <form
+        onSubmit={calculate}
+        className={`${CARD} grid gap-5 lg:grid-cols-3 print:hidden`}
+        noValidate
+      >
         <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-indigo-500" />
         <Field
           label={tr.loan.fields.principal}
@@ -334,6 +339,11 @@ export function BorrowingPage() {
               {tr.loan.resultsTitle}
             </h2>
             <ProjectionNote />
+            {result && (
+              <span className="ml-auto">
+                <PrintButton />
+              </span>
+            )}
           </div>
           {calculating && (
             <p role="status" aria-live="polite">

@@ -6,7 +6,7 @@ import { ProjectionNote } from './Badges';
 import { ScrollHint } from './ScrollHint';
 
 const BUTTON =
-  'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-700 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
+  'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-700 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70 print:hidden';
 
 // The fixed order of the rows: identity only, never a ranking (spec 0002).
 const METHODS = ['annuity', 'equalPrincipal', 'bullet'] as const;
@@ -61,7 +61,10 @@ export function LoanMethodCompare({ loan }: { loan: LoanInput }) {
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+    <section
+      aria-labelledby={titleId}
+      className={`flex flex-col gap-3${current && 'schedules' in current ? '' : ' print:hidden'}`}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <h2 id={titleId} className="text-xl font-semibold tracking-tight">
           {t.title}
@@ -105,7 +108,7 @@ function CompareTable({ schedules }: { schedules: LoanSchedule[] }) {
         role="region"
         aria-label={c.scrollRegion}
         tabIndex={0}
-        className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        className="overflow-auto rounded-2xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 print:max-h-none print:overflow-visible"
       >
         <table className="w-full min-w-xl border-collapse text-right tabular-nums">
           <caption className="sr-only">{c.caption}</caption>
@@ -132,7 +135,7 @@ function CompareTable({ schedules }: { schedules: LoanSchedule[] }) {
             {schedules.map((schedule) => (
               <tr
                 key={schedule.method}
-                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70"
+                className="border-b border-slate-100 last:border-b-0 hover:bg-violet-50/70 print:break-inside-avoid"
               >
                 <th scope="row" className="px-3 py-2 text-left font-medium xl:px-4">
                   {tr.loan.methods[schedule.method]}
