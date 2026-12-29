@@ -35,7 +35,7 @@ export function LoanScheduleTable({
           className={`w-full ${dated ? 'min-w-2xl' : 'min-w-lg'} border-collapse text-right tabular-nums`}
         >
           <caption className="sr-only">{c.caption}</caption>
-          <thead className="sticky top-0">
+          <thead className="sticky top-0 print:static">
             <tr className="border-b border-slate-200 bg-linear-to-r from-indigo-50 via-violet-50 to-fuchsia-50 text-sm text-slate-800">
               <th scope="col" className="px-4 py-2.5 text-left whitespace-nowrap">
                 {c.month}
