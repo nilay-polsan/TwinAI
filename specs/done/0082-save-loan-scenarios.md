@@ -1,6 +1,6 @@
 # Spec 0082 — Borç senaryosu kaydetme (Borçlanma girdilerini adlandırıp sunucuda saklama)
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0082-plan.md`
 - Self-critique: done
@@ -74,24 +74,24 @@ none — bu spec yalnızca sunucu tarafı (API, kalıcılık, yetki). Ekran ayr�
 ## Acceptance criteria
 Yalnızca bu spec'in (sunucu tarafı) kriterleri. Sayı 8-10'u aştığı için **arayüz ayrı spec'e bölünür** (bkz. soru 9).
 
-- [ ] AC-1 — `POST /api/loan-scenarios` geçerli ad ve geçerli borç girdisiyle `201` döner; yanıt `id`, `name` (kırpılmış), `createdUtc`, `source` (`Synthetic`) ve kaydedilen girdiyi taşır; plan/sonuç alanı yoktur.
-- [ ] AC-2 — Geçersiz borç girdisi (aralık dışı, bilinmeyen yöntem/dönem/faiz türü, bozuk tarih) `400` ile, `/api/loan/schedule`'ın verdiği alan hata kodlarıyla reddedilir; hiçbir şey saklanmaz.
-- [ ] AC-3 — Ad kuralları Simülasyon senaryo adıyla aynıdır (kırpma, boş, > 100, denetim karakteri, görünmez biçim karakteri) ve ad temizlenmez, reddedilir.
-- [ ] AC-4 — Aynı kullanıcıda aynı ad ikinci kez `nameTaken` ile reddedilir ve ilk kaydın üzerine yazılmaz; **başka kullanıcı** aynı adı kullanabilir.
-- [ ] AC-5 — `GET /api/loan-scenarios` yalnızca çağıranın kayıtlarını, en yeni önce, `{ id, name, createdUtc }` olarak verir; başka kullanıcının kaydı listede yoktur.
-- [ ] AC-6 — `GET /api/loan-scenarios/{id}` kaydedilen girdiyi **değer olarak birebir, metin olarak** döner (ör. oran `"0.123456"` 6 ondalık yuvarlanmaz, `"0.0300"` `"0.03"` okunur, `startDate` aynı); 6 ondalıktan fazla oran motor tarafından reddedilir ve hiçbir şey saklanmaz; yeniden başlatma sonrasında da aynıdır.
-- [ ] AC-7 — Başka kullanıcının kaydını açmak ya da silmek `404` verir (var olmayan kimlikle aynı yanıt); kayıt değişmez.
-- [ ] AC-8 — `DELETE /api/loan-scenarios/{id}` kendi kaydını siler (`204`), sonra aç `404`, liste kaydı içermez; aynı adla yeniden kaydetmek mümkündür.
-- [ ] AC-9 — Kullanıcı başına kayıt sınırı (50) dolunca `loanScenarioLimit` ile reddedilir; silince yeniden kaydedilebilir.
-- [ ] AC-10 — Tüm uç noktalar oturum ister (anonim 401) ve `POST`/`DELETE` geçerli CSRF belirteci ister; ad ve girdi değerleri hiçbir günlük satırında yazılmaz.
-- [ ] AC-11 — `PB`: Simülasyon senaryo uçları (`/api/scenarios*`), `/api/loan/*` uçları ve gövde sınırı davranışı değişmez; mevcut testlerin hiçbir assert'i değişmez.
+- [x] AC-1 — `POST /api/loan-scenarios` geçerli ad ve geçerli borç girdisiyle `201` döner; yanıt `id`, `name` (kırpılmış), `createdUtc`, `source` (`Synthetic`) ve kaydedilen girdiyi taşır; plan/sonuç alanı yoktur.
+- [x] AC-2 — Geçersiz borç girdisi (aralık dışı, bilinmeyen yöntem/dönem/faiz türü, bozuk tarih) `400` ile, `/api/loan/schedule`'ın verdiği alan hata kodlarıyla reddedilir; hiçbir şey saklanmaz.
+- [x] AC-3 — Ad kuralları Simülasyon senaryo adıyla aynıdır (kırpma, boş, > 100, denetim karakteri, görünmez biçim karakteri) ve ad temizlenmez, reddedilir.
+- [x] AC-4 — Aynı kullanıcıda aynı ad ikinci kez `nameTaken` ile reddedilir ve ilk kaydın üzerine yazılmaz; **başka kullanıcı** aynı adı kullanabilir.
+- [x] AC-5 — `GET /api/loan-scenarios` yalnızca çağıranın kayıtlarını, en yeni önce, `{ id, name, createdUtc }` olarak verir; başka kullanıcının kaydı listede yoktur.
+- [x] AC-6 — `GET /api/loan-scenarios/{id}` kaydedilen girdiyi **değer olarak birebir, metin olarak** döner (ör. oran `"0.123456"` 6 ondalık yuvarlanmaz, `"0.0300"` `"0.03"` okunur, `startDate` aynı); 6 ondalıktan fazla oran motor tarafından reddedilir ve hiçbir şey saklanmaz; yeniden başlatma sonrasında da aynıdır.
+- [x] AC-7 — Başka kullanıcının kaydını açmak ya da silmek `404` verir (var olmayan kimlikle aynı yanıt); kayıt değişmez.
+- [x] AC-8 — `DELETE /api/loan-scenarios/{id}` kendi kaydını siler (`204`), sonra aç `404`, liste kaydı içermez; aynı adla yeniden kaydetmek mümkündür.
+- [x] AC-9 — Kullanıcı başına kayıt sınırı (50) dolunca `loanScenarioLimit` ile reddedilir; silince yeniden kaydedilebilir.
+- [x] AC-10 — Tüm uç noktalar oturum ister (anonim 401) ve `POST`/`DELETE` geçerli CSRF belirteci ister; ad ve girdi değerleri hiçbir günlük satırında yazılmaz.
+- [x] AC-11 — `PB`: Simülasyon senaryo uçları (`/api/scenarios*`), `/api/loan/*` uçları ve gövde sınırı davranışı değişmez; mevcut testlerin hiçbir assert'i değişmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done (hassas alan: **her düzeltme diff'i** yeniden review); real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated: `docs/security.md` (yeni uçlar, sahiplik, sınır, kişisel veri notu), `docs/domain.md` (yeni terim ve BR), `docs/architecture.md` gerekiyorsa
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done (hassas alan: **her düzeltme diff'i** yeniden review); real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated: `docs/security.md` (yeni uçlar, sahiplik, sınır, kişisel veri notu), `docs/domain.md` (yeni terim ve BR), `docs/architecture.md` gerekiyorsa
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## En büyük riskler
 1. **Sahiplik/IDOR:** Simülasyon örüntüsü sahipsiz; yeni tabloyu da sahipsiz kopyalamak çok kullanıcılı geçişte (ADR 0002) kimlik sızıntısı ve zor bir göç demektir. Öneri: `OwnerId` baştan zorunlu, her okuma/silme sahibe göre süzülür, başkasının kaydı `404`. Test: iki gerçek kullanıcı (Identity) ile.
