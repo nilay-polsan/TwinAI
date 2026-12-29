@@ -4,6 +4,7 @@ import { ChoiceGroup } from '../components/ChoiceGroup';
 import { Field } from '../components/Field';
 import { LoanAgingPanel } from '../components/LoanAgingPanel';
 import { LoanBalanceChart } from '../components/LoanBalanceChart';
+import { LoanSplitChart } from '../components/LoanSplitChart';
 import { LoanEffectiveRate } from '../components/LoanEffectiveRate';
 import { LoanMethodCompare } from '../components/LoanMethodCompare';
 import { LoanPrepaymentPanel } from '../components/LoanPrepaymentPanel';
@@ -366,7 +367,10 @@ export function BorrowingPage() {
             </div>
             <div className={`${CARD} self-start lg:col-span-12 xl:col-span-5`}>
               <CardAccent from="from-fuchsia-500" via="via-violet-500" to="to-sky-500" />
-              <LoanBalanceChart rows={result.rows} />
+              <div className="flex flex-col gap-8">
+                <LoanBalanceChart rows={result.rows} />
+                <LoanSplitChart rows={result.rows} />
+              </div>
             </div>
             <div className={`${CARD} lg:col-span-12 xl:col-span-7`}>
               <CardAccent from="from-sky-500" via="via-indigo-500" to="to-violet-500" />

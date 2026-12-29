@@ -166,6 +166,15 @@ export const tr = {
         `Kalan borç: ${String(from)}. ay ile ${String(to)}. ay arası`,
       month: (n: number) => `${String(n)}. ay`,
     },
+    splitChart: {
+      title: 'Aylık ödemenin dağılımı (TRY)',
+      interest: 'Faiz payı',
+      principal: 'Anapara payı',
+      /** One entry per month named in the label: "1. ay faiz 120,00 TRY, anapara 880,00 TRY". */
+      month: (month: number, interest: string, principal: string) =>
+        `${String(month)}. ay faiz ${interest} TRY, anapara ${principal} TRY`,
+      label: (parts: string) => `Aylık ödemenin faiz ve anapara payı: ${parts}`,
+    },
     aging: {
       title: 'Alacak yaşlandırması',
       intro:
