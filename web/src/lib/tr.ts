@@ -366,6 +366,16 @@ export const tr = {
       interestKind: 'Faiz türü',
       effective: 'Efektif yıllık faiz (%)',
     },
+    /** Spec 0074: the method comparison and the prepayment plan as files. */
+    compare: {
+      button: 'Yöntem karşılaştırmasını CSV olarak indir',
+      interestKind: 'Faiz türü',
+    },
+    prepayment: {
+      button: 'Ek ödemeli planı CSV olarak indir',
+      method: 'Yöntem',
+      effect: 'Ek ödemenin etkisi',
+    },
     downloaded: 'Dosya indirildi.',
   },
 };
