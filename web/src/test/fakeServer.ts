@@ -237,6 +237,7 @@ function loanPrepayment(body: unknown): Response {
     effect: string;
     extraMonth: string;
     extraTry: string;
+    prepayments?: { month: string; amount: string }[];
   };
   const bad = (field: string, message: string) =>
     json(
@@ -246,6 +247,13 @@ function loanPrepayment(body: unknown): Response {
         codes: { [field]: ['outOfRange'] },
       },
       400,
+    );
+  // Spec 0083: a list names the row that is wrong ("prepayments[1].month"), the way the server does.
+  const wrong = request.prepayments?.findIndex((p) => p.month === '99') ?? -1;
+  if (wrong >= 0)
+    return bad(
+      `prepayments[${String(wrong)}].month`,
+      'Ek ödeme ayı 1 ile vadenin bir eksiği arasında, önceki ek ödemelerden sonra kalan planın içinde ve bir öncekinden büyük olmalıdır.',
     );
   if (request.extraMonth === '99')
     return bad('extraMonth', 'Ek ödeme ayı 1 ile vadenin bir eksiği arasında olmalıdır.');

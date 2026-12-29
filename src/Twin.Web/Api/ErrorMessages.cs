@@ -39,6 +39,12 @@ internal static class ErrorMessages
         (ValidationCodes.OutOfRange, "extraTry") => "Ek ödeme 0'dan büyük olmalı ve o ayın sonundaki kalan anaparayı geçmemelidir.",
         (ValidationCodes.TooManyDecimals, "extraTry") => "Ek ödeme en çok 6 ondalık basamak içerebilir.",
         (InputErrorCodes.NotAnInteger, "extraMonth") => "Ek ödeme ayı tam sayı olmalıdır.",
+        (ValidationCodes.OutOfRange, "prepayments") => "Ek ödeme sayısı 1 ile 60 arasında olmalıdır.",
+        (InputErrorCodes.AmbiguousPrepayment, _) => "Ek ödemeler ya tek ay ve tutar alanıyla ya da liste olarak gönderilmelidir; ikisi birlikte olmaz.",
+        (ValidationCodes.OutOfRange, { } f) when IsItem(f, "month") => "Ek ödeme ayı 1 ile vadenin bir eksiği arasında, önceki ek ödemelerden sonra kalan planın içinde ve bir öncekinden büyük olmalıdır.",
+        (ValidationCodes.OutOfRange, { } f) when IsItem(f, "amount") => "Ek ödeme 0'dan büyük olmalı ve o ayın sonundaki kalan anaparayı geçmemelidir.",
+        (ValidationCodes.TooManyDecimals, { } f) when IsItem(f, "amount") => "Ek ödeme en çok 6 ondalık basamak içerebilir.",
+        (InputErrorCodes.NotAnInteger, { } f) when IsItem(f, "month") => "Ek ödeme ayı tam sayı olmalıdır.",
         (ValidationCodes.UnknownEffect, _) => "Ek ödemenin etkisi vadeyi kısaltmak ya da taksiti düşürmek olmalıdır.",
         (InputErrorCodes.InvalidInterestKind, _) => "Faiz türü bileşik ya da basit olmalıdır.",
         (ValidationCodes.OutOfRange, "interestKind") => "Faiz türü bileşik ya da basit olmalıdır.",
@@ -69,6 +75,9 @@ internal static class ErrorMessages
         (InputErrorCodes.ReferenceNotSelected, _) => "Referans senaryo seçilen senaryolardan biri olmalıdır.",
         _ => "Geçersiz değer.",
     };
+
+    /// <summary>A field of one extra payment in the list (spec 0083): <c>prepayments[1].month</c>.</summary>
+    private static bool IsItem(string field, string name) => field.StartsWith("prepayments[", StringComparison.Ordinal) && field.EndsWith("]." + name, StringComparison.Ordinal);
 
     /// <summary>413 ProblemDetails (spec 0012): a Turkish title and the stable code; nothing of the body, the path or an exception.</summary>
     public static IResult RequestTooLarge() =>

@@ -92,12 +92,22 @@ export interface LoanAging {
   };
 }
 
-/** What the loan prepayment endpoint receives (spec 0051): the loan, the month the extra payment is made at the end of, its amount and what it changes. */
-export interface LoanPrepaymentInput extends LoanInput {
-  extraMonth: string;
-  extraTry: string;
-  effect: 'shortenTerm' | 'lowerInstallment';
+/** One extra payment of the list (spec 0083): the month it is made at the end of and its amount, API text. */
+export interface PrepaymentItem {
+  month: string;
+  amount: string;
 }
+
+/**
+ * What the loan prepayment endpoint receives (spec 0051): the loan, the month the extra payment is made at the end of, its amount and what it changes.
+ * Spec 0083: several extra payments go as a list instead (never together with the single month and amount); one effect holds for all.
+ */
+export type LoanPrepaymentInput = LoanInput & {
+  effect: 'shortenTerm' | 'lowerInstallment';
+} & (
+    | { extraMonth: string; extraTry: string; prepayments?: undefined }
+    | { prepayments: PrepaymentItem[]; extraMonth?: undefined; extraTry?: undefined }
+  );
 
 export interface PrepaymentRow {
   month: number;

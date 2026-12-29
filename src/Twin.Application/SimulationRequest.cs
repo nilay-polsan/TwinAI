@@ -53,4 +53,5 @@ public static class InputErrorCodes
     public const string IncompleteLateRate = "incompleteLateRate";
     public const string InvalidInterestKind = "invalidInterestKind";
     public const string LoanScenarioLimit = "loanScenarioLimit";
+    public const string AmbiguousPrepayment = "ambiguousPrepayment";
 }
