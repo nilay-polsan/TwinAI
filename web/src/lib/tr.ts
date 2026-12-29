@@ -112,6 +112,14 @@ export const tr = {
     scrollHint: 'Tabloyu yana kaydırarak tüm sütunları görebilirsiniz.',
     /** Spec 0075: the button that opens the browser's print dialog for the result on screen. */
     print: { button: 'Yazdır' },
+    /** Spec 0080: the inputs a printed result was computed for (the form is hidden in print). */
+    printSummary: {
+      title: 'Girdi özeti',
+      rate: 'Faiz oranı',
+      annualNominal: 'Yıllık (nominal)',
+      startDate: 'Başlangıç tarihi',
+      lateRate: 'Gecikme faizi oranı',
+    },
     fields: {
       principal: 'Anapara (TRY)',
       rate: 'Faiz oranı (%)',

@@ -12,6 +12,7 @@ import { LoanScheduleTable } from '../components/LoanScheduleTable';
 import { LoanSummaryTiles } from '../components/LoanSummaryTiles';
 import { LoanYearlyTable } from '../components/LoanYearlyTable';
 import { PrintButton } from '../components/PrintButton';
+import { PrintInputSummary } from '../components/PrintInputSummary';
 import {
   ApiError,
   NetworkError,
@@ -22,6 +23,7 @@ import {
 } from '../lib/api';
 import { moneyReading, normalizeMoney, normalizeNumber, percentToRatio } from '../lib/inputs';
 import { loadLoanForm, saveLoanForm } from '../lib/loanFormMemory';
+import { loanSummaryRows } from '../lib/printSummary';
 import { tr } from '../lib/tr';
 
 const iconProps = {
@@ -352,6 +354,7 @@ export function BorrowingPage() {
             </p>
           )}
           {!result && !calculating && <p>{tr.loan.empty}</p>}
+          {result && shown && <PrintInputSummary rows={loanSummaryRows(shown.wire)} />}
         </div>
         {result && (
           <>
