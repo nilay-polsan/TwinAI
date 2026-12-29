@@ -11,11 +11,13 @@ import {
 import { formatMoney } from '../lib/format';
 import { PREPAYMENT_FILE_NAME, prepaymentCsv } from '../lib/loanCsv';
 import { moneyReading, normalizeMoney, normalizeNumber } from '../lib/inputs';
+import { prepaymentSummaryRows } from '../lib/printSummary';
 import { tr } from '../lib/tr';
 import { ProjectionNote } from './Badges';
 import { ChoiceGroup } from './ChoiceGroup';
 import { CsvDownloadButton } from './CsvDownloadButton';
 import { Field } from './Field';
+import { PrintInputSummary } from './PrintInputSummary';
 import { ScrollHint } from './ScrollHint';
 
 const BUTTON =
@@ -135,6 +137,7 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
       </div>
       <p className="text-slate-800">{t.intro}</p>
       <p className="text-sm text-slate-700">{t.rule}</p>
+      {result && <PrintInputSummary rows={prepaymentSummaryRows(wire())} />}
 
       <form onSubmit={calculate} className="grid gap-4 print:hidden sm:grid-cols-2" noValidate>
         <Field
