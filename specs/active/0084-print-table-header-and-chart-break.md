@@ -14,7 +14,7 @@ Yazdırmada (PDF) iki kusur var: (1) ödeme planı tablosunun başlık satırı 
 
 ## Changed behavior
 - [x] CB-1 — Ödeme planı tablosunun başlık satırı yazdırmada görünür ve sütun adlarını taşır. Başlık ekranda yapışkan (`sticky`) kalır; yazdırmada normal akışa döner (`print:static`).
-- [x] CB-2 — Grafik başlığı ve grafiği (`<figure>`: kalan borç ve faiz/anapara grafikleri) yazdırmada aynı sayfada kalır (`print:break-inside-avoid`); başlık tek başına sayfa sonunda kalmaz.
+- [x] CB-2 — Grafik başlığı ve grafiği (`<figure>`: kalan borç, faiz/anapara ve alacak yaşlandırması grafikleri) yazdırmada aynı sayfada kalır (`print:break-inside-avoid`); başlık tek başına sayfa sonunda kalmaz.
 
 ## Preserved behavior
 - [x] PB-1 — Ekran görünümü, mevcut testlerin hiçbir assert'i (spec 0075 `PrintView.test.tsx` dahil) ve metinler değişmez; değişmesi gereken bir test çıkarsa DURULUR ve kullanıcıya sorulur.
@@ -22,7 +22,7 @@ Yazdırmada (PDF) iki kusur var: (1) ödeme planı tablosunun başlık satırı 
 - [x] PB-3 — Hesaplar, API, para biçimlendirme, "varsayıma dayalı" ibaresi (BR-8) ve tarafsızlık (spec 0002) değişmez.
 
 ## Out of scope
-- Grafiğin sığmadığı sayfada kalan boşluk (grafik bütün olarak sonraki sayfaya geçer; başlık artık onunla gider). Ödeme planı tablosunun grafiklerle aynı sayfaya sıkıştırılması. Safari/Firefox ve gerçek yazıcı doğrulaması.
+- Simülasyon sayfasının `ProjectionChart` figure'ı (yazdırma kapsamı dışı; yalnızca raporlandı). Grafiğin sığmadığı sayfada kalan boşluk (grafik bütün olarak sonraki sayfaya geçer; başlık artık onunla gider). Ödeme planı tablosunun grafiklerle aynı sayfaya sıkıştırılması. Safari/Firefox ve gerçek yazıcı doğrulaması.
 
 ## Definition of Done
 - [x] `scripts/check` green

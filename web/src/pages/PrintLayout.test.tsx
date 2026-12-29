@@ -46,4 +46,20 @@ describe('Yazdırma yerleşimi (spec 0084)', () => {
       expect(figure.className).toContain('print:break-inside-avoid');
     }
   });
+
+  // CB-2: the aging chart is a figure too, so its title also stays with the bars
+  it('keeps the aging chart title and chart on the same page', async () => {
+    await showPlan();
+    await userEvent.type(await screen.findByLabelText('Kaçıncı ay (bugün)'), '3');
+    await userEvent.type(await screen.findByLabelText('Bugüne dek ödenen (TRY)'), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Yaşlandırmayı hesapla' }));
+    await screen.findByRole('table', { name: 'Gecikme dilimleri' });
+    const aging = screen
+      .getAllByRole('figure')
+      .filter((figure) => figure.querySelector('svg[aria-label^="Dilimlere göre"]') !== null);
+    expect(aging.length).toBeGreaterThanOrEqual(1);
+    for (const figure of screen.getAllByRole('figure')) {
+      expect(figure.className).toContain('print:break-inside-avoid');
+    }
+  });
 });
