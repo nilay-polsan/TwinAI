@@ -186,6 +186,16 @@ describe('borrowing screen', () => {
     expect(await scan()).toEqual([]);
   });
 
+  it('has no violation for the payment plan with both charts (the remaining debt and the interest and principal shares)', async () => {
+    server.signedIn = true;
+    renderApp('/borrowing');
+    await calculatePlan();
+    expect(screen.getByRole('img', { name: /Kalan borç/ })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /faiz ve anapara payı/ })).toBeTruthy();
+
+    expect(await scan()).toEqual([]);
+  });
+
   it('has no violation for the method comparison', async () => {
     server.signedIn = true;
     renderApp('/borrowing');
