@@ -1,6 +1,6 @@
 # Spec 0084 — Yazdırmada plan tablosu başlığı ve grafik başlığı (mini, hata düzeltme)
 
-- Status: Approved
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0084-plan.md`
 - Self-critique: done
