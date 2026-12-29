@@ -21,6 +21,14 @@ internal sealed class LoanScenarioRepository(TwinDbContext db) : ILoanScenarioRe
             return LoanScenarioAddOutcome.LimitReached;
         }
 
+        // The ordinary duplicate is answered here, under the same lock, so it never reaches the unique index: that error is logged by the
+        // framework as an Error and, when the connection string carries "Include Error Detail", its text holds the name and the owner (review M-1).
+        // The owner's saves are serialized by the lock, so the catch below stays only as a safety net.
+        if (await db.LoanScenarios.AnyAsync(s => s.OwnerId == scenario.OwnerId && s.Name == scenario.Name, cancellationToken))
+        {
+            return LoanScenarioAddOutcome.NameTaken;
+        }
+
         db.LoanScenarios.Add(new LoanScenarioRecord
         {
             Id = scenario.Id,

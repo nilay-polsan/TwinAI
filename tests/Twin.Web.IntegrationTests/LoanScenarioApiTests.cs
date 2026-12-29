@@ -20,10 +20,11 @@ public class LoanScenarioApiTests(PostgresFixture postgres)
 
     private sealed record Session(TwinFactory Factory, ApiClient Client, string ConnectionString);
 
-    private async Task<Session> StartAsync(bool signedIn = true)
+    /// <param name="errorDetail">Npgsql then puts the offending key values into a database error text: the strictest setting for the log tests.</param>
+    private async Task<Session> StartAsync(bool signedIn = true, bool errorDetail = false)
     {
         var connectionString = await postgres.CreateDatabaseAsync();
-        var factory = new TwinFactory(connectionString);
+        var factory = new TwinFactory(errorDetail ? connectionString + ";Include Error Detail=true" : connectionString);
         var client = new ApiClient(factory.CreateClient());
         if (signedIn)
         {
@@ -415,5 +416,33 @@ public class LoanScenarioApiTests(PostgresFixture postgres)
         {
             Assert.DoesNotContain(lines, l => l.Contains(secret, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    // AC-10, review M-1: the duplicate-name path must not run into the unique index: its error (and the framework's log of it) carries "Key (OwnerId, Name)=(...)".
+    [Fact]
+    public async Task A_Duplicate_Name_Leaves_Neither_The_Name_Nor_The_Owner_In_Any_Log_Line_Or_Exception_Text()
+    {
+        var s = await StartAsync(errorDetail: true);
+        await using var _ = s.Factory;
+        string ownerId;
+        using (var scope = s.Factory.Services.CreateScope())
+        {
+            ownerId = (await scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>().FindByNameAsync("admin"))!.Id;
+        }
+
+        await SaveOkAsync(s.Client, "Yinelenen-Gizli-Ad");
+        var linesBefore = s.Factory.Logs.Count;
+        var again = await Save(s.Client, "Yinelenen-Gizli-Ad");
+
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+        string[] secrets = ["Yinelenen-Gizli-Ad", ownerId];
+        var everything = s.Factory.Logs.Concat(s.Factory.LogExceptions).ToArray();
+        foreach (var secret in secrets)
+        {
+            Assert.DoesNotContain(everything, l => l.Contains(secret, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // The unique index is only the fallback: the ordinary duplicate never reaches it, so the framework logs no database error for the duplicate request.
+        Assert.DoesNotContain(s.Factory.Logs.Skip(linesBefore), l => l.Contains("|Error|", StringComparison.Ordinal) && l.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal));
     }
 }
