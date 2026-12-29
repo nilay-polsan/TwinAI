@@ -103,6 +103,21 @@ export function formatRatioAsPercent(ratio: string): string {
 }
 
 /**
+ * Spec 0081: a ratio text as the percentage it was typed as ("0.12345" -> "%12,345"): the decimal point is moved two places in the TEXT and the
+ * digits are grouped with every decimal kept (at least two), nothing is rounded and nothing passes through a floating-point number. The print
+ * summary uses it because it says what the calculation was given; the screen keeps `formatRatioAsPercent` (two decimals, half to even).
+ */
+export function formatRatioAsTypedPercent(ratio: string): string {
+  const shifted = shiftRatioToPercentText(ratio);
+  if (shifted === null) {
+    return ratio;
+  }
+  return shifted.startsWith('-')
+    ? `%-${formatExact(shifted.slice(1))}`
+    : `%${formatExact(shifted)}`;
+}
+
+/**
  * Spec 0077: the same percentage as `formatRatioAsPercent` (decimal point moved in the text, two decimals, half to even) written as plain text
  * for a file, without the percent sign: "0.2682417945…" -> "26.82". A text that is not a decimal figure is returned as it came. The CSV
  * writer turns the point into a decimal comma.

@@ -1,5 +1,5 @@
 import type { LoanAgingInput, LoanInput, LoanPrepaymentInput } from './api';
-import { formatDate, formatExact, formatRatioAsPercent } from './format';
+import { formatDate, formatExact, formatRatioAsTypedPercent } from './format';
 import { tr } from './tr';
 
 /** One line of the print-only input summary (spec 0080): a label and the value as it is written on paper. */
@@ -9,13 +9,13 @@ const PERIOD = { monthly: tr.loan.periods.monthly, annual: tr.loan.periods.annua
 
 /**
  * What the loan on screen was computed for, as the server received it (spec 0080, CB-1). Nothing is computed: amounts are the typed
- * decimals grouped without rounding, a ratio is a percentage by moving its decimal point in the text and, like the screen, rounded to two decimals (half-even), a date is rearranged as text.
+ * decimals grouped without rounding, a ratio is a percentage by moving its decimal point in the text, every typed decimal kept (at least two, spec 0081), a date is rearranged as text.
  */
 export function loanSummaryRows(loan: LoanInput): SummaryRow[] {
   const f = tr.loan.fields;
   return [
     [f.principal, formatExact(loan.principalTry)],
-    [tr.loan.printSummary.rate, formatRatioAsPercent(loan.rate)],
+    [tr.loan.printSummary.rate, formatRatioAsTypedPercent(loan.rate)],
     [f.period, loan.ratePeriod === 'annual' ? tr.loan.printSummary.annualNominal : PERIOD.monthly],
     [f.term, loan.termMonths],
     [f.method, tr.loan.methods[loan.method]],
@@ -37,7 +37,7 @@ export function agingSummaryRows(input: LoanAgingInput): SummaryRow[] {
     ...(input.lateRate === undefined
       ? []
       : [
-          [tr.loan.printSummary.lateRate, formatRatioAsPercent(input.lateRate)] as const,
+          [tr.loan.printSummary.lateRate, formatRatioAsTypedPercent(input.lateRate)] as const,
           [f.latePeriod, PERIOD[input.lateRatePeriod ?? 'monthly']] as const,
         ]),
   ];
