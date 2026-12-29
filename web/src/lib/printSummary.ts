@@ -9,7 +9,7 @@ const PERIOD = { monthly: tr.loan.periods.monthly, annual: tr.loan.periods.annua
 
 /**
  * What the loan on screen was computed for, as the server received it (spec 0080, CB-1). Nothing is computed: amounts are the typed
- * decimals grouped without rounding, a ratio is a percentage by moving its decimal point in the text, a date is rearranged as text.
+ * decimals grouped without rounding, a ratio is a percentage by moving its decimal point in the text and, like the screen, rounded to two decimals (half-even), a date is rearranged as text.
  */
 export function loanSummaryRows(loan: LoanInput): SummaryRow[] {
   const f = tr.loan.fields;
