@@ -287,7 +287,13 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
     public async Task A_Client_That_Drops_The_Connection_In_The_Middle_Of_A_Chunk_Gets_No_Error_Answer_And_The_Server_Stays_Up()
     {
         await SendAsync("GET", "/api/_test/raw", "10" + Crlf + "abc", signedIn: true, dropAfterWrite: true);
-        await Task.Delay(1500);
+        // Spec 0078: wait for the dropped request to be logged as finished (499) instead of a fixed 1.5 s: on a loaded runner Kestrel closed it later and the line was not there yet.
+        // The wait only waits FOR the line; when it never comes the asserts below fail with their own message, nothing is accepted for its absence.
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline && !_factory!.Logs.Any(IsDroppedRequestFinished))
+        {
+            await Task.Delay(100);
+        }
 
         var next = await SendAsync("GET", "/api/_test/raw", ValidBody(10), signedIn: true);
 
@@ -295,7 +301,10 @@ public class KestrelMalformedChunkTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.DoesNotContain(_factory!.Logs, line => line.Contains("Request finished") && line.Contains(" - 500 "));
 
         // Nothing is written for the dropped request: it ends as an aborted request (499) without a body. A refusal written to the dead connection would show its problem+json type here.
-        Assert.Contains(_factory.Logs, line => line.Contains("Request finished") && line.Contains("/api/_test/raw - 499 - - "));
+        Assert.Contains(_factory.Logs, IsDroppedRequestFinished);
         Assert.DoesNotContain(_factory.Logs, line => line.Contains("Request finished") && line.Contains("/api/_test/raw") && line.Contains("problem+json"));
     }
+
+    private static bool IsDroppedRequestFinished(string line) =>
+        line.Contains("Request finished") && line.Contains("/api/_test/raw - 499 - - ");
 }
