@@ -1,6 +1,6 @@
 import type { LoanAging, LoanSchedule, LoanYear } from './api';
 import { toCsv } from './csv';
-import { formatDate, roundMoneyText as money } from './format';
+import { formatDate, roundMoneyText as money, roundRatioAsPercentText } from './format';
 import { tr } from './tr';
 
 export const SCHEDULE_FILE_NAME = 'odeme-plani.csv';
@@ -19,7 +19,7 @@ function kindLines(interestKind: 'simple' | undefined, label: string): string[][
 
 /**
  * The payment plan as the CSV text (spec 0066: every MONEY cell of the three CSVs goes through `money`: two decimals, rounded on the text like the screen,
- * no thousands dots; month/year numbers, counts, dates, the effective yearly rate and labels are written as they came; a point becomes a comma in `toCsv`).
+ * no thousands dots; month/year numbers, counts, dates and labels are written as they came, the effective yearly rate of the yearly CSV as a percentage (spec 0077); a point becomes a comma in `toCsv`).
  * Nothing is computed here.
  */
 export function scheduleCsv(
@@ -88,7 +88,7 @@ export function agingCsv(aging: LoanAging, interestKind?: 'simple'): string {
 
 /**
  * Spec 0062: the yearly summary as the CSV text. The effective yearly rate (spec 0053) goes on a line of its own above the table as the
- * server's ratio text; a simple-interest plan has none, so no such line is written (and it says "Basit" instead). Nothing is computed here.
+ * screen's percentage without its sign (spec 0077: "26,82", two decimals, half to even, the point moved in the text); a simple-interest plan has none, so no such line is written (and it says "Basit" instead). Nothing is computed here.
  */
 export function yearlyCsv(
   years: LoanYear[],
@@ -100,7 +100,9 @@ export function yearlyCsv(
   return toCsv([
     ...notes(),
     ...kindLines(interestKind, c.interestKind),
-    ...(effectiveAnnualRate === undefined ? [] : [[c.effective, effectiveAnnualRate], []]),
+    ...(effectiveAnnualRate === undefined
+      ? []
+      : [[c.effective, roundRatioAsPercentText(effectiveAnnualRate)], []]),
     [y.year, y.months, y.interest, y.principal, y.payment, y.ending],
     ...years.map((r) => [
       String(r.year),

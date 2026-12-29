@@ -362,7 +362,7 @@ export const tr = {
     yearly: {
       button: 'Yıllık özeti CSV olarak indir',
       interestKind: 'Faiz türü',
-      effective: 'Efektif yıllık faiz (oran)',
+      effective: 'Efektif yıllık faiz (%)',
     },
     downloaded: 'Dosya indirildi.',
   },

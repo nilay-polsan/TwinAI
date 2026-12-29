@@ -26,7 +26,7 @@ describe('yearlyCsv (spec 0062, CB-1, CB-3)', () => {
   it('writes the note, the effective rate, the header and one line per year, in the Excel (tr-TR) form', () => {
     const text = yearlyCsv(YEARS, RATE);
     expect(text.startsWith('﻿varsayıma dayalı projeksiyon\r\n\r\n')).toBe(true);
-    expect(text).toContain('Efektif yıllık faiz (oran);0,268241794562545318301696\r\n\r\n');
+    expect(text).toContain('Efektif yıllık faiz (%);26,82\r\n\r\n');
     expect(text).toContain(
       'Yıl;Ay sayısı;Faiz (TRY);Anapara (TRY);Ödeme (TRY);Dönem sonu kalan (TRY)\r\n',
     );
