@@ -1,4 +1,4 @@
-import type { LoanAging, LoanPrepayment, LoanSchedule, LoanYear } from './api';
+import type { LoanAging, LoanPrepayment, LoanSchedule, LoanYear, PrepaymentItem } from './api';
 import { toCsv } from './csv';
 import { formatDate, roundMoneyText as money, roundRatioAsPercentText } from './format';
 import { tr } from './tr';
@@ -146,7 +146,13 @@ export function compareCsv(schedules: LoanSchedule[], interestKind?: 'simple'): 
  * Spec 0074: the plan with an extra payment as the CSV text: what was asked (method, effect, month and amount of the calculation the figures belong to),
  * the plan as the screen shows it (the extra-payment cell stays empty in a month without one) and the four totals. Nothing is computed here.
  */
-export function prepaymentCsv(plan: LoanPrepayment, extraMonth: string, extraTry: string): string {
+export function prepaymentCsv(
+  plan: LoanPrepayment,
+  extraMonth: string,
+  extraTry: string,
+  /** Spec 0083: the second and later extra payments, in order; none for a single one (then the text is as it always was). */
+  more: readonly PrepaymentItem[] = [],
+): string {
   const p = tr.loan.prepay;
   const c = p.table;
   const effect = plan.effect === 'shortenTerm' ? p.effect.shorten : p.effect.lower;
@@ -156,6 +162,10 @@ export function prepaymentCsv(plan: LoanPrepayment, extraMonth: string, extraTry
     [tr.csv.prepayment.effect, effect],
     [p.fields.month, extraMonth],
     [p.fields.amount, money(extraTry)],
+    ...more.flatMap((item, i): string[][] => [
+      [p.nth.month(i + 2), item.month],
+      [p.nth.amount(i + 2), money(item.amount)],
+    ]),
     [],
     [c.month, c.installment, c.interest, c.principal, c.extra, c.remaining],
     ...plan.rows.map((r) => [

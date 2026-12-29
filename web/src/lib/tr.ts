@@ -269,8 +269,18 @@ export const tr = {
         'Planın bir ayında fazladan anapara ödemesi yaparsanız kalan planın nasıl değiştiğini görün. Rakamlar sunucudan gelir.',
       rule: 'Ek ödeme o ayın sonunda, taksitten sonra yapılır ve yalnızca anaparayı düşürür; faiz kalan anaparadan işler. Ek ödeme toplam ödemeye dahildir.',
       fields: { month: 'Ek ödeme ayı (ay sonu)', amount: 'Ek ödeme tutarı (TRY)' },
+      /** Spec 0083: the second and later extra payments carry their number; the first keeps the labels above. */
+      nth: {
+        month: (n: number) => `${String(n)}. ek ödeme ayı (ay sonu)`,
+        amount: (n: number) => `${String(n)}. ek ödeme tutarı (TRY)`,
+      },
+      add: 'Ek ödeme ekle',
+      remove: (n: number) => `${String(n)}. ek ödemeyi sil`,
+      listHint:
+        'Birden fazla ek ödeme ay sırasıyla uygulanır: her biri öncekinden sonraki plana yapılır. Ay sayıları artan olmalıdır; en çok 60 ek ödeme eklenebilir.',
       hints: {
         month: '1 ile vadenin bir eksiği arası.',
+        monthNext: 'Bir önceki ek ödemeden sonraki ay.',
         amount: 'En çok 6 ondalık basamak; o ayın sonundaki kalan anaparayı geçemez.',
       },
       effect: {

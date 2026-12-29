@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type SubmitEvent } from 'react';
+import { Fragment, useId, useRef, useState, type SubmitEvent } from 'react';
 import {
   ApiError,
   NetworkError,
@@ -7,6 +7,7 @@ import {
   type LoanInput,
   type LoanPrepayment,
   type LoanPrepaymentInput,
+  type PrepaymentItem,
 } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { PREPAYMENT_FILE_NAME, prepaymentCsv } from '../lib/loanCsv';
@@ -23,20 +24,29 @@ import { ScrollHint } from './ScrollHint';
 const BUTTON =
   'self-start rounded-xl bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-violet-500/30 motion-safe:transition motion-safe:duration-150 hover:from-indigo-700 hover:via-violet-700 hover:to-fuchsia-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
 
-type Effect = LoanPrepaymentInput['effect'];
-type FieldKey = 'month' | 'amount';
-type Errors = Partial<Record<FieldKey | 'effect' | 'form', string>>;
+const SECONDARY =
+  'self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-70';
 
-const SERVER_FIELD: Record<string, FieldKey | 'effect'> = {
-  extraMonth: 'month',
-  extraTry: 'amount',
-  effect: 'effect',
-};
+type Effect = LoanPrepaymentInput['effect'];
+/** Spec 0083: most extra payments one plan takes (the server's limit; it judges, this only stops adding rows). */
+const MAX_PAYMENTS = 60;
+
+/** A field of the list is keyed "<row>.month" or "<row>.amount" (rows count from 0); the others are the effect and the form. */
+type Errors = Partial<Record<string, string>>;
+
+/** The server's field name as the key it belongs to: the flat fields are the first row, "prepayments[1].month" is row 1, what is not a field of one row is the form's. */
+function errorKey(field: string): string {
+  if (field === 'extraMonth') return '0.month';
+  if (field === 'extraTry') return '0.amount';
+  if (field === 'effect') return 'effect';
+  const item = /^prepayments\[(\d+)\]\.(month|amount)$/.exec(field);
+  return item ? `${item[1] ?? ''}.${item[2] ?? ''}` : 'form';
+}
 
 function mapErrors(fieldErrors: FieldErrors): Errors {
   const errors: Errors = {};
   for (const [field, messages] of Object.entries(fieldErrors)) {
-    const key = SERVER_FIELD[field] ?? 'form';
+    const key = errorKey(field);
     errors[key] = [errors[key], ...messages].filter(Boolean).join(' ');
   }
   return errors;
@@ -55,6 +65,13 @@ function defaultMonth(termMonths: string): string {
   return Number.isInteger(term) && term >= 2 && term <= 6 ? String(term - 1) : '6';
 }
 
+interface PaymentRow {
+  /** Stable identity of the row while others are added or removed (the fields keep their text). */
+  id: number;
+  month: string;
+  amount: string;
+}
+
 interface Shown {
   /** The wire input the figures were computed for: the plan is shown only while the fields still match it. */
   key: string;
@@ -70,8 +87,10 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
   const noteId = useId();
   const t = tr.loan.prepay;
   const bullet = loan.method === 'bullet';
-  const [month, setMonth] = useState(() => defaultMonth(loan.termMonths));
-  const [amount, setAmount] = useState('');
+  const nextId = useRef(1);
+  const [rows, setRows] = useState<PaymentRow[]>(() => [
+    { id: 0, month: defaultMonth(loan.termMonths), amount: '' },
+  ]);
   const [chosen, setChosen] = useState<Effect>('shortenTerm');
   const [errors, setErrors] = useState<Errors>({});
   const [calculating, setCalculating] = useState(false);
@@ -81,19 +100,38 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
 
   // A bullet loan has no instalment to keep, so it can only lower what is left.
   const effect: Effect = bullet ? 'lowerInstallment' : chosen;
-  const wire = (): LoanPrepaymentInput => ({
-    ...loan,
-    extraMonth: normalizeNumber(month),
-    extraTry: normalizeMoney(amount),
-    effect,
-  });
+  // One extra payment goes as the single month and amount, as it always did; several go as a list (the server takes never both).
+  const payments: PrepaymentItem[] = rows.map((r) => ({
+    month: normalizeNumber(r.month),
+    amount: normalizeMoney(r.amount),
+  }));
+  const [first, ...more] = payments;
+  const wire = (): LoanPrepaymentInput =>
+    more.length === 0 && first
+      ? { ...loan, extraMonth: first.month, extraTry: first.amount, effect }
+      : { ...loan, prepayments: payments, effect };
   const key = JSON.stringify(wire());
   const result = shown?.key === key ? shown.plan : null;
 
-  function edit(set: (value: string) => void, value: string) {
+  function change(next: PaymentRow[]) {
     epoch.current += 1;
     setCalculating(false);
-    set(value);
+    setRows(next);
+  }
+
+  function edit(id: number, field: 'month' | 'amount', value: string) {
+    change(rows.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
+  }
+
+  // The errors name rows by their place, which a new or removed row moves: they are cleared rather than shown on the wrong row.
+  function addRow() {
+    setErrors({});
+    change([...rows, { id: nextId.current++, month: '', amount: '' }]);
+  }
+
+  function removeRow(id: number) {
+    setErrors({});
+    change(rows.filter((r) => r.id !== id));
   }
 
   function calculate(event: SubmitEvent) {
@@ -140,29 +178,55 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
       {result && <PrintInputSummary rows={prepaymentSummaryRows(wire())} />}
 
       <form onSubmit={calculate} className="grid gap-4 print:hidden sm:grid-cols-2" noValidate>
-        <Field
-          label={t.fields.month}
-          value={month}
-          onChange={(v) => {
-            edit(setMonth, v);
-          }}
-          error={errors.month}
-          hint={t.hints.month}
-          inputMode="numeric"
-          accent="sky"
-        />
-        <Field
-          label={t.fields.amount}
-          value={amount}
-          onChange={(v) => {
-            edit(setAmount, v);
-          }}
-          error={errors.amount}
-          hint={`${t.hints.amount} ${tr.money.note}`}
-          reading={moneyReading(amount)}
-          inputMode="decimal"
-          accent="teal"
-        />
+        {rows.map((row, i) => (
+          <Fragment key={row.id}>
+            <Field
+              label={i === 0 ? t.fields.month : t.nth.month(i + 1)}
+              value={row.month}
+              onChange={(v) => {
+                edit(row.id, 'month', v);
+              }}
+              error={errors[`${String(i)}.month`]}
+              hint={i === 0 ? t.hints.month : t.hints.monthNext}
+              inputMode="numeric"
+              accent="sky"
+            />
+            <Field
+              label={i === 0 ? t.fields.amount : t.nth.amount(i + 1)}
+              value={row.amount}
+              onChange={(v) => {
+                edit(row.id, 'amount', v);
+              }}
+              error={errors[`${String(i)}.amount`]}
+              hint={`${t.hints.amount} ${tr.money.note}`}
+              reading={moneyReading(row.amount)}
+              inputMode="decimal"
+              accent="teal"
+            />
+            {rows.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  removeRow(row.id);
+                }}
+                className={`${SECONDARY} sm:col-span-2`}
+              >
+                {t.remove(i + 1)}
+              </button>
+            )}
+          </Fragment>
+        ))}
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <p className="text-sm text-slate-700">{t.listHint}</p>
+          <button
+            type="button"
+            onClick={addRow}
+            disabled={rows.length >= MAX_PAYMENTS}
+            className={SECONDARY}
+          >
+            {t.add}
+          </button>
+        </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
           <ChoiceGroup
             legend={t.effect.legend}
@@ -281,7 +345,7 @@ export function LoanPrepaymentPanel({ loan }: { loan: LoanInput }) {
           <CsvDownloadButton
             label={tr.csv.prepayment.button}
             fileName={PREPAYMENT_FILE_NAME}
-            text={prepaymentCsv(result, wire().extraMonth, wire().extraTry)}
+            text={prepaymentCsv(result, first?.month ?? '', first?.amount ?? '', more)}
           />
         </div>
       )}
