@@ -19,6 +19,8 @@ builder.Services.AddSingleton<LoanAgingUseCase>();
 builder.Services.AddSingleton<LoanPrepaymentUseCase>();
 builder.Services.AddScoped<SaveScenarioUseCase>();
 builder.Services.AddScoped<ScenarioQueries>();
+builder.Services.AddScoped<SaveLoanScenarioUseCase>();
+builder.Services.AddScoped<LoanScenarioQueries>();
 builder.Services.AddScoped<CompareScenariosUseCase>();
 builder.Services.AddSingleton(new AssistantOptions(TimeSpan.FromSeconds(builder.Configuration.GetValue("Assistant:TimeoutSeconds", 10))));
 builder.Services.AddScoped<AskAssistantUseCase>();

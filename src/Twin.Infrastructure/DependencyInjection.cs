@@ -21,6 +21,7 @@ public static class DependencyInjection
 
         services.AddDbContext<TwinDbContext>(o => o.UseNpgsql(connectionString));
         services.AddScoped<IScenarioRepository, ScenarioRepository>();
+        services.AddScoped<ILoanScenarioRepository, LoanScenarioRepository>();
         // Spec 0009: no real provider is chosen yet (ADR 0003), so the offline fake answers.
         // Spec 0016: the one fake instance answers both the single-scenario and the comparison port.
         services.AddSingleton<Assistant.FakeAssistantClient>();

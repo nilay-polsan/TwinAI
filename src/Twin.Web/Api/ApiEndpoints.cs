@@ -57,6 +57,8 @@ internal static class ApiEndpoints
             return result.IsSuccess ? Results.Ok(Mapping.ToDto(result.Value!)) : ErrorMessages.Validation(result.Errors);
         });
 
+        MapLoanScenarios(api);
+
         api.MapPost("/scenarios", async (SaveScenarioRequest request, SaveScenarioUseCase useCase, CancellationToken ct) =>
         {
             var result = await useCase.ExecuteAsync(request, ct);
@@ -108,6 +110,55 @@ internal static class ApiEndpoints
                 : Results.Problem(title: ErrorMessages.For("id", InputErrorCodes.NotFound), statusCode: StatusCodes.Status404NotFound);
         });
     }
+
+    /// <summary>
+    /// Spec 0082: saved loans. The owner is the session's user id and nothing else; a record that is missing, malformed in its id or somebody else's
+    /// gets one and the same 404. The ids are read as text so a malformed one is that 404 too and not a route miss.
+    /// </summary>
+    private static void MapLoanScenarios(RouteGroupBuilder api)
+    {
+        api.MapPost("/loan-scenarios", async (SaveLoanScenarioRequest? request, ClaimsPrincipal user, SaveLoanScenarioUseCase useCase, CancellationToken ct) =>
+        {
+            if (user.FindFirstValue(ClaimTypes.NameIdentifier) is not { } owner)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await useCase.ExecuteAsync(owner, request ?? new SaveLoanScenarioRequest(null, null), ct);
+            return result.IsSuccess
+                ? Results.Created($"/api/loan-scenarios/{result.Value!.Id}", Mapping.ToDto(result.Value))
+                : ErrorMessages.Validation(result.Errors);
+        });
+
+        api.MapGet("/loan-scenarios", async (ClaimsPrincipal user, LoanScenarioQueries queries, CancellationToken ct) =>
+            user.FindFirstValue(ClaimTypes.NameIdentifier) is not { } owner
+                ? Results.Unauthorized()
+                : Results.Ok((await queries.ListAsync(owner, ct)).Select(s => new ScenarioSummaryDto(s.Id, s.Name, s.CreatedUtc)).ToList()));
+
+        api.MapGet("/loan-scenarios/{id}", async (string id, ClaimsPrincipal user, LoanScenarioQueries queries, CancellationToken ct) =>
+        {
+            if (user.FindFirstValue(ClaimTypes.NameIdentifier) is not { } owner)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = Guid.TryParse(id, out var guid) ? await queries.OpenAsync(owner, guid, ct) : null;
+            return result is { IsSuccess: true } ? Results.Ok(Mapping.ToDto(result.Value!)) : LoanScenarioNotFound();
+        });
+
+        api.MapDelete("/loan-scenarios/{id}", async (string id, ClaimsPrincipal user, LoanScenarioQueries queries, CancellationToken ct) =>
+        {
+            if (user.FindFirstValue(ClaimTypes.NameIdentifier) is not { } owner)
+            {
+                return Results.Unauthorized();
+            }
+
+            return Guid.TryParse(id, out var guid) && await queries.DeleteAsync(owner, guid, ct) ? Results.NoContent() : LoanScenarioNotFound();
+        });
+    }
+
+    private static IResult LoanScenarioNotFound() =>
+        Results.Problem(title: ErrorMessages.For("id", InputErrorCodes.NotFound), statusCode: StatusCodes.Status404NotFound);
 
     /// <summary>Reads <c>ids</c> (comma-separated GUIDs) and the optional <c>reference</c>; the count is bounded before any parsing.</summary>
     private static (List<Guid> Ids, Guid? Reference, List<ValidationError> Errors) ParseSelection(string? ids, string? reference)

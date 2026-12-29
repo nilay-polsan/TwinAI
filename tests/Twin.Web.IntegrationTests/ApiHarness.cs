@@ -89,6 +89,17 @@ public sealed class ApiClient(HttpClient http, Func<IReadOnlyList<string>>? serv
         return await SendAsync(request);
     }
 
+    public async Task<HttpResponseMessage> DeleteAsync(string url, bool withCsrf = true)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        if (withCsrf)
+        {
+            request.Headers.Add("X-CSRF-TOKEN", await CsrfTokenAsync());
+        }
+
+        return await SendAsync(request);
+    }
+
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request) =>
         await ServerError.ExplainAsync(request, await ServerError.TimedAsync(() => http.SendAsync(request)), _serverExceptions);
 

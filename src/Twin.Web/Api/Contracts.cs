@@ -80,6 +80,11 @@ public sealed record LoanPrepaymentDto(string Source, string Side, string Method
 
 public sealed record ScenarioSummaryDto(Guid Id, string Name, DateTime CreatedUtc);
 
+// Spec 0082: a saved loan is its inputs only (canonical text, StartDate null when there is none), never a plan.
+public sealed record LoanScenarioInputDto(string PrincipalTry, string Rate, string RatePeriod, string TermMonths, string Method, string InterestKind, string? StartDate);
+
+public sealed record LoanScenarioDto(Guid Id, string Name, DateTime CreatedUtc, string Source, LoanScenarioInputDto Input);
+
 public sealed record DifferencePointDto(int Years, string DifferenceTry);
 
 /// <summary><see cref="DifferenceToReference"/> is null for the reference itself.</summary>
@@ -94,6 +99,13 @@ internal static class Mapping
 
     public static PointDto ToDto(PointResult p) =>
         new(p.Years, Text(p.BaseFundSizeTry), Text(p.ScenarioFundSizeTry), Text(p.DifferenceTry));
+
+    public static LoanScenarioDto ToDto(LoanScenarioDetails d) => new(
+        d.Id,
+        d.Name,
+        d.CreatedUtc,
+        d.Source.ToString(),
+        new LoanScenarioInputDto(d.Input.PrincipalTry!, d.Input.Rate!, d.Input.RatePeriod!, d.Input.TermMonths!, d.Input.Method!, d.Input.InterestKind!, d.Input.StartDate));
 
     public static LoanScheduleDto ToDto(LoanScheduleResponse r) => new(
         r.Source.ToString(),

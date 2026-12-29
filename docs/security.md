@@ -30,6 +30,7 @@
 ## Veri ve gizlilik
 - Sentetik aşamada kişisel veri yok, yalnızca toplu veri. Gerçek veri geldiğinde KVKK uyumu ayrı spec ve ADR ister.
 - Gerçek POLSAN verisi repoya, test fixture'larına ve loglara **asla** girmez.
+- **Kayıtlı borçlar (spec 0082):** `POST/GET /api/loan-scenarios`, `GET/DELETE /api/loan-scenarios/{id}` girişlidir, `POST` ve `DELETE` CSRF belirteci ister. Kayıt **sahibine** aittir: sahip kimliği yalnızca oturumdaki `NameIdentifier` talebinden okunur (istek gövdesindeki bir sahip alanı yok sayılır), her okuma, silme ve sayım `OwnerId` ile süzülür; başkasının kaydı ile var olmayan ya da bozuk kimlik **aynı 404** yanıtını verir (varlığı sızmaz). Kullanıcı başına en çok 50 kayıt; sayım ve ekleme tek işlemde, kullanıcı kimliğine bağlı `pg_advisory_xact_lock` altındadır (eşzamanlı kayıtlar sınırı aşamaz). Kayıt yalnızca girdileri tutar (sonuç yok), metin olarak; kaynak `Synthetic`. **Kişisel veri:** ad serbest metindir ve kişi adı taşıyabilir; sentetik aşamada bu istenmez (arayüz spec'i "Ada kişisel veri yazmayın" uyarısını getirir), ad, girdi değerleri ve sahip kimliği **hiçbir günlük satırına yazılmaz** (testle sabit). Silme kalıcıdır; denetim izi ve KVKK sorumlusu görüşü gerçek veri aşamasının işidir (ADR 0002). Mevcut Simülasyon senaryoları (`/api/scenarios`) hâlâ sahipsizdir ve silinemez; ayrı karar bekliyor.
 
 ## AI asistan
 - LLM'e yalnızca simülasyon çıktıları ve senaryo parametreleri gider; kişisel veri hiçbir zaman.

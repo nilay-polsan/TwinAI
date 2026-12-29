@@ -60,6 +60,7 @@ internal static class ErrorMessages
         (InputErrorCodes.NameInvalidCharacters, _) => "Senaryo adı denetim karakteri içeremez.",
         (InputErrorCodes.NameInvisibleCharacters, _) => "Senaryo adı görünmez biçim karakteri içeremez.",
         (InputErrorCodes.NameTaken, _) => "Bu ada sahip bir senaryo zaten kayıtlı; başka bir ad girin.",
+        (InputErrorCodes.LoanScenarioLimit, _) => "Kayıtlı borç sınırına ulaşıldı (en çok 50); birini silip tekrar deneyin.",
         (InputErrorCodes.NotFound, _) => "Senaryo bulunamadı.",
         (InputErrorCodes.ComparisonTooFew, _) => "Karşılaştırmak için en az 2 senaryo seçin.",
         (InputErrorCodes.ComparisonTooMany, _) => "En çok 5 senaryo karşılaştırılabilir.",

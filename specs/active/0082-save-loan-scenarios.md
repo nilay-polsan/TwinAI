@@ -1,13 +1,13 @@
 # Spec 0082 — Borç senaryosu kaydetme (Borçlanma girdilerini adlandırıp sunucuda saklama)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0082-plan.md`
-- Self-critique: pending (açık sorular 1-11 kullanıcıdan yanıt bekliyor; Draft'ta beklenen durum)
+- Self-critique: done
 - Source: kullanıcı isteği "hepsine başla" (Nilay Cezik, 2026-12-29), öneri "E: borç senaryosunu kaydetme"
 - Sensitive area: Üye kişisel verisi (KVKK) — senaryo adı serbest metindir, kişi adı taşıyabilir (docs/domain.md, hassas alan 4); Gerçek veri entegrasyonu: kimlik, yetki ve sahiplik (hassas alan 6)
 
-> Bu dosya **yalnızca analiz taslağıdır** (ANALYZE). Kod, plan ve test yok. Spec onaylanana kadar (ve açık sorular yanıtlanana kadar) hiçbir şey yazılmaz.
+> Onay: Nilay Cezik, 2026-12-29 (kalıcı onay + 11 açık soruya "önerinle devam"; kararlar aşağıda "Kararlar" bölümünde). Kapsam yalnızca sunucu tarafıdır; ekran ayrı izleyen spec'tir.
 
 ## Intent
 Borçlanma ekranındaki hesap girdilerini (anapara, oran ve dönemi, vade, yöntem, faiz türü, isteğe bağlı başlangıç tarihi) bir adla kaydedip sonra listeden yeniden açabilmek ve silebilmek. Bugün girdiler yalnızca sekme açıkken hatırlanıyor (spec 0063, `sessionStorage`); sekme kapanınca ya da çıkışta kayboluyor. Başarı: kullanıcı bir borç varsayımını adlandırıp saklar, başka gün/oturumda açar ve aynı planı yeniden hesaplatır; başka kullanıcının kaydını göremez ve silemez. Bilinçli olarak yapılmayan: hesap sonucunun saklanması (girdiler saklanır, sonuç mevcut motorla yeniden hesaplanır), paylaşım, yeniden adlandırma, Simülasyon senaryolarına dokunma.
@@ -51,7 +51,7 @@ none — bu spec yalnızca sunucu tarafı (API, kalıcılık, yetki). Ekran ayr�
 - **Kapsam dışı:** hesap sonucu/plan anlık görüntüsü saklama; yaşlandırma, ek ödeme, gecikme faizi girdilerinin kaydı (V1 yalnızca 7 plan girdisi, bkz. soru 2); yeniden adlandırma; paylaşım ve dışa aktarma dosyası; Simülasyon senaryolarına sahip ekleme/silme (ayrı iş, bkz. riskler); denetim izi (ADR 0002 gerçek veri aşaması); toplu içe aktarma; arayüz (ayrı spec).
 
 ## Mimari ve veri modeli taslağı (plan bunu kesinleştirir; burada yalnızca karar noktaları)
-- **Tablo `loan_scenarios`:** `Id` (uuid, PK), `OwnerId` (metin; `AspNetUsers.Id` ile aynı tip; **zorunlu**), `Name` (≤100), `CreatedUtc` (timestamptz), `Source` (`Synthetic`), `PrincipalTry`, `Rate`, `RatePeriod`, `TermMonths`, `Method`, `InterestKind`, `StartDate?`. Tutar/oran/vade **metin sütunlarıdır** (`varchar(64)`; doğrulanmış girdi metni, gidiş-dönüş birebir, yuvarlama yok). Benzersiz dizin `(OwnerId, Name)`; sıralama için dizin `(OwnerId, CreatedUtc)`.
+- **Tablo `loan_scenarios`:** `Id` (uuid, PK), `OwnerId` (metin; `AspNetUsers.Id` ile aynı tip; **zorunlu**), `Name` (≤100), `CreatedUtc` (timestamptz), `Source` (`Synthetic`), `PrincipalTry`, `Rate`, `RatePeriod`, `TermMonths`, `Method`, `InterestKind`, `StartDate?`. Tutar/oran/vade **metin sütunlarıdır** (`varchar(64)`; doğrulanmış girdinin kanonik değer metni: değer birebir, sondaki sıfırlar atılır, yuvarlama yok; ham metin saklanmaz çünkü baştaki sıfırlarla uzunluğu sınırsızdır). Benzersiz dizin `(OwnerId, Name)`; sıralama için dizin `(OwnerId, CreatedUtc)`.
 - **Göç:** `AddLoanScenarios` (ikinci göç; yalnızca yeni tablo ekler, mevcut tablolara dokunmaz), `TwinDbContextModelSnapshot` güncellenir; açılışta `Database:MigrateOnStartup` ile uygulanır; mevcut veritabanında geri alınabilir (`Down`).
 - **Uç noktalar** (hepsi `/api` grubunda: oturum + CSRF):
   - `POST /api/loan-scenarios` gövde `{ name, input }`, `input` = `LoanRequest` biçimi (`principalTry`, `rate`, `ratePeriod`, `termMonths`, `method`, `interestKind?`, `startDate?`; `side` alınmaz) → `201` + `{ id, name, createdUtc, source, input }`.
@@ -79,10 +79,10 @@ Yalnızca bu spec'in (sunucu tarafı) kriterleri. Sayı 8-10'u aştığı için 
 - [ ] AC-3 — Ad kuralları Simülasyon senaryo adıyla aynıdır (kırpma, boş, > 100, denetim karakteri, görünmez biçim karakteri) ve ad temizlenmez, reddedilir.
 - [ ] AC-4 — Aynı kullanıcıda aynı ad ikinci kez `nameTaken` ile reddedilir ve ilk kaydın üzerine yazılmaz; **başka kullanıcı** aynı adı kullanabilir.
 - [ ] AC-5 — `GET /api/loan-scenarios` yalnızca çağıranın kayıtlarını, en yeni önce, `{ id, name, createdUtc }` olarak verir; başka kullanıcının kaydı listede yoktur.
-- [ ] AC-6 — `GET /api/loan-scenarios/{id}` kaydedilen girdiyi **metin olarak birebir** döner (ör. oran `"0.0123456789"` yuvarlanmaz, `startDate` aynı); yeniden başlatma sonrasında da aynıdır.
+- [ ] AC-6 — `GET /api/loan-scenarios/{id}` kaydedilen girdiyi **değer olarak birebir, metin olarak** döner (ör. oran `"0.123456"` 6 ondalık yuvarlanmaz, `"0.0300"` `"0.03"` okunur, `startDate` aynı); 6 ondalıktan fazla oran motor tarafından reddedilir ve hiçbir şey saklanmaz; yeniden başlatma sonrasında da aynıdır.
 - [ ] AC-7 — Başka kullanıcının kaydını açmak ya da silmek `404` verir (var olmayan kimlikle aynı yanıt); kayıt değişmez.
 - [ ] AC-8 — `DELETE /api/loan-scenarios/{id}` kendi kaydını siler (`204`), sonra aç `404`, liste kaydı içermez; aynı adla yeniden kaydetmek mümkündür.
-- [ ] AC-9 — Kullanıcı başına kayıt sınırı (karar bekliyor, öneri 50) aşılınca `loanScenarioLimit` ile reddedilir; silince yeniden kaydedilebilir.
+- [ ] AC-9 — Kullanıcı başına kayıt sınırı (50) dolunca `loanScenarioLimit` ile reddedilir; silince yeniden kaydedilebilir.
 - [ ] AC-10 — Tüm uç noktalar oturum ister (anonim 401) ve `POST`/`DELETE` geçerli CSRF belirteci ister; ad ve girdi değerleri hiçbir günlük satırında yazılmaz.
 - [ ] AC-11 — `PB`: Simülasyon senaryo uçları (`/api/scenarios*`), `/api/loan/*` uçları ve gövde sınırı davranışı değişmez; mevcut testlerin hiçbir assert'i değişmez.
 
@@ -102,20 +102,20 @@ Yalnızca bu spec'in (sunucu tarafı) kriterleri. Sayı 8-10'u aştığı için 
 6. **Göç:** ilk gerçek ikinci göç; `MigrateOnStartup` ile yürür, `Down` ve model anlık görüntüsü testlenmeli (`PersistenceTests`).
 7. **Tutarsızlık:** Simülasyon senaryoları sahipsiz ve silinemez kalırsa iki farklı model yaşar; ayrı bir backlog girdisi önerilir (yazılmadı, karar sizin).
 
-## Açık sorular (kullanıcıya)
-Her soruda önerim ve gerekçem var; "öneri" onaylanırsa spec bu hâliyle Approved olur.
+## Kararlar
+Nilay Cezik, 2026-12-29, "önerinle devam": taslaktaki 11 açık sorunun hepsi spec'te yazılı öneriyle karara bağlandı.
 
-1. **Sunucuya mı, yalnızca tarayıcıya mı, dosya olarak mı?** Öneri: **sunucuya kayıt (B)**. Gerekçe: cihazlar arası ve oturum sonrası erişim, merkezi sınır/silme; tarayıcı kaydı (A) ortak bilgisayarda sızar ve önbellekle kaybolur. Dosya (C) sonradan küçük bir ek olabilir.
-2. **Hangi girdiler?** Öneri: **yalnızca 7 plan girdisi** (anapara, oran, dönem, vade, yöntem, faiz türü, başlangıç tarihi). Yaşlandırma (bugünün ayı/tarihi, ödenen, gecikme faizi) ve ek ödeme girdileri kaydedilmez. Gerekçe: bunlar o günkü duruma bağlı ve plana göre eskir; eklemek kapsamı ve veri modelini büyütür.
-3. **Sonuç mu saklansın, yalnızca girdiler mi?** Öneri: **yalnızca girdiler**, plan açılınca mevcut motorla yeniden hesaplanır. Gerekçe: BR-6 "girdiler değişmez"; ön yüz hesap yapmaz, saklanan sonuç formül değişince tutarsızlaşır. Dikkat: Simülasyon senaryosu anlık görüntü saklıyor; borç kaydı saklamayacak (formül değişirse eski kayıt yeni sonuç verir). Bu fark kabul mü?
-4. **Sahiplik:** `OwnerId` zorunlu, kullanıcı başına benzersiz ad, başkasının kaydı `404` — onay? Öneri: **evet**. Mevcut Simülasyon senaryolarına sahip eklemek bu spec'in dışında; backlog'a bir girdi yazmamı ister misiniz?
-5. **Kullanıcı başına kayıt sınırı ve ad uzunluğu:** Öneri: **50 kayıt**, ad en çok **100** karakter (mevcut kural). Gerekçe: sınırsız tablo büyümesini ve yarış yüzeyini keser; 50 bir kullanıcı için bol.
-6. **Aynı ad:** kullanıcı başına benzersiz, üzerine yazma yok, **yeniden adlandırma bu sürümde yok** (silip yeniden kaydet). Onay? Gerekçe: BR-6 değişmezliği ve Simülasyon'daki kuralla aynı.
-7. **Silme olsun mu?** Öneri: **evet, kalıcı silme** (yumuşak silme yok). Gerekçe: sınır doluysa silme olmadan kullanıcı tıkanır; Simülasyon'da silme yok, ama oradaki sınırsızlıktan farklı olarak burada sınır var. Denetim izi gerçek veri aşamasında (ADR 0002).
-8. **Kişisel veri/KVKK:** borç parametrelerini tek başına kişisel veri saymıyorum; ad serbest metin ve kişi adı taşıyabilir. Öneri: arayüzde "Ada kişisel veri yazmayın" uyarısı, loglarda ad/girdi yazılmaması ve `docs/security.md`'ye not; KVKK sorumlusunun görüşü gerekiyorsa ayrı ADR. Bu yaklaşım yeterli mi, yoksa sunucu kaydı için KVKK onayı mı beklenmeli?
-9. **Bölme:** bu spec yalnız sunucu tarafı (API + kalıcılık + yetki), **arayüz ayrı bir izleyen spec**. Öneri: **evet böl**. Gerekçe: AC sayısı 10'u aştı, iki katman, hassas alan (her düzeltmede yeniden review).
-10. **Veri kaynağı etiketi:** kayıt `Source = Synthetic` taşısın mı (BR-7 uyumu, sabit)? Öneri: **evet**; borç aracı bağımsız bir hesap makinesi olduğu için değer sabit `Synthetic`, gerçek veri gelirse ayrı karar.
-11. **Açma davranışı (arayüz spec'i için):** "Aç" formu doldurup planı otomatik hesaplatsın mı, kaydedilmemiş değişiklik için uyarı çıksın mı? Öneri: **doldur ve otomatik hesapla, uyarı yok**; mevcut form hafızası (spec 0063) açılan girdilerle güncellenir.
+1. **Sunucuya kayıt** (tarayıcı ve dosya seçilmedi; dosya sonradan küçük ek olabilir).
+2. **Yalnızca 7 plan girdisi** (anapara, oran, dönem, vade, yöntem, faiz türü, başlangıç tarihi); yaşlandırma ve ek ödeme girdileri kaydedilmez.
+3. **Yalnızca girdiler**, sonuç saklanmaz; açılınca mevcut motorla yeniden hesaplanır (Simülasyon anlık görüntüsünden bu fark kabul edildi).
+4. **`OwnerId` zorunlu**, kullanıcı başına benzersiz ad, başkasının kaydı `404`. Mevcut Simülasyon senaryolarına sahip ekleme bu spec'te yok; backlog girdisi **yazılmadı**, ayrı karar bekliyor.
+5. **Kullanıcı başına 50 kayıt**, ad en çok 100 karakter.
+6. **Kullanıcı başına benzersiz ad**, üzerine yazma ve yeniden adlandırma yok.
+7. **Silme var ve kalıcı** (yumuşak silme yok).
+8. **KVKK:** arayüzde "Ada kişisel veri yazmayın" uyarısı (arayüz spec'inde), loglara ad ve girdi yazılmaz, `docs/security.md`'ye not; KVKK onayı beklenmez.
+9. **Bölme:** bu spec yalnızca sunucu tarafı (API, kalıcılık, yetki); arayüz ayrı izleyen spec.
+10. **`Source = Synthetic`** saklanır.
+11. **Açma davranışı** (doldur + otomatik hesapla, uyarısız) arayüz spec'inde.
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
